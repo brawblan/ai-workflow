@@ -35,5 +35,5 @@ writing:
   max_words_description: 25
 checks:
   links:
-    paths: [AGENTS.md, CLAUDE.md, README.md, .claude, .github, docs, evals, framework, global, indexer, plugins, stone, website, packs/README.md]                     # check the links of all Markdown files in this repo (#124)
+    paths: [AGENTS.md, CLAUDE.md, README.md, .claude, .github, docs, evals, framework, global, indexer, plugins, stone, website, packs/README.md] # Repo docs only. packs/ is vendored (#124)
 waivers: []
