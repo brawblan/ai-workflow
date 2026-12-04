@@ -1,6 +1,18 @@
 # The record of each release. `stone upgrade` reads it, and `stone check` validates it.
 # Newest first. Rules and the form: framework/versioning.md.
 versions:
+  - version: 1.8.0
+    kind: minor
+    released: null           # a date, or null for the next release
+    summary: New optional key oracles. A repo lists the folders of its oracle files, and stone check-oracles runs them (D118). The oracle tool is opt-in and pinned (D119). No file changes in a repo.
+    config:
+      added:
+        - {key: oracles, default: none, note: "A list of folders that hold oracle files. none turns stone check-oracles off (D118)."}
+      renamed: []
+      removed: []
+    files: []
+    steps:
+      - "Optional: add the oracles key to .cornerstone/config.yaml, and add the tool as a dev dependency at the pin in D119. Commit the config change alone, with the trailer Role human."
   - version: 1.7.0
     kind: minor
     released: 2026-11-09
