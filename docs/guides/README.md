@@ -27,6 +27,7 @@ the trigger workflows of each profile. Each guide has two parts:
 | A vendor released a new model or new guidance | [Refresh an adapter](adapter-refresh.md) | adapter-refresh | agent-centric | Partial |
 | I want the cheapest model that passes a role eval | [Compare models with evals](compare-models.md) | — | — | Works today |
 | I want agents to read fewer files in a large repo | [Use the code index](code-index.md) | (setup) | agent-centric | Works today |
+| I want an accessibility expert on agent edits to user-facing files | [Add accessibility-agents](add-accessibility-agents.md) | (setup) | — | Partial |
 | A new Cornerstone version came out | [Upgrade Cornerstone](upgrade-cornerstone.md) | (setup) | agent-centric | Works today |
 | I want to change the structure of the code, with the same behavior | [Refactor or migrate](refactor-migration.md) | refactor-migration | hybrid | Works today |
 
