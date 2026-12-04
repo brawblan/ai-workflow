@@ -43,7 +43,7 @@ judgment (P1).
 3. Pilot: write one oracle and its faults for the pilot target, under `stone/tests/oracles/`.
    Human commits with `Role: human`.
 4. Eval: measure caught faults for the oracle against the unit tests (the D118 eval plan).
-5. Adapter: a vendor oracle tool, if one is wanted, goes in `framework/adapters/` only (P12).
+5. Adapter: a vendor oracle tool, if you need one, goes in `framework/adapters/` only (P12).
 
 ## Test cases for stone check-oracles (step 2)
 
@@ -64,7 +64,7 @@ with `oracles: [oracles]`.
 - Unpatchable target: failure, "cannot patch".
 - Code and model raise the same exception type: pass.
 - `SEED` is used: the output shows the seed.
-- CLI: `stone check-oracles --root <dir>` exits 0 on pass, 1 on failure. `--cases 0` exits 1.
+- CLI: `stone check-oracles --root <dir>` exits 0 on pass, 1 on failure. `--cases 0` exits 2 with a message.
 
 Note for the test author: `code_under_test` must call the patched name through the module, or the
 patch does not reach it. Run the tests with the source tree on the path (`PYTHONPATH=stone/src`),
