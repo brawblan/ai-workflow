@@ -13,6 +13,8 @@ judgment (P1).
 1. **Pilot target (chosen).** The parsing code in `stone/src/stone/ready_check.py`.
 2. **Oracle location (chosen).** `stone/tests/oracles/`. This is a protected path, so an
    implementer cannot change an oracle or its faults (K6).
+3. **TanStack Oracles (chosen, D119).** Opt-in. Pinned to `@tanstack/oracles` 0.0.1 in the Claude
+   Code adapter. No profile requires it. The owner first chose a required tool, then opt-in.
 
 ## Ownership
 
