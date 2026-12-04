@@ -64,8 +64,9 @@ branch.
 | A second, independent implementation | Differential test | K12 |
 | How the output changes when the input changes | Metamorphic test | K11 |
 | A structural rule about the code | Fitness function | K8 |
+| A model of the correct behavior for generated inputs and operation sequences | Oracle (see rule 6) | K11 |
 
-Source: dossier B14, C3.
+Source: dossier B14, C3, C11.
 
 ## Rules for checks
 
@@ -80,3 +81,6 @@ Source: dossier B14, C3.
 4. When an agent makes the same mistake twice, add a check if the rule can be stated. Add an
    instruction only if it cannot (P6).
 5. Limits (size, complexity, mutation score) are in the repo config, not in the check code.
+6. An oracle SHOULD be independent of the code it judges. It MUST fail on each planted fault.
+   Test that before you run it as a check (dossier C11). Its owner reviews the model when a bug
+   gets through. Status: proposed (D126). No profile requires an oracle yet.

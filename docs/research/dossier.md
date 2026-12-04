@@ -78,6 +78,7 @@ the workflow profiles where it applies, and the framework principle that it supp
 | C8 | Instructions are advisory. Hooks are deterministic and run every time. | [S10] [S29] | ALL | P6 |
 | C9 | Agents copy existing patterns, also bad ones. Recurring background agents scan for drift and open small cleanup PRs. | [S12] | CA RM | P6, P10 |
 | C10 | Run the checks on your own machine first. Shift the checks left. | [S1] | ALL | P1 |
+| C11 | Describe the correct behavior as a model, not as examples. Run the model on generated inputs and on sequences of operations. A vendor reports that this finds bugs that examples miss, and that the model keeps design decisions for later changes. The vendor's evidence is its own. The tool is alpha. | [S59] | AS ST DB RM | P1, P2 |
 
 ### D. Planning and specs
 
@@ -321,3 +322,4 @@ in this repo.
 | S57 | Apple, [Creating Launch Daemons and Agents](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html). Microsoft, [schtasks query](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-query). systemd, [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html). OpenBSD, [ssh-keygen](https://man.openbsd.org/ssh-keygen). Read 2026-10-30. |
 | S58 | [OpenCode docs: models](https://opencode.ai/docs/models/) and [agents](https://opencode.ai/docs/agents/), read 2026-11-08, plus [OpenCode Go](https://opencode.ai/docs/go), read 2026-11-09. The #302 pilot tested the facts on OpenCode 2.2.6 ([report](../reports/2026-11-08-opencode-role-eval-pilot.md)). |
 | S59 | A YouTube short that the owner gave as the source of the K25 idea: [youtube.com/shorts/Kfg1XeS8o-w](https://youtube.com/shorts/Kfg1XeS8o-w). The owner gave the link on 2026-11-11. This repo could not read the page, because it returned no title, no description, and no transcript. This repo draws no finding from it. It records only where the idea came from. |
+| S60 | TanStack, [Oracles overview](https://tanstack.com/oracles/latest/docs/overview), read 2026-12-04. Vendor documentation for an alpha project, JavaScript and TypeScript first. This repo did not test the tool. |

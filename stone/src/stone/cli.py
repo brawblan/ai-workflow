@@ -13,8 +13,9 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, dependency_check, eval_matrix, eval_picks, evals, evidence_check, framework_check, gate, index, ready_check,
-                   render, repo_rules, specialists, specs, state_check, upgrade, usage, workflow_check, writing_check)
+from stone import (__version__, dependency_check, eval_matrix, eval_picks, evals, evidence_check,
+                   framework_check, gate, index, oracles_check, ready_check, render, repo_rules,
+                   specialists, specs, state_check, upgrade, usage, workflow_check, writing_check)
 from stone.findings import report
 
 
@@ -35,10 +36,33 @@ def _add_check_rules(commands: argparse._SubParsersAction) -> None:
     rules.add_argument("--format", choices=["text", "github"], default="text")
 
 
+def _add_check_oracles(commands: argparse._SubParsersAction) -> None:
+    """Add the check-oracles command: run the oracles and their planted faults (D126)."""
+    oracles = commands.add_parser(
+        "check-oracles", help="Run each oracle of the 'oracles' folders on generated cases, and "
+                              "require a failure for each planted fault (D126).")
+    oracles.add_argument("--root", type=Path, default=Path("."), help="Repo root. Default: '.'.")
+    oracles.add_argument("--cases", type=int, default=oracles_check.DEFAULT_CASES,
+                         help=f"Cases for each oracle. Default: {oracles_check.DEFAULT_CASES}.")
+
+
+def _check_oracles(args: argparse.Namespace) -> int:
+    if args.cases < 1:
+        print("check-oracles: --cases must be 1 or more.")
+        return 2
+    lines = oracles_check.run(args.root, args.cases)
+    for line in lines:
+        print(line.text)
+    failed = sum(1 for line in lines if line.failed)
+    print(f"check-oracles: {failed} failure(s).")
+    return 1 if failed else 0
+
+
 def _add_more_commands(commands: argparse._SubParsersAction) -> None:
-    """Add check-rules, and index (#258). _parse sends each argument after 'index' to stone-index,
-    also --help and --version."""
+    """Add check-rules, check-oracles, usage, and index (#258). _parse sends each argument after
+    'index' to stone-index, also --help and --version."""
     _add_check_rules(commands)
+    _add_check_oracles(commands)
     _add_usage(commands)
     commands.add_parser("index", add_help=False,
                         help="Run stone-index from PATH with the same arguments (#258).")
@@ -588,6 +612,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "specialists": _specialists,
     "check-specialists": _check_specialists,
     "check-rules": _check_rules,
+    "check-oracles": _check_oracles,
     "eval": _eval,
     "usage": _usage,
     "index": lambda args: index.run(args.args),

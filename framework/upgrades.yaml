@@ -4,9 +4,10 @@ versions:
   - version: 1.8.0
     kind: minor
     released: null
-    summary: A repo with harness opencode also gets the shared checks and the G3 workflow (D123). New command stone check-states (K25) warns on a new state type with 3 or more states and no transition table (D121). It is a warning in 1.x.
+    summary: A repo with harness opencode also gets the shared checks and the G3 workflow (D123). New command stone check-states (K25) warns on a new state type with 3 or more states and no transition table (D121). It is a warning in 1.x. New optional key oracles. A repo lists the folders of its oracle files, and stone check-oracles runs them (D126). The oracle tool is opt-in and pinned (D127).
     config:
-      added: []
+      added:
+        - {key: oracles, default: none, note: "A list of folders that hold oracle files. none turns stone check-oracles off (D126)."}
       renamed: []
       removed: []
     files:
@@ -19,6 +20,7 @@ versions:
       - {path: .github/workflows/cornerstone-k16.yml, change: added, note: "Only with harness opencode: K16, for each profile with K16 (D123)."}
     steps:
       - "Then run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
+      - "Optional: add the oracles key to .cornerstone/config.yaml, and add the tool as a dev dependency at the pin in D127. Commit the config change alone, with the trailer Role human."
   - version: 1.7.0
     kind: minor
     released: 2026-11-09

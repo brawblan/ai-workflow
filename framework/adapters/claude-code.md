@@ -219,6 +219,7 @@ table shows the state of each pin. Issue #225 closes the gaps.
 | `stone` | G3 workflow | The commit SHA in `framework_commit`, else the tag `v<framework_version>` (D92). PyYAML and setuptools have a version and hashes. | A repo with no `framework_commit` still installs from the tag. |
 | Cornerstone plugin | Developer machines | The marketplace at a release tag, `brawblan/ai-workflow#vX.Y.Z` (D94). The plugin files come from that tag. | A tag, not a commit: the marketplace source has no `sha` field. Tag protection keeps the tag fixed. An add with no `#ref` follows `main`. |
 | Release tags `v*` | GitHub repo | Two tag rulesets (D94): no update or deletion for anyone, and creation by an admin only. | The owner applies the rulesets. Until then, each tag can move. |
+| `@tanstack/oracles` (opt-in, D127) | Developer machines and CI, in repos that opt in | Exact version `0.0.1` in the repo's dependency file | Alpha. Each update needs a review. See [Oracle tool](#oracle-tool-opt-in). |
 | Claude Code CLI and editor extension | Developer machines | An exact version, with auto-update off, from the [local hardening guide](claude-code/local-hardening.md) (D95). | Each machine applies the guide by hand. No check tests a machine. A pin does not stop a malicious build that a human approves. |
 
 ### Install the plugin from a pinned ref
@@ -336,6 +337,21 @@ The `claude` CLI has no command that lists models. Use one of these:
 
 Compare the list with the `models` of the model profile. `[TO CONFIRM]` the exact request on the
 next minor release: this adapter doc has no run of it yet.
+
+## Oracle tool (opt-in)
+
+The oracle check (`stone check-oracles`, D126) can use the TanStack Oracles tool. A repo opts in.
+No profile requires it (D127).
+
+| Item | Value |
+| --- | --- |
+| Package | `@tanstack/oracles` on npm. MIT license. Repository `TanStack/oracles`. |
+| Pin | The exact version `0.0.1` (read 2026-12-04). Use `--save-exact`. Do not use a range. |
+| Status | Alpha. The vendor says the JavaScript and TypeScript toolkit is the strongest integration. |
+| Opt in | Add the package as a dev dependency at the pin. Set the `oracles` config key to the folder of oracle files. |
+| Update | A new pin needs a review and the D126 eval. No automatic update. |
+| Unknown | The release cadence and the model quality of the tool are not known. |
+| Source | [Oracles overview](https://tanstack.com/oracles/latest/docs/overview). npm registry entry for `@tanstack/oracles`. |
 
 ## Modes
 
