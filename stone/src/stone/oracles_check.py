@@ -1,5 +1,5 @@
 """stone check-oracles: run each oracle on generated cases, and require a failure for each planted
-fault (framework/checks.md, rule 6, D118).
+fault (framework/checks.md, rule 6, D126).
 
 An oracle file is a Python file in a folder that the repo config key 'oracles' lists. It defines:
 

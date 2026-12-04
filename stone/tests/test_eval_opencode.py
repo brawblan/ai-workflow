@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import shutil
 import stat
 import tempfile
 import unittest
@@ -30,6 +31,7 @@ MODEL_PROFILE = ADAPTER / "models" / "opencode-default.yaml"
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "opencode"
 ROLE_FILE = ".opencode/agents/tester.md"
 EXPECTED_ROLES = {"shaper", "planner", "implementer", "tester", "reviewer", "investigator"}
+ROLE_PROFILES = "[single-ticket, spike, full-project]"
 EXPECTED_TOOLS = {
     "shaper": ["read", "grep", "glob", "shell", "edit"],
     "planner": ["read", "grep", "glob", "edit"],
@@ -80,6 +82,16 @@ print(json.dumps({"type": "step_finish",
 '''
 
 
+def eval_only_framework(target: Path) -> Path:
+    """Copy the framework and mark the OpenCode adapter `eval-only`, to test the refusal."""
+    shutil.copytree(FRAMEWORK, target, ignore=shutil.ignore_patterns("__pycache__"))
+    path = target / "adapters" / "opencode" / "components.yaml"
+    text = re.sub(r"^status: full$", "status: eval-only", path.read_text(encoding="utf-8"),
+                  count=1, flags=re.M)
+    path.write_text(text, encoding="utf-8")
+    return target
+
+
 class OpenCodeAdapterTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -107,6 +119,24 @@ class OpenCodeAdapterTest(unittest.TestCase):
                 ],
             }],
         }, sort_keys=False))
+        self.write("evals/trigger-issue-opened/fixtures/issue.json", "{}\n")
+        self.write("evals/trigger-issue-opened/fixtures/repo/README.md", "Notes.\n")
+        self.write("evals/trigger-issue-opened/fixtures/repo/.cornerstone/config.yaml",
+                   CONFIG.replace("profiles: [single-ticket]",
+                                  "profiles: [single-ticket, bug-triage]"))
+        self.write("evals/trigger-issue-opened/scenarios.yaml", yaml.safe_dump({
+            "component": "trigger.issue-opened",
+            "task": "Triage the issue in $event_file.",
+            "scenarios": [{
+                "id": "O1",
+                "profiles": ["bug-triage"],
+                "fixture": "fixtures/repo",
+                "event": "fixtures/issue.json",
+                "number": 1,
+                "prompt": "Issue 1.",
+                "expect": [{"check": "file_exists", "path": "README.md"}],
+            }],
+        }, sort_keys=False))
         fake = self.bin / "opencode"
         fake.write_text(FAKE_OPENCODE, encoding="utf-8")
         fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
@@ -131,13 +161,13 @@ class OpenCodeAdapterTest(unittest.TestCase):
                              *args])
         return code, out.getvalue()
 
-    def component(self, component: str, *args: str) -> tuple[int, str]:
+    def component(self, component: str, *args: str, check_only: bool = True) -> tuple[int, str]:
         """Run a named component with the OpenCode run config."""
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             code = cli.main(["eval", component, "--root", str(self.root),
                              "--framework", str(FRAMEWORK), "--run-config", str(EVAL_YAML),
-                             "--check-only", *args])
+                             *(["--check-only"] if check_only else []), *args])
         return code, out.getvalue()
 
     def no_harness_started(self) -> None:
@@ -190,7 +220,7 @@ class OpenCodeAdapterTest(unittest.TestCase):
 
     def test_component_list_maps_each_role_to_its_agent_file(self) -> None:
         data = yaml.safe_load(COMPONENTS.read_text(encoding="utf-8"))
-        self.assertEqual(data["status"], "eval-only")
+        self.assertEqual(data["status"], "full")
         roles = {entry["role"]: entry for entry in data["components"]
                  if entry.get("kind") == "role"}
         self.assertEqual(set(roles), EXPECTED_ROLES)
@@ -205,8 +235,21 @@ class OpenCodeAdapterTest(unittest.TestCase):
         self.assertEqual(profile["harness"], "opencode")
         self.assertEqual(set(profile["defaults"]["role_models"]), EXPECTED_ROLES)
 
+    def rendered_front(self, role: str, config: str) -> dict:
+        """Render all roles into a temp repo and return the parsed frontmatter of one role file."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            (root / ".cornerstone").mkdir(parents=True)
+            (root / ".cornerstone" / "config.yaml").write_text(
+                config.replace("[single-ticket]", ROLE_PROFILES), encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()):
+                render.render(root, FRAMEWORK)
+            text = (root / ".opencode" / "agents" / f"{role}.md").read_text(encoding="utf-8")
+        return yaml.safe_load(text.split("---\n", 2)[1])
+
     def test_role_templates_keep_the_steps_and_add_the_permissions(self) -> None:
         path_rule = re.compile(r"(A hook blocks the file tools[^\n]*|The role text[^\n]*)")
+        config = CONFIG + "tickets: {source: file, path: 'tickets/{id}.md'}\n"
         for role in EXPECTED_ROLES:
             with self.subTest(role=role):
                 reference = (FRAMEWORK / "adapters" / "claude-code" / "templates" / "agents"
@@ -216,19 +259,15 @@ class OpenCodeAdapterTest(unittest.TestCase):
                 reference_body = path_rule.sub("<PATH_RULE>", reference.split("---\n", 2)[2])
                 template_body = path_rule.sub("<PATH_RULE>", template.split("---\n", 2)[2])
                 self.assertEqual(template_body, reference_body)
-                front = yaml.safe_load(template.split("---\n", 2)[1])
+                front = self.rendered_front(role, config)
                 self.assertEqual(front["steps"], 60)
                 self.assertIn("permissions", front)
                 self.assertNotIn("tools", front)
                 permissions = front["permissions"]
-                if role == "shaper":
-                    values = render.adapter_values(ADAPTER, {
-                        "tickets": {"source": "file", "path": "tickets/{id}.md"}})
-                    permissions = json.loads(values["shaper_permissions"])
                 self.assertEqual(permissions[0],
                                  {"action": "*", "resource": "*", "effect": "deny"})
-                actions = [rule["action"] for rule in permissions[1:]
-                           if rule["effect"] == "allow"]
+                actions = list(dict.fromkeys(rule["action"] for rule in permissions[1:]
+                                             if rule["effect"] == "allow"))
                 self.assertEqual(actions, EXPECTED_TOOLS[role])
 
     def test_eval_runs_the_role_with_agent_and_removes_the_role_file_without(self) -> None:
@@ -298,14 +337,20 @@ class OpenCodeAdapterTest(unittest.TestCase):
         self.assertEqual(stats, (1, 0))
 
     def test_unsupported_evals_print_the_adapter_reason_and_start_no_harness(self) -> None:
+        # The OpenCode adapter has a trigger component now (#327). So the trigger case needs a
+        # profile with the trigger and a real run (not --check-only). The run then fails at the
+        # setup, with exit code 1, because the harness run file has no 'trigger.with'.
         cases = {
-            "guidance.writing": "did not prove a guidance run",
-            "trigger.issue-opened.single-ticket": "did not prove a trigger run",
+            "guidance.writing": ("did not prove a guidance run", 2),
+            "trigger.issue-opened.bug-triage": ("did not prove a trigger run", 1),
         }
-        for component, reason in cases.items():
+        self.write(".cornerstone/config.yaml", CONFIG.replace(
+            "profiles: [single-ticket]", "profiles: [single-ticket, bug-triage]"))
+        for component, (reason, exit_code) in cases.items():
             with self.subTest(component=component):
-                code, out = self.component(component)
-                self.assertEqual(code, 2, out)
+                code, out = self.component(component, "--model", "opencode-go/beam-free",
+                                           check_only=not component.startswith("trigger."))
+                self.assertEqual(code, exit_code, out)
                 self.assertIn(reason, out)
                 self.no_harness_started()
 
@@ -376,12 +421,14 @@ class OpenCodeAdapterTest(unittest.TestCase):
 
     def test_render_refuses_an_eval_only_adapter(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
+            framework = eval_only_framework(Path(tmp) / "fw")
             root = Path(tmp) / "repo"
             (root / ".cornerstone").mkdir(parents=True)
             (root / ".cornerstone" / "config.yaml").write_text(CONFIG, encoding="utf-8")
             with self.assertRaises(render.RenderError) as caught:
-                render.render(root, FRAMEWORK)
+                render.render(root, framework)
             self.assertIn("eval-only", str(caught.exception))
+            self.assertFalse((root / ".opencode").exists())
 
     def test_eval_renders_the_role_file_for_an_eval_only_adapter(self) -> None:
         self.write("evals/role-tester/fixtures/rendered/.cornerstone/config.yaml", CONFIG)

@@ -80,6 +80,7 @@ nav:
       - docs/guides/README.md
       - Start a project: docs/guides/start-a-project.md
       - Add Cornerstone to a repo: docs/guides/add-to-a-repo.md
+      - Set up Cornerstone with OpenCode: docs/guides/set-up-opencode.md
       - Migrate to Cornerstone: docs/guides/migrate.md
       - Make a small change: docs/guides/small-change.md
       - Fix a bug: docs/guides/fix-a-bug.md
@@ -130,9 +131,13 @@ nav:
   - stone CLI: stone/README.md
   - Code indexer: indexer/README.md
   - Evals: evals/README.md
-  - Research: docs/research/dossier.md
+  - Research:
+      - Evidence dossier: docs/research/dossier.md
+      - OpenCode Go models: docs/research/opencode-go-models.md
+      - Premium model matrix: docs/research/premium-model-matrix.md
   - Tips:
       - docs/tips/README.md
       - Spec-driven development: docs/tips/spec-driven-development.md
       - Writing with STE: docs/tips/writing-with-ste.md
       - Other tools: docs/tips/other-tools.md
+      - Model matrix runbook: docs/tips/model-matrix-runbook.md

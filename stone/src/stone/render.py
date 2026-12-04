@@ -17,8 +17,9 @@ from typing import Any
 
 import yaml
 
-from stone import ci_setup, code_index, context_guard, form, framework_check, overrides, results, specialists, specs, triggers
+from stone import ci_role, ci_setup, code_index, context_guard, form, framework_check, overrides, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
+from stone.template_path import template_file
 
 CONFIG = Path(".cornerstone/config.yaml")
 MANIFEST = Path(".cornerstone/manifest.yaml")
@@ -68,6 +69,8 @@ CORE_PROTECTED = [".cornerstone/"]  # the hook and the check; the adapter adds i
 K14_SINCE = (0, 5, 0)  # the first framework tag with `stone check-evidence`
 K23_SINCE = (1, 5, 0)  # the first framework tag with `stone check-dependencies` (D90)
 K24_SINCE = (1, 5, 0)  # the first framework tag with `stone check-workflows` (D93)
+K25_SINCE = (1, 8, 0)  # the first framework tag with `stone check-states` (D121)
+STEP_SINCE = {"k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE}
 DEFAULT_PR_LINES = overrides.DEFAULT_PR_LINES  # D4, customization.md
 BLOCKS = ["all_checks_env", "check_steps", "ci_setup", "code_index_rule", "gate_if", "marker_if", "marker_step", "pr_types"]  # placeholders that hold whole lines; render removes an empty one (D29)
 
@@ -509,7 +512,7 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
             values.setdefault(block, "")
         if entry.get("steps"):
             values["check_steps"] = render_steps(harness, entry["steps"], profiles, values, config)
-        content, owned = render_entry(harness, entry, values, steps, config)
+        content, owned = render_entry(harness, entry, values, steps, config, registry_doc.get("permission_actions"))
         components.append(Component(entry["id"], entry["kind"], entry["purpose"],
                                     entry["principle"], entry["eval"],
                                     {entry["target"]: content}, entry.get("merge") == "json", owned))
@@ -518,22 +521,36 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
             "doc.specialists", "doc", "Specialist reviews: the list, the triggers, and the order.",
             ["P2"], "", {specialists.DOC: specialists.document(config)}))
     try:
-        components.extend([] if local else trigger_components(framework, harness, registry, profiles, config,
-                                             defaults["role_models"]))
+        components.extend([] if local else trigger_components(framework, harness, registry_doc, profiles, config,
+                                             defaults["role_models"], components))
     except triggers.TriggerError as error:
         raise RenderError(str(error)) from None
     return components
 
 
+def check_permission_actions(entry: dict[str, Any], content: str, actions: list[str]) -> None:
+    """Refuse a rule in the `permissions` list of a role file with an action that the adapter does not list."""
+    rules = split_frontmatter(content)[0].get("permissions") or []
+    for rule in rules if isinstance(rules, list) else []:
+        action = rule.get("action") if isinstance(rule, dict) else rule
+        if action not in actions:
+            raise RenderError(f"The template {entry['template']} has the permission action "
+                              f"'{action}'. The adapter allows only: {', '.join(map(str, actions))}.")
+
+
 def render_entry(harness: Path, entry: dict[str, Any], values: dict[str, str],
-                 steps: dict[str, str | None], config: dict[str, Any]) -> tuple[str, list[str]]:
+                 steps: dict[str, str | None], config: dict[str, Any],
+                 actions: list[str] | None = None) -> tuple[str, list[str]]:
     """Fill the template of one component, with the code index parts that it takes (D111).
 
-    Return the content and the keys of the code index entries that it holds.
+    Return the content and the keys of the code index entries that it holds. With `actions`, refuse
+    a role file rule with another permission action (D118).
     """
     if entry.get("reads_code"):
         values["code_index_rule"] = code_index.role_block(config)
     content = substitute(harness, entry["template"], values, steps, config)
+    if actions is not None and entry["kind"] == "role":
+        check_permission_actions(entry, content, actions)
     owned: list[str] = []
     if entry.get("code_index_part"):
         content, owned = add_code_index(harness, entry["code_index_part"], content, config)
@@ -554,7 +571,7 @@ def add_code_index(harness: Path, part: str, content: str,
         return content, []
     values = {f"code_index_{key}_json": json.dumps(value)[1:-1] for key, value in index.items()}
     data = json.loads(content)
-    owned = json.loads(fill((harness / "templates" / part).read_text(encoding="utf-8"),
+    owned = json.loads(fill(template_file(harness, part).read_text(encoding="utf-8"),
                             part, values, config))
     _merge(data, owned)
     return json.dumps(data, indent=2) + "\n", _entry_keys(owned)
@@ -564,41 +581,84 @@ def add_part(harness: Path, part: str, content: str,
              config: dict[str, Any]) -> tuple[str, list[str]]:
     """Merge a fixed JSON fragment into a JSON fragment (D114). Return it and the keys of its entries."""
     data = json.loads(content)
-    owned = json.loads(fill((harness / "templates" / part).read_text(encoding="utf-8"),
+    owned = json.loads(fill(template_file(harness, part).read_text(encoding="utf-8"),
                             part, {}, config))
     _merge(data, owned)
     return json.dumps(data, indent=2) + "\n", _entry_keys(owned)
 
 
-def trigger_components(framework: Path, harness: Path, registry: list[dict[str, Any]],
+def trigger_components(framework: Path, harness: Path, registry_doc: dict[str, Any],
                        profiles: list[dict[str, Any]], config: dict[str, Any],
-                       role_models: dict[str, str]) -> list[Component]:
-    """Return one workflow for each profile trigger that is not `command` (D31)."""
-    entries = {entry["trigger"]: entry for entry in registry if "trigger" in entry}
+                       role_models: dict[str, str], rendered: list[Component]) -> list[Component]:
+    """Return one workflow for each profile trigger that is not `command` (D31).
+
+    If the adapter sets `ci_role`, each workflow runs a read-only copy of the role file, and render
+    also returns that copy once for each role (D119). A schedule workflow holds the result of the
+    peak check of the model rates.
+    """
+    entries = {entry["trigger"]: entry for entry in registry_doc["components"] if "trigger" in entry}
     found = triggers.profile_triggers(profiles)
+    ci = ci_role.settings(registry_doc)
+    rates = triggers.load_rates(harness)
     # A value that one entry sets is empty in the others, so each template can use it.
     defaults = {key: "" for entry in entries.values() for key in (entry.get("values") or {})}
-    components, targets = [], []
+    defaults |= {"ci_agent": "", "peak_notice": ""}
+    components, targets, copies = [], [], {}
     for trigger in triggers.supported(found, set(entries)):
         entry = entries[trigger.key]
         values = template_values(config, "", adapter=harness)
         values.update(defaults)
         values.update({key: str(value) for key, value in (entry.get("values") or {}).items()})
         values.update(triggers.values(trigger, found, role_models))
-        text = (harness / "templates" / entry["template"]).read_text(encoding="utf-8")
-        for name, part in (entry.get("parts") or {}).items():
-            text = triggers.insert_block(
-                text, name, (harness / "templates" / part).read_text(encoding="utf-8"))
-        steps = triggers.prompt_steps(framework, trigger).replace("$", "$$")
-        text = triggers.insert_block(text, "profile_steps", steps)
+        role = trigger.profile["roles"][0]
+        if ci:
+            values["ci_agent"] = ci_role.agent_id(ci, role)
+            if role not in copies:
+                copies[role] = _ci_role_component(ci, role, rendered)
+        values["peak_notice"] = _peak_notice(trigger, values, rates)
         component_id = f"{entry['id']}.{trigger.profile['id']}"
         target = fill(entry["target"], entry["template"], values, config)
         targets.append((trigger.text, target))
         components.append(Component(component_id, entry["kind"], entry["purpose"],
                                     entry["principle"], entry["eval"],
-                                    {target: fill(text, entry["template"], values, config)}))
+                                    {target: fill(_trigger_text(framework, harness, entry, trigger),
+                                                  entry["template"], values, config)}))
     triggers.check_targets(targets)
-    return components
+    return components + list(copies.values())
+
+
+def _trigger_text(framework: Path, harness: Path, entry: dict[str, Any],
+                  trigger: triggers.Trigger) -> str:
+    """Return the template of one trigger workflow with its parts and the profile steps."""
+    text = template_file(harness, entry["template"]).read_text(encoding="utf-8")
+    for name, part in (entry.get("parts") or {}).items():
+        text = triggers.insert_block(
+            text, name, template_file(harness, part).read_text(encoding="utf-8"))
+    steps = triggers.prompt_steps(framework, trigger).replace("$", "$$")
+    return triggers.insert_block(text, "profile_steps", steps)
+
+
+def _peak_notice(trigger: triggers.Trigger, values: dict[str, str],
+                 rates: dict[str, Any] | None) -> str:
+    """Return the peak check line of a schedule workflow. Print a warning if a fire time is in a peak."""
+    if trigger.key != "schedule":
+        return ""
+    notice = triggers.peak_notice(values["cron"], values["model"], rates)
+    if notice.startswith("WARNING"):
+        print(f"warning: profile {trigger.profile['id']}: {notice[len('WARNING: '):]}", file=sys.stderr)
+    return notice
+
+
+def _ci_role_component(ci: dict[str, Any], role: str, rendered: list[Component]) -> Component:
+    """Return the read-only CI copy of the role file that render made for a role (D119)."""
+    source = next((item for item in rendered if item.id == f"role.{role}"), None)
+    if source is None or len(source.files) != 1:
+        raise triggers.TriggerError(f"The trigger needs the role file of the {role}, and render "
+                                    "made none. Check the roles of the profile.")
+    target, content = ci_role.derive(ci, role, next(iter(source.files.values())))
+    return Component(f"role-ci.{role}", "role",
+                     f"Run the {role} in a CI job with read, grep, and glob only (D119).",
+                     ["P2", "P6"], "", {target: content})
 
 
 def render_steps(harness: Path, steps: list[dict[str, Any]], profiles: list[dict[str, Any]],
@@ -614,10 +674,9 @@ def render_steps(harness: Path, steps: list[dict[str, Any]], profiles: list[dict
         need = profiles_that_need(step, profiles)
         if not need or (step.get("needs") == "specialists" and not specialists.listed(config)):
             continue
-        if step["id"] == "k23" and not framework_at_least(config.get("framework_version"), K23_SINCE):
-            continue  # the installed stone has no check-dependencies (D90)
-        if step["id"] == "k24" and not framework_at_least(config.get("framework_version"), K24_SINCE):
-            continue  # the installed stone has no check-workflows (D93)
+        since = STEP_SINCE.get(step["id"])  # the installed stone must have the command (D90, D93, D121)
+        if since and not framework_at_least(config.get("framework_version"), since):
+            continue
         step_values = dict(values, step_name=step.get("name", step["id"]))
         command = step.get("command")
         if command:
@@ -654,7 +713,7 @@ def step_name(component_id: str) -> str:
 def substitute(harness: Path, template_name: str, values: dict[str, str],
                steps: dict[str, str | None], config: dict[str, Any]) -> str:
     """Fill one template. Remove the line of each step that is not rendered, or empty block."""
-    template = (harness / "templates" / template_name).read_text(encoding="utf-8")
+    template = template_file(harness, template_name).read_text(encoding="utf-8")
     for name, step in steps.items():
         if step is None:
             template = template.replace(f"${name}\n", "").replace(f"${{{name}}}\n", "")

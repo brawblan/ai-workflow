@@ -1,6 +1,6 @@
 # Plan: add oracles to Cornerstone
 
-Status: draft. Decision D118 is proposed. This plan turns it into work.
+Status: draft. Decision D126 is proposed. This plan turns it into work.
 
 ## Goal
 
@@ -13,7 +13,7 @@ judgment (P1).
 1. **Pilot target (chosen).** The parsing code in `stone/src/stone/ready_check.py`.
 2. **Oracle location (chosen).** `stone/tests/oracles/`. This is a protected path, so an
    implementer cannot change an oracle or its faults (K6).
-3. **TanStack Oracles (chosen, D119).** Opt-in. Pinned to `@tanstack/oracles` 0.0.1 in the Claude
+3. **TanStack Oracles (chosen, D127).** Opt-in. Pinned to `@tanstack/oracles` 0.0.1 in the Claude
    Code adapter. No profile requires it. The owner first chose a required tool, then opt-in.
 
 ## Ownership
@@ -42,7 +42,7 @@ judgment (P1).
    `Role: human`.
 3. Pilot: write one oracle and its faults for the pilot target, under `stone/tests/oracles/`.
    Human commits with `Role: human`.
-4. Eval: measure caught faults for the oracle against the unit tests (the D118 eval plan).
+4. Eval: measure caught faults for the oracle against the unit tests (the D126 eval plan).
 5. Adapter: a vendor oracle tool, if you need one, goes in `framework/adapters/` only (P12).
 
 ## Test cases for stone check-oracles (step 2)
@@ -79,7 +79,7 @@ not the installed copy.
 
 ## Out of scope
 
-- A gate that requires an oracle (D118 non-goal).
+- A gate that requires an oracle (D126 non-goal).
 - An oracle tool in the core.
 - JavaScript or TypeScript oracles (no such module in this repo yet).
 
@@ -90,5 +90,5 @@ not the installed copy.
 
 ## Done when
 
-`stone check`, `stone check-oracles`, and the unit tests pass. The D118 eval result is in
+`stone check`, `stone check-oracles`, and the unit tests pass. The D126 eval result is in
 `evals/results/` or in the PR.

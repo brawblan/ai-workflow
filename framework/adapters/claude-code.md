@@ -4,7 +4,8 @@ Status: draft v0. Facts marked `[TO CONFIRM]` must be tested on the current Clau
 
 Model profiles for this harness: [claude-code/models/](claude-code/models/claude-5.yaml).
 
-Templates: `claude-code/templates/`. The component list
+Templates: `claude-code/templates/`, and `shared/templates/` for the checks and the G3 workflow that
+name no harness (D123). The component list
 [claude-code/components.yaml](claude-code/components.yaml) names the template and the target path of
 each component that `stone render` writes.
 
@@ -64,7 +65,7 @@ The protected paths are `paths.tests` and `paths.checks` from the repo config, p
 lists them, with a class of both cases for each letter. With the key on, K22
 (`.cornerstone/checks/instruction_text.py`) also tests the text of each tracked instruction file (D89). A value can
 be a glob. The hook and K6 import one match module, `.cornerstone/lib/path_match.py`, from the
-template `claude-code/templates/lib/path_match.py` (D62). If the module is missing or broken, the
+template `shared/templates/lib/path_match.py` (D62). If the module is missing or broken, the
 hook blocks each edit. `stone specialists` uses the same module for `when.paths` (D65).
 
 The hook makes the target path relative to the git work tree that holds the file. This is
@@ -218,7 +219,7 @@ table shows the state of each pin. Issue #225 closes the gaps.
 | `stone` | G3 workflow | The commit SHA in `framework_commit`, else the tag `v<framework_version>` (D92). PyYAML and setuptools have a version and hashes. | A repo with no `framework_commit` still installs from the tag. |
 | Cornerstone plugin | Developer machines | The marketplace at a release tag, `brawblan/ai-workflow#vX.Y.Z` (D94). The plugin files come from that tag. | A tag, not a commit: the marketplace source has no `sha` field. Tag protection keeps the tag fixed. An add with no `#ref` follows `main`. |
 | Release tags `v*` | GitHub repo | Two tag rulesets (D94): no update or deletion for anyone, and creation by an admin only. | The owner applies the rulesets. Until then, each tag can move. |
-| `@tanstack/oracles` (opt-in, D119) | Developer machines and CI, in repos that opt in | Exact version `0.0.1` in the repo's dependency file | Alpha. Each update needs a review. See [Oracle tool](#oracle-tool-opt-in). |
+| `@tanstack/oracles` (opt-in, D127) | Developer machines and CI, in repos that opt in | Exact version `0.0.1` in the repo's dependency file | Alpha. Each update needs a review. See [Oracle tool](#oracle-tool-opt-in). |
 | Claude Code CLI and editor extension | Developer machines | An exact version, with auto-update off, from the [local hardening guide](claude-code/local-hardening.md) (D95). | Each machine applies the guide by hand. No check tests a machine. A pin does not stop a malicious build that a human approves. |
 
 ### Install the plugin from a pinned ref
@@ -317,10 +318,30 @@ tag. If a release is bad, do not move its tag. Release a new patch version.
 - `[TO CONFIRM]` that `actor_id` 5 is the admin repository role. The docs do not list the IDs.
   Checked: https://docs.github.com/en/rest/repos/rules?apiVersion=2022-11-28
 
+## Model picks (D120)
+
+`stone eval --summary <runs.jsonl> --by model --picks <model profile>` marks two picks for each role.
+The baseline of a role is its role model in the model profile. A pick needs 3 trials or more for
+each scenario. The picks change no role model.
+
+| Role | Economy pick | Quality pick | Date |
+| --- | --- | --- | --- |
+| None yet | The model profile has no `recommendations` block. | The model profile has no `recommendations` block. | None |
+
+### List the current models (D124)
+
+The `claude` CLI has no command that lists models. Use one of these:
+
+- `GET https://api.anthropic.com/v1/models` (the Models API). It needs an API key.
+- The `/model` picker in a session.
+
+Compare the list with the `models` of the model profile. `[TO CONFIRM]` the exact request on the
+next minor release: this adapter doc has no run of it yet.
+
 ## Oracle tool (opt-in)
 
-The oracle check (`stone check-oracles`, D118) can use the TanStack Oracles tool. A repo opts in.
-No profile requires it (D119).
+The oracle check (`stone check-oracles`, D126) can use the TanStack Oracles tool. A repo opts in.
+No profile requires it (D127).
 
 | Item | Value |
 | --- | --- |
@@ -328,7 +349,7 @@ No profile requires it (D119).
 | Pin | The exact version `0.0.1` (read 2026-12-04). Use `--save-exact`. Do not use a range. |
 | Status | Alpha. The vendor says the JavaScript and TypeScript toolkit is the strongest integration. |
 | Opt in | Add the package as a dev dependency at the pin. Set the `oracles` config key to the folder of oracle files. |
-| Update | A new pin needs a review and the D118 eval. No automatic update. |
+| Update | A new pin needs a review and the D126 eval. No automatic update. |
 | Unknown | The release cadence and the model quality of the tool are not known. |
 | Source | [Oracles overview](https://tanstack.com/oracles/latest/docs/overview). npm registry entry for `@tanstack/oracles`. |
 

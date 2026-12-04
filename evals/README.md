@@ -184,8 +184,8 @@ stone eval --summary .cornerstone/eval-runs/<stamp>-role-tester/runs.jsonl \
 
 ## Run on OpenCode
 
-The OpenCode adapter is eval-only (D112). It runs the role evals. It has no guidance, trigger, or
-hook eval, and `stone eval` gives the reason. The harness facts are in
+The OpenCode adapter runs the role evals (D112, D118). It has no guidance, trigger, or hook eval,
+and `stone eval` gives the reason. The harness facts are in
 [the adapter doc](../framework/adapters/opencode.md). The runs are local only. Do not put the plan
 key in CI.
 
@@ -207,6 +207,9 @@ stone eval role.tester --variant with --trials 3 \
 
 OpenCode reports no cost on the Go plan. `stone eval` estimates the cost from the token counts and
 the rates in `framework/adapters/opencode/rates.yaml`. A model with no rates shows "—".
+
+To choose which models to test, read [the OpenCode Go model research](../docs/research/opencode-go-models.md).
+It lists each model, its variants, and the tests that only an eval can answer.
 
 > WARNING: The `without` variant has no role file. OpenCode then allows each action, and `--auto`
 > approves it. Run it only on a machine where no secret is in reach.
