@@ -1,4 +1,4 @@
-"""Tests for `stone check-oracles` (D118, docs/plans/oracles.md, step 2).
+"""Tests for `stone check-oracles` (D126, docs/plans/oracles.md, step 2).
 
 Each test builds a temp repo with `.cornerstone/config.yaml` (`oracles: [oracles]`), a target module
 on `sys.path`, and one or more oracle files. Run them with the source tree on the path:
