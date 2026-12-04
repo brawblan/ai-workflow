@@ -45,6 +45,38 @@ judgment (P1).
 4. Eval: measure caught faults for the oracle against the unit tests (the D118 eval plan).
 5. Adapter: a vendor oracle tool, if one is wanted, goes in `framework/adapters/` only (P12).
 
+## Test cases for stone check-oracles (step 2)
+
+For a human-role session. Write them in `stone/tests/test_check_oracles.py`, with `unittest`, and
+commit them with `Role: human`. Use a temp repo, a target module on `sys.path`, and a config file
+with `oracles: [oracles]`.
+
+- No config file, or no `oracles` key: one notice, no failure.
+- `oracles` is not a list: failure, "must be a list of folders".
+- Folder does not exist: failure, "no such folder".
+- Folder has no oracle file, or only files that start with `_`: notice.
+- Passing oracle with a fault that the oracle catches: no failure, "caught" line.
+- Fault that the oracle misses (replacement equals the original): failure, "missed the fault".
+- Code that disagrees with the model: failure with "the code gave", and each fault "skipped".
+- No `FAULTS`, or a fault that is not a `(target, replacement)` tuple: failure.
+- Missing `generate`, `model`, or `code_under_test`: failure, names the missing functions.
+- Import error in the oracle file, or an error in `generate()`: failure.
+- Unpatchable target: failure, "cannot patch".
+- Code and model raise the same exception type: pass.
+- `SEED` is used: the output shows the seed.
+- CLI: `stone check-oracles --root <dir>` exits 0 on pass, 1 on failure. `--cases 0` exits 1.
+
+Note for the test author: `code_under_test` must call the patched name through the module, or the
+patch does not reach it. Run the tests with the source tree on the path (`PYTHONPATH=stone/src`),
+not the installed copy.
+
+## Handoff notes
+
+- The implementer's code is in `stone/src/stone/oracles_check.py` and the `check-oracles` wiring in
+  `stone/src/stone/cli.py` (commit `check-oracles` on branch `claude/eager-pasteur-014qxc`).
+- The `oracles` key has an entry in `framework/upgrades.yaml` for 1.8.0.
+- The pilot oracle and its faults (step 3) are not written yet.
+
 ## Out of scope
 
 - A gate that requires an oracle (D118 non-goal).
