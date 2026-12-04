@@ -94,6 +94,7 @@ nav:
       - Upgrade Cornerstone: docs/guides/upgrade-cornerstone.md
       - Run the roles: docs/guides/run-the-roles.md
       - Use the code index: docs/guides/code-index.md
+      - Add accessibility-agents: docs/guides/add-accessibility-agents.md
   - Framework:
       - framework/README.md
       - Principles: framework/principles.md
