@@ -110,7 +110,8 @@ def expected_components() -> list[dict]:
     """Return the components that the profile frontmatter selects, with its trigger workflows."""
     profile = profile_frontmatter()
     plain = [component for component in adapter_components()
-             if "trigger" not in component and profile_needs(component, profile)]
+             if "trigger" not in component and profile_needs(component, profile)
+             and component["id"] != "hook.context-guard"]  # off by default (D128)
     return plain + trigger_components(profile)
 
 
