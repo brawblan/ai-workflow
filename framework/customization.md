@@ -68,7 +68,7 @@ paths:
   reports: docs/reports/            # findings reports. {id} also works here.
 limits:
   pr_changed_lines: 600
-  session_context_tokens: 150000   # optional. The context guard limit. 0 turns it off.
+  session_context_tokens: auto     # optional. auto (the default) follows the harness. A number sets the guard limit.
   function_lines: 60
   cyclomatic: 10
   mutation_score_changed_code: 0.6
@@ -281,7 +281,8 @@ code_index:
 
 ### Context guard (`limits.session_context_tokens`)
 
-`stone render` adds a context guard hook to the harness settings by default
+By default the harness decides when to compact the session context (`auto`,
+[D128](README.md#decisions)). Set a number to add a context guard hook to the harness settings
 ([D114](README.md#decisions)). The hook tells the agent when the session context is large. A rule
 in a file does not stop a session when it grows.
 
@@ -299,12 +300,12 @@ in a file does not stop a session when it grows.
 
 | Value | Effect |
 | --- | --- |
-| absent | The default: the limit is 150000 tokens |
-| a whole number from 1 to 150000 | The limit in tokens |
-| `0` | The guard is off: no hook file and no settings entries |
+| absent, or `auto` | The default: the harness decides when to compact. No hook file and no settings entries |
+| a whole number from 1 to 150000 | The guard is on, with this limit in tokens |
+| `0` | The same as `auto` |
 
 A later layer can only tighten the limit. `stone check` and `stone render` fail on a value above
-150000. Use `0` to turn the guard off.
+150000 and on a string other than `auto`.
 
 ```yaml
 limits:
