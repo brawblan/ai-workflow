@@ -81,7 +81,7 @@ not the installed copy.
 ## Eval result (step 4)
 
 Date: 2026-12-06. Target: `stone/src/stone/ready_check.py` (K21). The oracle uses 200 cases with
-seed 126. The unit tests are the 51 tests in `stone/tests/test_ready_check.py`. The eval applies
+seed 126. The unit tests are the 52 tests in `stone/tests/test_ready_check.py`. The eval applies
 each fault, then runs the oracle and the unit tests.
 
 | Fault | Oracle | Unit tests (failing tests) |
@@ -95,7 +95,7 @@ each fault, then runs the oracle and the unit tests.
 | `line-off-by-one` | caught | caught (11) |
 | `headings-ignored` | caught | caught (7) |
 | `profile-case-sensitive` | caught | caught (1) |
-| `personas-none-refused` | caught | caught (3) |
+| `personas-none-refused` | caught | caught (6) |
 
 - Each side caught 10 of 10 faults. On these faults, the oracle found no fault that the unit tests
   did not find.
@@ -103,9 +103,9 @@ each fault, then runs the oracle and the unit tests.
 - The oracle found 2 facts that the unit tests do not show:
   - `none` in `VAGUE` has no effect. `is_empty` already reads `none` as empty. A fault that removed
     it from `VAGUE` was not a fault, so the eval replaced it.
-  - K21 reads a Personas value of `none` on its own list line (`Personas:`, then `1. none`) as
-    empty. The workflow model allows `none`, but does not say if a list item counts. The generator
-    does not make this case until the owner decides.
+  - K21 read a Personas value of `none` on its own list line (`Personas:`, then `1. none`) as
+    empty. The owner decided that it counts as `none` (2026-12-06). K21 now accepts it, the
+    workflow model says so, and the generator makes this case.
 - The code passed 20,000 cases on 40 other seeds.
 - Result for D126: on this module, the oracle is as strong as the unit tests, not stronger. It
   found one edge case that is not specified. Run the eval on a module with weaker unit tests before
