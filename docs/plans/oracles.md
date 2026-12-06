@@ -1,6 +1,6 @@
 # Plan: add oracles to Cornerstone
 
-Status: draft. Decision D126 is proposed. This plan turns it into work.
+Status: steps 1 to 4 done. Decision D126 is proposed. This plan turns it into work.
 
 ## Goal
 
@@ -75,7 +75,41 @@ not the installed copy.
 - The implementer's code is in `stone/src/stone/oracles_check.py` and the `check-oracles` wiring in
   `stone/src/stone/cli.py` (commit `check-oracles` on branch `claude/eager-pasteur-014qxc`).
 - The `oracles` key has an entry in `framework/upgrades.yaml` for 1.8.0.
-- The pilot oracle and its faults (step 3) are not written yet.
+- The pilot oracle is `stone/tests/oracles/k21_ready.py`, with 10 planted faults (step 3). The
+  repo config lists the folder under `oracles`.
+
+## Eval result (step 4)
+
+Date: 2026-12-06. Target: `stone/src/stone/ready_check.py` (K21). The oracle uses 200 cases with
+seed 126. The unit tests are the 52 tests in `stone/tests/test_ready_check.py`. The eval applies
+each fault, then runs the oracle and the unit tests.
+
+| Fault | Oracle | Unit tests (failing tests) |
+| --- | --- | --- |
+| `question-mark-is-a-value` | caught | caught (1) |
+| `placeholder-is-a-value` | caught | caught (1) |
+| `list-labels-missed` | caught | caught (1) |
+| `bold-labels-missed` | caught | caught (1) |
+| `fences-not-skipped` | caught | caught (2) |
+| `section-not-scoped` | caught | caught (3) |
+| `line-off-by-one` | caught | caught (11) |
+| `headings-ignored` | caught | caught (7) |
+| `profile-case-sensitive` | caught | caught (1) |
+| `personas-none-refused` | caught | caught (6) |
+
+- Each side caught 10 of 10 faults. On these faults, the oracle found no fault that the unit tests
+  did not find.
+- 7 faults made only 1 or 2 unit tests fail. The oracle caught each fault in 81 cases or fewer.
+- The oracle found 2 facts that the unit tests do not show:
+  - `none` in `VAGUE` has no effect. `is_empty` already reads `none` as empty. A fault that removed
+    it from `VAGUE` was not a fault, so the eval replaced it.
+  - K21 read a Personas value of `none` on its own list line (`Personas:`, then `1. none`) as
+    empty. The owner decided that it counts as `none` (2026-12-06). K21 now accepts it, the
+    workflow model says so, and the generator makes this case.
+- The code passed 20,000 cases on 40 other seeds.
+- Result for D126: on this module, the oracle is as strong as the unit tests, not stronger. It
+  found one edge case that is not specified. Run the eval on a module with weaker unit tests before
+  a profile requires an oracle.
 
 ## Out of scope
 
