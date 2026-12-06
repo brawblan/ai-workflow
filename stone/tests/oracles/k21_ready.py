@@ -126,9 +126,7 @@ def generate(rng: Any) -> dict[str, Any]:
         elif rng.random() < 0.3:  # the value starts on the next line
             lines.append(_label_line(rng, _label(rng, key), ""))
             plan[key] = ("filled", len(lines))
-            # Not _filled_value: K21 reads "1. none" on its own line as empty, and the
-            # Personas "none" rule does not say if a list item counts. The owner decides.
-            lines += [f"1. {_words(rng)}", *_noise(rng, profile)]
+            lines += [f"1. {_filled_value(rng, profile, key)}", *_noise(rng, profile)]
         else:
             lines.append(_label_line(rng, _label(rng, key), _filled_value(rng, profile, key)))
             plan[key] = ("filled", len(lines))
@@ -177,7 +175,8 @@ def code_under_test(case: dict[str, Any]) -> tuple[str | None, list[tuple[str, s
 
 def _empty_without_placeholder(value: str, field: Any) -> bool:
     text = value.strip().strip("*_`.: ").lower()
-    if field.allow_none and text == "none":
+    item = ready_check.LIST_MARKER.sub("", text).strip("*_`.: ")
+    if field.allow_none and "none" in (text, item):
         return False
     return ready_check.is_empty(value) or text in ready_check.VAGUE
 
