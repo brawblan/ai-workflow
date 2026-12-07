@@ -101,10 +101,12 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/settings.json
-    hash: 2fe50bef1b105515e1018f44384261e6be465fff63895b47674ef1a96a03d8fd
+    hash: 018cf8dc8f4544966e466f9a01713044aba089e692d6921b3cf52f2d10425c9a
     owned:
-      - /permissions/allow=58d8cc94439549c9
-      - /hooks/SessionStart=c4249d258f305d42
+      - /permissions/allow=50cf9c9dc7eedff0
+      - /hooks/SessionStart=e640376ac444d05c
+      - /env/CODEGRAPH_TELEMETRY=98089e6d36f78e97
+      - /env/DO_NOT_TRACK=391552c099c101b1
       - /hooks/UserPromptSubmit=dd6271ad27bc99b8
       - /hooks/PostToolUse=e735ec2e03349149
   - id: role.implementer
@@ -121,7 +123,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/agents/implementer.md
-    hash: 21d2983e0ed2c7d99efc9332d0f327d8471ca3fec1b44fa1dc32ae77a6103095
+    hash: 32e18ab6a952e209678c8267487236c794f0353af4078dc130700a6ac4a195c5
   - id: role.reviewer
     kind: role
     purpose: Find defects and scope drift in a fresh session.
@@ -136,7 +138,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/agents/reviewer.md
-    hash: 1e29cf781df527e00847fa35e62c2f15f77291a96e96b70224f5f97870610121
+    hash: 05ea5153b690ee92f49b45c4114291bf44badaf32d2182e349b9a98afb7177fa
   - id: role.shaper
     kind: role
     purpose: Interview the human until the ticket meets the Definition of Ready.
@@ -164,7 +166,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/agents/tester.md
-    hash: 0447db5f00d73f3f6bbab1ac3e6602071694f5312b10e3b031e960a91dcc6d33
+    hash: ebea76be777c30492f42eccb83c8ddbcf1c628b14c0d1541a25f607f7ef29511
   - id: trigger.label.single-ticket
     kind: ci-job
     purpose: Start the first role of the profile when a human adds the trigger label to an issue.

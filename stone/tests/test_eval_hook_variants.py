@@ -118,7 +118,7 @@ class OtherSettingsTest(WorkspaceCase):
         data = read_json(ws / SETTINGS)
         self.assertNotIn(HOOK_FILE, json.dumps(data))
         # Render keeps the existing permission and adds the default code index permission (D111).
-        self.assertEqual(data["permissions"], {"allow": ["Read", "Bash(stone-index *)"]})
+        self.assertEqual(data["permissions"], {"allow": ["Read", "Bash(codegraph *)"]})
         self.assertEqual(data["hooks"]["PreToolUse"], [self.OTHER])
         # The default context guard limit is auto, which adds no guard entry (D128).
         self.assertEqual(data["hooks"]["PostToolUse"], fixture["hooks"]["PostToolUse"])
