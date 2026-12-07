@@ -625,6 +625,8 @@ def add_code_index(harness: Path, part: str, content: str,
     data = json.loads(content)
     owned = json.loads(fill(template_file(harness, part).read_text(encoding="utf-8"),
                             part, values, config))
+    if index["command"] == code_index.DEFAULT["command"]:
+        owned["env"] = dict(code_index.TELEMETRY_OFF)  # the default indexer sends statistics (D133)
     _merge(data, owned)
     return json.dumps(data, indent=2) + "\n", _entry_keys(owned)
 

@@ -158,15 +158,8 @@ Add `--format github` to show the findings as annotations in a GitHub Actions ru
     Each run starts the harness, so it costs tokens and time. Use `--scenario <id>` to run one
     scenario. Use `--keep` to keep the workspace of each run for a review.
 
-11. Run the code indexer through `stone`. The command passes its arguments to `stone-index`:
-
-    ```bash
-    stone index find <name>
-    ```
-
-    The index is `stone-index`, a local index of the files in a repo (D104). If `stone-index` is not
-    on `PATH`, the command prints the install commands and exits with code 2. Guide:
-    [Use the code index](../docs/guides/code-index.md).
+11. Use the code index. `stone` has no command for it. The default index is CodeGraph (D133), and
+    you run `codegraph` yourself. Guide: [Use the code index](../docs/guides/code-index.md).
 
 ## Outputs
 
