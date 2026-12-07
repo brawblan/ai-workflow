@@ -4,10 +4,11 @@ versions:
   - version: 1.8.0
     kind: minor
     released: null
-    summary: A repo with harness opencode also gets the shared checks and the G3 workflow (D123). New command stone check-states (K25) warns on a new state type with 3 or more states and no transition table (D121). It is a warning in 1.x. New optional key oracles. A repo lists the folders of its oracle files, and stone check-oracles runs them (D126). The oracle tool is opt-in and pinned (D127). The default of limits.session_context_tokens is now auto, so the harness compacts and render adds no context guard hook. A number turns the guard on (D128).
+    summary: A repo with harness opencode also gets the shared checks and the G3 workflow (D123). New command stone check-states (K25) warns on a new state type with 3 or more states and no transition table (D121). It is a warning in 1.x. New optional key oracles. A repo lists the folders of its oracle files, and stone check-oracles runs them (D126). The oracle tool is opt-in and pinned (D127). The default of limits.session_context_tokens is now auto, so the harness compacts and render adds no context guard hook. A number turns the guard on (D128). From framework_version 1.8.0, stone render also writes the skills of the packs into the repo by default. New optional key packs. The value none turns all packs off, and a map with disabled turns off a pack or a skill. A skill of the repo with the same name replaces the pack skill (D129). This is a minor change because it adds files only. No existing file changes, no check gets stricter, and a repo on an older framework_version gets no pack (D111 and D115 did the same).
     config:
       added:
         - {key: oracles, default: none, note: "A list of folders that hold oracle files. none turns stone check-oracles off (D126)."}
+        - {key: packs, default: default, note: "default (or no key) writes the skills of all packs. none writes no pack skill. A map with disabled, a list of paths relative to packs/, turns off a pack, a folder, or a skill (D129)."}
       renamed: []
       removed: []
     files:
@@ -20,10 +21,14 @@ versions:
       - {path: .github/workflows/cornerstone-k16.yml, change: added, note: "Only with harness opencode: K16, for each profile with K16 (D123)."}
       - {path: .cornerstone/hooks/context-guard.py, change: removed, note: "Unless limits.session_context_tokens is a number: the default is now auto (D128)."}
       - {path: .claude/settings.json, change: changed, note: "The context guard hook entries are removed unless limits.session_context_tokens is a number (D128)."}
+      - {path: .claude/skills/, change: added, note: "Only with framework_version 1.8.0 or later, unless packs is none: one folder for each skill of each pack, for example .claude/skills/oracles-design/SKILL.md. About 175 skills in 560 files. A skill folder that the repo already has stays as it is (D129)."}
+      - {path: .cornerstone/manifest.yaml, change: changed, note: "One pack.<name> component for each pack, with the list of its files and a hash for each skill (D129)."}
     steps:
       - "Then run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
       - "The default of limits.session_context_tokens is now auto (D128). Render removes the context guard hook and its settings entries. To keep the guard, set limits.session_context_tokens to a number from 1 to 150000. Commit the config change alone, with the trailer Role human."
       - "Optional: add the oracles key to .cornerstone/config.yaml, and add the tool as a dev dependency at the pin in D127. Commit the config change alone, with the trailer Role human."
+      - "Packs are on by default from framework_version 1.8.0 (D129). Before you render, check .claude/skills/. A skill folder there with the same name as a pack skill stays as it is, and render does not write the pack skill. To turn off a pack or a skill, or all packs, set the packs key in .cornerstone/config.yaml, for example packs: none. Commit the config change alone, with the trailer Role human."
+      - "Run stone render. Review the new files in .claude/skills/ in the PR, because the skills are from third parties and some have scripts. Commit the generated files alone, with the trailers Role generator and Actor agent. Packs are not in the stone package. Pass --framework with a checkout of this repo, or keep the framework and packs folders side by side."
   - version: 1.7.0
     kind: minor
     released: 2026-11-09

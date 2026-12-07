@@ -7,10 +7,14 @@ The macro workflow (stages, gates, roles, checks) stays in [framework/](../frame
 ## Rules
 
 1. Every pack is on by default. You opt out. Nothing needs a flag to turn on.
-2. To turn off a pack or one skill, add it to `disabled` in [config.yaml](config.yaml).
-3. To replace a default, put your own skill with the same name in `local/skills/`.
-4. Each vendored pack keeps its upstream license and a `SOURCE.md` with the pinned commit.
-5. Keep upstream text as it is. Edit it only to fix a defect, and note the edit in `SOURCE.md`.
+2. `stone render` copies the active skills into a repo from `framework_version` 1.8.0 (D129).
+   Without a render, the skills stay in this folder.
+3. To turn off a pack or one skill for all repos, add it to `disabled` in [config.yaml](config.yaml).
+   To turn it off for one repo, use the `packs` key of that repo ([Opt-out](#opt-out)).
+4. To replace a default, put your own skill with the same name in `local/skills/`. In one repo, put
+   your own skill with that name in the skills folder of the repo ([Replace a default](#replace-a-default)).
+5. Each vendored pack keeps its upstream license and a `SOURCE.md` with the pinned commit.
+6. Keep upstream text as it is. Edit it only to fix a defect, and note the edit in `SOURCE.md`.
 
 ## Layout
 
@@ -28,19 +32,31 @@ packs/
 
 ## Opt-out
 
-`disabled` takes paths relative to `packs/`.
+`disabled` takes paths relative to `packs/`. It is in [config.yaml](config.yaml) for all repos. A repo
+can add its own list with the `packs` key in `.cornerstone/config.yaml`. `packs: none` turns off all
+packs in that repo. See [customization.md](../framework/customization.md#skill-packs-packs).
 
 | Entry | Effect |
 | --- | --- |
 | `accessibility-agents` | Turns off the whole pack. |
 | `mattpocock-skills/skills/in-progress/**` | Turns off one folder of skills. |
-| `addyosmani-agent-skills/skills/code-review` | Turns off one skill. |
+| `addyosmani-agent-skills/skills/code-review-and-quality` | Turns off one skill. |
+
+The next render removes the files that it wrote for a skill that you turned off. If a person changed
+a file, render keeps it.
 
 ## Replace a default
+
+For all repos:
 
 1. Create `local/skills/<skill-name>/SKILL.md`. Use the same name as the default.
 2. Add the default's pack or path to `disabled`, if you want no copy of it.
 3. Keep `local` first in `order`. Local skills win over every default.
+
+For one repo, put your own skill in the skills folder of the repo, with the same name, for example
+`.claude/skills/<skill-name>/SKILL.md`. Render did not write it, so render keeps it and does not write
+the pack skill. To replace a skill that render already wrote, add its path to `packs.disabled` in the
+repo config, then change the files.
 
 ## Name collisions
 

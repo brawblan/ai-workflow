@@ -235,6 +235,46 @@ instruction file changes what each later session does.
 - A PR can add a `Waiver (K22)` heading with the reason under it. K22 then reports each finding as
   a notice. A human reviews the findings at G4.
 
+### Skill packs (`packs`)
+
+From `framework_version` 1.8.0, `stone render` copies the skills of the packs into the repo
+([D129](README.md#decisions)). The packs are in the `packs/` folder next to the framework folder. The
+adapter gives the target folder, `skills_dir`. An adapter with no `skills_dir` gets no pack skills.
+
+- Render writes each skill as a folder with all its files, in the skills folder of the adapter.
+- The manifest has one component for each pack, for example `pack.tanstack-oracles`, with a hash for each
+  skill. A script that starts with `#!` keeps its run bit.
+- A skill name is unique. If two packs have one name, the first source in `packs/config.yaml` wins.
+- Run `stone render` after you change the value.
+
+| Value | Effect |
+| --- | --- |
+| absent, or `default` | All packs are on, except what `packs/config.yaml` turns off |
+| `none` | No pack. The next render removes the files that it wrote. |
+| a map with `disabled` | A list of paths relative to `packs/`. An entry turns off a pack, a folder (`name/**`), or one skill. |
+
+To replace a pack skill, put your own skill in the skills folder with the same name. Render did not
+write it, so render keeps it. It prints a note, and it does not write the pack skill. To replace a skill
+that render already wrote, add its path to `disabled`. Render removes the files if nobody changed them.
+If a person changed them, render keeps them and stops owning them.
+
+A skill that a person changed, and that is still on, is drift. Render keeps it and returns 2. Add its
+path to `disabled`, or restore the file. An upstream change updates a skill that nobody changed.
+
+`stone check` fails on another value. A path in `disabled` has no leading slash and no `..`.
+
+```yaml
+packs: none
+```
+
+```yaml
+packs:
+  disabled:
+    - accessibility-agents                          # a whole pack
+    - mattpocock-skills/skills/in-progress/**       # a folder
+    - addyosmani-agent-skills/skills/code-review-and-quality   # one skill
+```
+
 ### Code index (`code_index`)
 
 `stone render` adds a code index to the repo by default ([D111](README.md#decisions)). The agent
