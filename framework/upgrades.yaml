@@ -4,7 +4,7 @@ versions:
   - version: 1.9.0
     kind: minor
     released: 2026-12-07
-    summary: New optional key ci.runs_on. It sets the runner of the G3 job, for example a self-hosted runner. The default stays ubuntu-latest (D133). New optional key ci.env_steps. It names the command steps that get ci.env and ci.secrets. The default stays all_checks only (D134).
+    summary: New optional key ci.runs_on. It sets the runner of the G3 job, for example a self-hosted runner. The default stays ubuntu-latest (D133). New optional key ci.env_steps. It names the command steps that get ci.env and ci.secrets. The default stays all_checks only (D134). The default code index is now CodeGraph, and stone-index is removed (D135). The command stone index is removed. The code_index default is codegraph, with the build codegraph sync and a new 3-line rule. Render adds env keys that turn the CodeGraph telemetry off. The release no longer attaches stone-index files. The owner chose on 2026-12-07 to ship this in 1.9.0.
     config:
       added:
         - {key: ci.runs_on, default: ubuntu-latest, note: "One runner label, or a list of labels. It sets runs-on of the G3 job only (D133)."}
@@ -13,7 +13,17 @@ versions:
       removed: []
     files:
       - {path: .github/workflows/cornerstone-checks.yml, change: changed, note: "runs-on comes from ci.runs_on. A command step gets an env block if ci.env_steps lists it. With no keys, the file does not change (D133, D134)."}
-    steps: []
+      - {path: .claude/agents/planner.md, change: changed, note: "The Code index section has the codegraph rule, unless code_index is none (D135)."}
+      - {path: .claude/agents/implementer.md, change: changed, note: "The Code index section has the codegraph rule, unless code_index is none (D135)."}
+      - {path: .claude/agents/tester.md, change: changed, note: "The Code index section has the codegraph rule, unless code_index is none (D135)."}
+      - {path: .claude/agents/reviewer.md, change: changed, note: "The Code index section has the codegraph rule, unless code_index is none (D135)."}
+      - {path: .claude/agents/investigator.md, change: changed, note: "The Code index section has the codegraph rule, unless code_index is none (D135)."}
+      - {path: .claude/settings.json, change: changed, note: "The permission is Bash(codegraph *), and the SessionStart build hook runs codegraph sync. An env block sets CODEGRAPH_TELEMETRY=0 and DO_NOT_TRACK=1. All of these are absent if code_index is none (D135)."}
+      - {path: .cornerstone/manifest.yaml, change: changed, note: "The hook.settings entry owns the new keys, and a later render removes the old stone-index keys (D135)."}
+    steps:
+      - "The code index is now CodeGraph (D135). Install it: npm install --global @colbymchenry/codegraph@1.6.7. Then run codegraph init --yes --local-only once in the repo. To keep stone-index or opt out, set code_index in .cornerstone/config.yaml. Commit the config change alone, with the trailer Role human."
+      - "The command stone index is removed. Use codegraph, or the command of your own code_index."
+      - "Then run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
   - version: 1.8.0
     kind: minor
     released: 2026-12-07
