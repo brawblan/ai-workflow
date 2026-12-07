@@ -153,7 +153,7 @@ Limits of the CI triggers:
 
 - A role that needs the shell, such as the implementer in CI, does not run. The read-only copy
   only reads. A profile step that needs the shell cannot run, and the role says so in the report.
-- The CI roles cannot use the code index. `stone-index` has no MCP mode (spike).
+- The CI roles cannot use the code index. The CI roles have no index command installed.
 - The run job reads the event text, and the role could write it into the report. The post job frames
   the report as quoted text, as in the reference adapter.
 - Anyone can start the `ci:issue-opened` trigger, and each run costs plan usage. The step cap and

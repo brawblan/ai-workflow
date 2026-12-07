@@ -58,10 +58,12 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/settings.json
-    hash: a7b10ba69721fe194bb1a3582736033e3d7ca37fd86d4ee7c065ea90ac126a9f
+    hash: 5e20ba7a583cb1c000fd7b0043e5d78bfe13cd549159114fb283eb1f8a45d353
     owned:
-      - /permissions/allow=58d8cc94439549c9
-      - /hooks/SessionStart=c4249d258f305d42
+      - /permissions/allow=50cf9c9dc7eedff0
+      - /hooks/SessionStart=e640376ac444d05c
+      - /env/CODEGRAPH_TELEMETRY=98089e6d36f78e97
+      - /env/DO_NOT_TRACK=391552c099c101b1
   - id: role.investigator
     kind: role
     purpose: Read, run, and report. Write only in the reports path, or anywhere on a spike branch.
@@ -76,7 +78,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/agents/investigator.md
-    hash: f00ad6e88fc2ad2ee93a958cb0ec45495df9159a28fd4fb708dc5f78f5f5f844
+    hash: 4ab270022fd4bf4458108db674731c0a981b3998ea91368be434292329c2fdbf
   - id: role.shaper
     kind: role
     purpose: Interview the human until the ticket meets the Definition of Ready.

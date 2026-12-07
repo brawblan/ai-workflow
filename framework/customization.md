@@ -226,6 +226,8 @@ instruction file changes what each later session does.
 - A change to an instruction file then goes in a commit of its own, with `Role: human`.
 - The default is `false` in 1.x, so a repo keeps the old K6. A later major release can change the
   default.
+- For the default command, the harness settings also set `CODEGRAPH_TELEMETRY=0` and
+  `DO_NOT_TRACK=1`, so CodeGraph sends no usage statistics. A custom command gets no `env`.
 - Run `stone render` after you change the value.
 - With `true`, a profile with K22 also gets check K22 ([D89](README.md#decisions)). K22 reads each
   tracked instruction file. It fails on a package install from a registry, and on a download piped
@@ -320,7 +322,10 @@ adapter for the keys that render merges. Other keys of the settings file stay as
 ### Code index (`code_index`)
 
 `stone render` adds a code index to the repo by default ([D111](README.md#decisions)). The agent
-asks the index before it searches or reads code. Render does not install the index command.
+asks the index before it searches or reads code. The default index is CodeGraph
+([D135](README.md#decisions)). Render does not install the index command. Install it yourself:
+`npm install --global @colbymchenry/codegraph@<version>`. Then run `codegraph init --yes --local-only`
+once in the repo.
 
 - Each role file of a role that reads code gets the rule. The rule starts with the guard "If
   `<command>` is on PATH", so a session without the command ignores it.
@@ -332,9 +337,9 @@ asks the index before it searches or reads code. Render does not install the ind
 
 | Value | Effect |
 | --- | --- |
-| absent, or `stone-index` | The default: the `stone-index` rule, permission, and build hook |
+| absent, or `codegraph` | The default: the `codegraph` rule, permission, build hook, and telemetry `env` |
 | `none` | No rule, no permission, and no hook |
-| a map with `command`, `rule`, and optional `build` | Another indexer. `build` is `<command> build` by default. |
+| a map with `command`, `rule`, and optional `build` | Another indexer, for example `stone-index` from an older release. `build` is `<command> build` by default. |
 
 `stone check` fails on another value. A custom `command` is one name with no shell characters. A
 custom `rule` has 1 to 3 lines (P4), and its first line starts with the guard. A custom `build` is
@@ -345,7 +350,7 @@ entries that render added. If you change `code_index`, the next render removes t
 It keeps each entry that a person added.
 
 ```yaml
-code_index: stone-index   # the default. You can leave the key out.
+code_index: codegraph   # the default. You can leave the key out.
 ```
 
 ```yaml

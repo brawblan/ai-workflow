@@ -29,7 +29,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .cornerstone/checks/protected_paths.py
-    hash: 7c6b333d8277aefdf335a9fd1fd6a4a3c4d49cfbf72b88edbb706c36f1c765f6
+    hash: f35e9db0ff42b011b8d8fa3f5c8792ad0f90dc1b23efe1e8cf4680eda5691f5b
   - id: check.k7
     kind: check
     purpose: K7. Fail if the diff is over the size limit of the PR profile and has no waiver.
@@ -89,7 +89,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .cornerstone/hooks/protect-paths.py
-    hash: 1f76c22a9b3fe0e90529dd5e61d854ecaa7e001b20c1af686f65830690a161f0
+    hash: 83f41337c118b594e5b1c05dbe1f4f69685d16027154aa6455d94eb66d922690
   - id: hook.settings
     kind: hook
     purpose: Register the protected-path hook in the harness settings. Other keys stay as they are.
@@ -103,10 +103,12 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/settings.json
-    hash: a7b10ba69721fe194bb1a3582736033e3d7ca37fd86d4ee7c065ea90ac126a9f
+    hash: 5e20ba7a583cb1c000fd7b0043e5d78bfe13cd549159114fb283eb1f8a45d353
     owned:
-      - /permissions/allow=58d8cc94439549c9
-      - /hooks/SessionStart=c4249d258f305d42
+      - /permissions/allow=50cf9c9dc7eedff0
+      - /hooks/SessionStart=e640376ac444d05c
+      - /env/CODEGRAPH_TELEMETRY=98089e6d36f78e97
+      - /env/DO_NOT_TRACK=391552c099c101b1
   - id: role.implementer
     kind: role
     purpose: Change the code to meet the ticket. Write the decision log.
@@ -127,7 +129,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/implementer.md
-    hash: a8d97cb339efc6aac3dd26f38bcd1168cb88e340f6c91e8ce4b1e8bc28823224
+    hash: 903d0721a89c67bd65b4eaaeb0b91643ce2ad97aeb29ff553a8630d3bdce08fa
   - id: role.reviewer
     kind: role
     purpose: Find defects and scope drift in a fresh session.
@@ -146,7 +148,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/reviewer.md
-    hash: 3fb53e70d50b8215c19317303257a5516ff7115b4397630e1f5336857d55e3bc
+    hash: 998380c8d3ac3ddbebbb433b98d73141f608f625aff2ac7ad0ca9fa83fd9356d
   - id: role.shaper
     kind: role
     purpose: Interview the human until the ticket meets the Definition of Ready.
@@ -184,7 +186,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/tester.md
-    hash: d9df6ee279f5b0dbc6b2ec42ddbc0c7303c217b21abbd67385533daad801a587
+    hash: 8497d902c703621dd7f62a1dc9e47570be406f8555120915a1b310d2110c74ca
   - id: trigger.label.single-ticket
     kind: ci-job
     purpose: Start the first role of the profile when a human adds the trigger label to an issue.

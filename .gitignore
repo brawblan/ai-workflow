@@ -19,8 +19,5 @@ build/
 .cornerstone/eval-runs/
 evals/index-guidance/fixtures/
 
-# Rust
-indexer/target/
-
-# stone-index: the local code index (D104)
-.cornerstone/index.db*
+# CodeGraph: the local code index (D135)
+.codegraph/
