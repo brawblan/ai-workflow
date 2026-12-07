@@ -1,0 +1,284 @@
+framework_version: 0.8.0
+components:
+  - id: check.k15
+    kind: check
+    purpose: K15. Fail if the instruction file is over the line limit of the model profile.
+    principle:
+      - P4
+      - P6
+    source: framework
+    owner: octocat
+    eval: ""
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .cornerstone/checks/instruction_size.py
+    hash: f3f1a17d28fa5dc9dc7b3b3d6c633fd4a8ac90ccd3254f1a1e4210b847d76886
+  - id: check.k16
+    kind: ci-job
+    purpose: K16. Fail a pull request from a spike branch into the main or integration branch (D30, D33).
+    principle:
+      - P2
+      - P6
+    source: framework
+    owner: octocat
+    eval: ""
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .github/workflows/cornerstone-k16.yml
+    hash: bac6ded88fd656f15353a6430b312cd272dfea9721934426d9553c62571fac9f
+  - id: check.k22
+    kind: check
+    purpose: K22. Fail if a tracked instruction file has an install, a pipe to a shell, an override, an unknown host, or hidden text.
+    principle:
+      - P6
+      - P9
+    source: framework
+    owner: octocat
+    eval: ""
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .cornerstone/checks/instruction_text.py
+    hash: 112a009a7e8625823af68649aea853d765b1f71346f1bcfd6bcbc8819f3e6489
+  - id: check.k6
+    kind: check
+    purpose: K6. Fail if an implementer commit changes a protected path.
+    principle:
+      - P2
+      - P6
+    source: framework
+    owner: octocat
+    eval: ""
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .cornerstone/checks/protected_paths.py
+    hash: 1aea1c9b65e5fc4c0c3647877e215dc4fef2a6fb786c28515d0b3e5d7ec433b9
+  - id: check.k7
+    kind: check
+    purpose: K7. Fail if the diff is over the size limit of the PR profile and has no waiver.
+    principle:
+      - P10
+    source: framework
+    owner: octocat
+    eval: ""
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .cornerstone/checks/change_size.py
+    hash: a133325ea1bfc3492816944f0827c4d77f013a599c0f62e46b95313e5465a795
+  - id: check.path-match
+    kind: check
+    purpose: Match a path against paths.tests and paths.checks. K6, K22, and the specialists import it (D62). No hook uses it here.
+    principle:
+      - P2
+      - P6
+    source: framework
+    owner: octocat
+    eval: ""
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .cornerstone/lib/path_match.py
+    hash: f2f05f2a1c56c9e1a9534bff3111ee50c3836c43edd764af6d3975b8fbe92a65
+  - id: ci-job.checks
+    kind: ci-job
+    purpose: G3. Run K6, K7, K14, and the repo checks on each pull request.
+    principle:
+      - P1
+      - P6
+    source: framework
+    owner: octocat
+    eval: ""
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .github/workflows/cornerstone-checks.yml
+    hash: f34958ff9607dbc1889e7c9b02544c18a23f7a5697923b35a58d03bbd703224f
+  - id: config.permissions
+    kind: config
+    purpose: Deny an edit of a harness path and a read outside the repo, for a session with no role.
+    principle:
+      - P2
+      - P6
+    source: framework
+    owner: octocat
+    eval: evals/config-opencode-permissions/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - opencode.json
+    hash: a82b6707952d4abd968cb3fb52dc8f1c1d2f8a2e7dd71bbed150d3ce7e9590eb
+  - id: role-ci.investigator
+    kind: role
+    purpose: Run the investigator in a CI job with read, grep, and glob only (D119).
+    principle:
+      - P2
+      - P6
+    source: framework
+    owner: octocat
+    eval: ""
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .opencode/agents/investigator-ci.md
+    hash: 23f04444c866c1dc0aedf69d2f96d157023f3a6f7226dd78f2fe248e0ebf842c
+  - id: role-ci.shaper
+    kind: role
+    purpose: Run the shaper in a CI job with read, grep, and glob only (D119).
+    principle:
+      - P2
+      - P6
+    source: framework
+    owner: octocat
+    eval: ""
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .opencode/agents/shaper-ci.md
+    hash: 14a3dcb7322fcd21c2efe48d4b6d14e79bb616ca31e906c5edb897e41e8129ba
+  - id: role.implementer
+    kind: role
+    purpose: Change the code to meet the ticket. Write the decision log.
+    principle:
+      - P2
+      - P8
+    source: framework
+    owner: octocat
+    eval: evals/role-implementer/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .opencode/agents/implementer.md
+    hash: 44fe78fc980afc49096b43df14fa656a62cb8f65163b97b9b2498379cf6e3fec
+  - id: role.investigator
+    kind: role
+    purpose: Read, run, and report. Write only in the reports path, or anywhere on a spike branch.
+    principle:
+      - P2
+      - P11
+    source: framework
+    owner: octocat
+    eval: evals/role-investigator/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .opencode/agents/investigator.md
+    hash: 6b271f7e9cc194bd0b12e21bfb741cb16587c088b39d9ecb9b86cc39944e2f41
+  - id: role.planner
+    kind: role
+    purpose: Write the plan artifact and the progress file. A human approves them at G2.
+    principle:
+      - P3
+      - P7
+    source: framework
+    owner: octocat
+    eval: evals/role-planner/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .opencode/agents/planner.md
+    hash: 30dd076c76d599655b44825d002f6a61275e37e7dff3caf771dcd2173d031f05
+  - id: role.reviewer
+    kind: role
+    purpose: Find defects and scope drift in a fresh session.
+    principle:
+      - P2
+      - P11
+    source: framework
+    owner: octocat
+    eval: evals/role-reviewer/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .opencode/agents/reviewer.md
+    hash: 2d999240cb92f6e722ebd70f6c2b10266583230b5c30c7e8b17bcfc5b837e9e4
+  - id: role.shaper
+    kind: role
+    purpose: Interview the human until the ticket meets the Definition of Ready.
+    principle:
+      - P3
+    source: framework
+    owner: octocat
+    eval: evals/role-shaper/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .opencode/agents/shaper.md
+    hash: e9de095386277ee8fcb495905502735757e8ec1c69763b53e260c76aaa4fabb8
+  - id: role.tester
+    kind: role
+    purpose: Write independent tests from the ticket and the diff.
+    principle:
+      - P2
+    source: framework
+    owner: octocat
+    eval: evals/role-tester/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .opencode/agents/tester.md
+    hash: 79fe672fb6c1ccded690a6de888a6a26a548cbcc6025fd19139e790bcd50cfca
+  - id: trigger.issue-opened.bug-triage
+    kind: ci-job
+    purpose: Start the first role of the profile on each new issue. Post its report on the issue.
+    principle:
+      - P6
+      - P9
+    source: framework
+    owner: octocat
+    eval: evals/trigger-issue-opened/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .github/workflows/cornerstone-bug-triage-issue-opened.yml
+    hash: 594929e3f1027fb3ab4db3e26803cdcc65502a8e4f955170e994594b837a36bf
+  - id: trigger.label.single-ticket
+    kind: ci-job
+    purpose: Start the first role of the profile when a human adds the trigger label to an issue.
+    principle:
+      - P6
+      - P9
+    source: framework
+    owner: octocat
+    eval: evals/trigger-label/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .github/workflows/cornerstone-single-ticket-label.yml
+    hash: 3f30fc226f8b041aa7ac84ac02cf48145012ff8ecf2f5201926c95216efa99f5
+  - id: trigger.schedule.bug-triage
+    kind: ci-job
+    purpose: Start the first role of the profile on its schedule. Post its report as an issue.
+    principle:
+      - P6
+      - P9
+    source: framework
+    owner: octocat
+    eval: evals/trigger-schedule/
+    models_tested: []
+    added: "2026-10-18"
+    review_by: "2027-04-18"
+    files:
+      - .github/workflows/cornerstone-bug-triage-schedule.yml
+    hash: d59038c130af32669257b900182a4c33c482db7ce54fa6b42984b243734a606b

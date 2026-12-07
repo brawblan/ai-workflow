@@ -17,8 +17,9 @@ from typing import Any
 
 import yaml
 
-from stone import ci_setup, code_index, context_guard, form, framework_check, overrides, results, specialists, specs, triggers
+from stone import accessibility, ci_role, ci_setup, code_index, context_guard, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
+from stone.template_path import template_file
 
 CONFIG = Path(".cornerstone/config.yaml")
 MANIFEST = Path(".cornerstone/manifest.yaml")
@@ -68,6 +69,11 @@ CORE_PROTECTED = [".cornerstone/"]  # the hook and the check; the adapter adds i
 K14_SINCE = (0, 5, 0)  # the first framework tag with `stone check-evidence`
 K23_SINCE = (1, 5, 0)  # the first framework tag with `stone check-dependencies` (D90)
 K24_SINCE = (1, 5, 0)  # the first framework tag with `stone check-workflows` (D93)
+K25_SINCE = (1, 8, 0)  # the first framework tag with `stone check-states` (D121)
+PACKS_SINCE = (1, 8, 0)  # the first framework tag that renders the packs by default (D129)
+ACCESSIBILITY_SINCE = (1, 8, 0)  # the first framework tag that adds the accessibility plugin by default (D131)
+ORACLES_SINCE = (1, 8, 0)  # the first framework tag with the oracle step in the G3 workflow (D130)
+STEP_SINCE = {"k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE, "oracles": ORACLES_SINCE}
 DEFAULT_PR_LINES = overrides.DEFAULT_PR_LINES  # D4, customization.md
 BLOCKS = ["all_checks_env", "check_steps", "ci_setup", "code_index_rule", "gate_if", "marker_if", "marker_step", "pr_types"]  # placeholders that hold whole lines; render removes an empty one (D29)
 
@@ -86,6 +92,8 @@ class Component:
     files: dict[str, str]  # target path -> rendered content
     merge: bool = False  # True: a JSON fragment to merge into a shared file
     owned: list[str] = field(default_factory=list)  # keys of the code index entries (D111)
+    skills: dict[str, dict[str, str]] = field(default_factory=dict)  # a pack: skill name -> files (D129)
+    skills_dir: str = ""
 
     @property
     def hash(self) -> str:
@@ -97,6 +105,10 @@ class Result:
     wrote: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     drift: list[str] = field(default_factory=list)
+    removed: list[str] = field(default_factory=list)
+    kept: list[str] = field(default_factory=list)  # a skill that a person changed and render no longer owns
+    notes: list[str] = field(default_factory=list)  # one line for each pack (D129)
+    executable: set[str] = field(default_factory=set)  # pack files that keep their run bit
 
     @property
     def exit_code(self) -> int:
@@ -159,6 +171,13 @@ def stone_ref(config: dict[str, Any]) -> str:
     tag = f"v{config.get('framework_version', '')}"
     commit = config.get("framework_commit")
     return f"{commit} # {tag}" if commit else tag
+
+
+def warn_about_repo(root: Path, framework: Path, config: dict[str, Any], components: list[Component]) -> None:
+    """Print the warnings and notes about the repo: a missing framework commit, and a missing oracle tool."""
+    warn_no_commit(config, components)
+    if framework_at_least(config["framework_version"], ORACLES_SINCE):
+        oracle_tool.print_note(root, _registry(framework, config)[1], config)
 
 
 def warn_no_commit(config: dict[str, Any], components: list[Component]) -> None:
@@ -509,7 +528,7 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
             values.setdefault(block, "")
         if entry.get("steps"):
             values["check_steps"] = render_steps(harness, entry["steps"], profiles, values, config)
-        content, owned = render_entry(harness, entry, values, steps, config)
+        content, owned = render_entry(harness, entry, values, steps, config, registry_doc.get("permission_actions"))
         components.append(Component(entry["id"], entry["kind"], entry["purpose"],
                                     entry["principle"], entry["eval"],
                                     {entry["target"]: content}, entry.get("merge") == "json", owned))
@@ -518,27 +537,77 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
             "doc.specialists", "doc", "Specialist reviews: the list, the triggers, and the order.",
             ["P2"], "", {specialists.DOC: specialists.document(config)}))
     try:
-        components.extend([] if local else trigger_components(framework, harness, registry, profiles, config,
-                                             defaults["role_models"]))
+        components.extend([] if local else trigger_components(framework, harness, registry_doc, profiles, config,
+                                             defaults["role_models"], components))
     except triggers.TriggerError as error:
         raise RenderError(str(error)) from None
-    return components
+    return components + pack_components(registry_doc, config, framework, root)
+
+
+def pack_components(registry_doc: dict[str, Any], config: dict[str, Any], framework: Path,
+                    root: Path | None) -> list[Component]:
+    """Return one component for each pack that has a skill that is on (D129).
+
+    Packs are on by default from `framework_version` 1.8.0. `packs: none` turns all of them off.
+    """
+    skills_dir = registry_doc.get("skills_dir")
+    if (not skills_dir or packs.off(config) or not packs.folder(framework).is_dir()
+            or not framework_at_least(config["framework_version"], PACKS_SINCE)):
+        return []
+    owned = packs.old_files(load_manifest(root)) if root is not None else set()
+    return [Component(f"{packs.PREFIX}{source}", "pack", f"{len(found)} skills of the {source} pack.",
+                      ["P4"], "", {path: body for paths in found.values() for path, body in paths.items()},
+                      skills=found, skills_dir=skills_dir)
+            for source, found in packs.sources(root, framework, config, skills_dir, owned).items()]
+
+
+def _render_pack(root: Path, component: Component, old: dict[str, Any] | None, config: dict[str, Any],
+                 today: dt.date, tested: dict[str, list[str]], result: Result,
+                 to_write: dict[str, str]) -> dict[str, Any]:
+    """Plan the skills of one pack. Add its files to write, remove, and report. Return its manifest entry."""
+    plan = packs.plan(root, component.skills, component.skills_dir, old)
+    to_write.update(plan.write)
+    result.executable.update(path for path, body in plan.write.items() if body.startswith("#!"))
+    result.removed.extend(plan.remove)
+    result.drift.extend(plan.drift)
+    result.kept.extend(plan.kept)
+    result.notes.append(f"{component.id}: {plan.wrote} skills written, {plan.skipped} skipped, "
+                        f"{len(plan.drift)} changed by a person")
+    return _manifest_entry(component, old, config, today, tested, plan.hashes)
+
+
+def check_permission_actions(entry: dict[str, Any], content: str, actions: list[str]) -> None:
+    """Refuse a rule in the `permissions` list of a role file with an action that the adapter does not list."""
+    rules = split_frontmatter(content)[0].get("permissions") or []
+    for rule in rules if isinstance(rules, list) else []:
+        action = rule.get("action") if isinstance(rule, dict) else rule
+        if action not in actions:
+            raise RenderError(f"The template {entry['template']} has the permission action "
+                              f"'{action}'. The adapter allows only: {', '.join(map(str, actions))}.")
 
 
 def render_entry(harness: Path, entry: dict[str, Any], values: dict[str, str],
-                 steps: dict[str, str | None], config: dict[str, Any]) -> tuple[str, list[str]]:
+                 steps: dict[str, str | None], config: dict[str, Any],
+                 actions: list[str] | None = None) -> tuple[str, list[str]]:
     """Fill the template of one component, with the code index parts that it takes (D111).
 
-    Return the content and the keys of the code index entries that it holds.
+    Return the content and the keys of the code index entries that it holds. With `actions`, refuse
+    a role file rule with another permission action (D118).
     """
     if entry.get("reads_code"):
         values["code_index_rule"] = code_index.role_block(config)
     content = substitute(harness, entry["template"], values, steps, config)
+    if actions is not None and entry["kind"] == "role":
+        check_permission_actions(entry, content, actions)
     owned: list[str] = []
     if entry.get("code_index_part"):
         content, owned = add_code_index(harness, entry["code_index_part"], content, config)
     if entry.get("context_guard_part") and context_guard.limit(config):
         content, added = add_part(harness, entry["context_guard_part"], content, config)
+        owned += added
+    if (entry.get("accessibility_part") and not accessibility.off(config)
+            and framework_at_least(config["framework_version"], ACCESSIBILITY_SINCE)):
+        content, added = add_part(harness, entry["accessibility_part"], content, config)
         owned += added
     return content, owned
 
@@ -554,7 +623,7 @@ def add_code_index(harness: Path, part: str, content: str,
         return content, []
     values = {f"code_index_{key}_json": json.dumps(value)[1:-1] for key, value in index.items()}
     data = json.loads(content)
-    owned = json.loads(fill((harness / "templates" / part).read_text(encoding="utf-8"),
+    owned = json.loads(fill(template_file(harness, part).read_text(encoding="utf-8"),
                             part, values, config))
     _merge(data, owned)
     return json.dumps(data, indent=2) + "\n", _entry_keys(owned)
@@ -564,41 +633,96 @@ def add_part(harness: Path, part: str, content: str,
              config: dict[str, Any]) -> tuple[str, list[str]]:
     """Merge a fixed JSON fragment into a JSON fragment (D114). Return it and the keys of its entries."""
     data = json.loads(content)
-    owned = json.loads(fill((harness / "templates" / part).read_text(encoding="utf-8"),
+    owned = json.loads(fill(template_file(harness, part).read_text(encoding="utf-8"),
                             part, {}, config))
     _merge(data, owned)
     return json.dumps(data, indent=2) + "\n", _entry_keys(owned)
 
 
-def trigger_components(framework: Path, harness: Path, registry: list[dict[str, Any]],
+def trigger_components(framework: Path, harness: Path, registry_doc: dict[str, Any],
                        profiles: list[dict[str, Any]], config: dict[str, Any],
-                       role_models: dict[str, str]) -> list[Component]:
-    """Return one workflow for each profile trigger that is not `command` (D31)."""
-    entries = {entry["trigger"]: entry for entry in registry if "trigger" in entry}
+                       role_models: dict[str, str], rendered: list[Component]) -> list[Component]:
+    """Return one workflow for each profile trigger that is not `command` (D31).
+
+    If the adapter sets `ci_role`, each workflow runs a read-only copy of the role file, and render
+    also returns that copy once for each role (D119). A schedule workflow holds the result of the
+    peak check of the model rates.
+    """
+    entries = {entry["trigger"]: entry for entry in registry_doc["components"] if "trigger" in entry}
     found = triggers.profile_triggers(profiles)
+    ci = ci_role.settings(registry_doc)
+    rates = triggers.load_rates(harness)
     # A value that one entry sets is empty in the others, so each template can use it.
     defaults = {key: "" for entry in entries.values() for key in (entry.get("values") or {})}
-    components, targets = [], []
+    defaults |= {"ci_agent": "", "peak_notice": ""}
+    components, targets, copies = [], [], {}
     for trigger in triggers.supported(found, set(entries)):
         entry = entries[trigger.key]
         values = template_values(config, "", adapter=harness)
         values.update(defaults)
         values.update({key: str(value) for key, value in (entry.get("values") or {}).items()})
         values.update(triggers.values(trigger, found, role_models))
-        text = (harness / "templates" / entry["template"]).read_text(encoding="utf-8")
-        for name, part in (entry.get("parts") or {}).items():
-            text = triggers.insert_block(
-                text, name, (harness / "templates" / part).read_text(encoding="utf-8"))
-        steps = triggers.prompt_steps(framework, trigger).replace("$", "$$")
-        text = triggers.insert_block(text, "profile_steps", steps)
+        role = trigger.profile["roles"][0]
+        if ci:
+            values["ci_agent"] = ci_role.agent_id(ci, role)
+            if role not in copies:
+                copies[role] = _ci_role_component(ci, role, rendered)
+        values["peak_notice"] = _peak_notice(trigger, values, rates)
         component_id = f"{entry['id']}.{trigger.profile['id']}"
         target = fill(entry["target"], entry["template"], values, config)
         targets.append((trigger.text, target))
         components.append(Component(component_id, entry["kind"], entry["purpose"],
                                     entry["principle"], entry["eval"],
-                                    {target: fill(text, entry["template"], values, config)}))
+                                    {target: fill(_trigger_text(framework, harness, entry, trigger),
+                                                  entry["template"], values, config)}))
     triggers.check_targets(targets)
-    return components
+    return components + list(copies.values())
+
+
+def _trigger_text(framework: Path, harness: Path, entry: dict[str, Any],
+                  trigger: triggers.Trigger) -> str:
+    """Return the template of one trigger workflow with its parts and the profile steps."""
+    text = template_file(harness, entry["template"]).read_text(encoding="utf-8")
+    for name, part in (entry.get("parts") or {}).items():
+        text = triggers.insert_block(
+            text, name, template_file(harness, part).read_text(encoding="utf-8"))
+    steps = triggers.prompt_steps(framework, trigger).replace("$", "$$")
+    return triggers.insert_block(text, "profile_steps", steps)
+
+
+def _peak_notice(trigger: triggers.Trigger, values: dict[str, str],
+                 rates: dict[str, Any] | None) -> str:
+    """Return the peak check line of a schedule workflow. Print a warning if a fire time is in a peak."""
+    if trigger.key != "schedule":
+        return ""
+    notice = triggers.peak_notice(values["cron"], values["model"], rates)
+    if notice.startswith("WARNING"):
+        print(f"warning: profile {trigger.profile['id']}: {notice[len('WARNING: '):]}", file=sys.stderr)
+    return notice
+
+
+def _ci_role_component(ci: dict[str, Any], role: str, rendered: list[Component]) -> Component:
+    """Return the read-only CI copy of the role file that render made for a role (D119)."""
+    source = next((item for item in rendered if item.id == f"role.{role}"), None)
+    if source is None or len(source.files) != 1:
+        raise triggers.TriggerError(f"The trigger needs the role file of the {role}, and render "
+                                    "made none. Check the roles of the profile.")
+    target, content = ci_role.derive(ci, role, next(iter(source.files.values())))
+    return Component(f"role-ci.{role}", "role",
+                     f"Run the {role} in a CI job with read, grep, and glob only (D119).",
+                     ["P2", "P6"], "", {target: content})
+
+
+def _skip_step(step: dict[str, Any], need: list[str], config: dict[str, Any]) -> bool:
+    """True if no profile needs the step, or the config or the framework tag leaves it out."""
+    if not need:
+        return True
+    if step.get("needs") == "specialists" and not specialists.listed(config):
+        return True
+    if step.get("needs") == "oracles" and config.get("oracles") == "none":
+        return True  # `oracles: none` turns the check off (D130)
+    since = STEP_SINCE.get(step["id"])  # the installed stone must have the command (D90, D93, D121, D130)
+    return bool(since and not framework_at_least(config.get("framework_version"), since))
 
 
 def render_steps(harness: Path, steps: list[dict[str, Any]], profiles: list[dict[str, Any]],
@@ -612,12 +736,8 @@ def render_steps(harness: Path, steps: list[dict[str, Any]], profiles: list[dict
     blocks = []
     for step in steps:
         need = profiles_that_need(step, profiles)
-        if not need or (step.get("needs") == "specialists" and not specialists.listed(config)):
+        if _skip_step(step, need, config):
             continue
-        if step["id"] == "k23" and not framework_at_least(config.get("framework_version"), K23_SINCE):
-            continue  # the installed stone has no check-dependencies (D90)
-        if step["id"] == "k24" and not framework_at_least(config.get("framework_version"), K24_SINCE):
-            continue  # the installed stone has no check-workflows (D93)
         step_values = dict(values, step_name=step.get("name", step["id"]))
         command = step.get("command")
         if command:
@@ -654,7 +774,7 @@ def step_name(component_id: str) -> str:
 def substitute(harness: Path, template_name: str, values: dict[str, str],
                steps: dict[str, str | None], config: dict[str, Any]) -> str:
     """Fill one template. Remove the line of each step that is not rendered, or empty block."""
-    template = (harness / "templates" / template_name).read_text(encoding="utf-8")
+    template = template_file(harness, template_name).read_text(encoding="utf-8")
     for name, step in steps.items():
         if step is None:
             template = template.replace(f"${name}\n", "").replace(f"${{{name}}}\n", "")
@@ -757,12 +877,12 @@ def _json_indent(text: str) -> str:
 
 
 def _entry_keys(part: Any, path: str = "") -> list[str]:
-    """Return a key for each list item of a JSON part: its path and a short hash (D111)."""
+    """Return a key for each list item and each plain value of a JSON part: its path and a short hash (D111, D131)."""
     if isinstance(part, dict):
         return [key for name, value in part.items() for key in _entry_keys(value, f"{path}/{name}")]
     if isinstance(part, list):
         return [f"{path}={_item_hash(item)}" for item in part]
-    return []
+    return [f"{path}={_item_hash(part)}"] if path.count("/") > 1 else []
 
 
 def _item_hash(item: Any) -> str:
@@ -779,6 +899,10 @@ def _remove(data: dict[str, Any], owned: set[str], path: str = "") -> bool:
         elif isinstance(value, list):
             items = [item for item in value if f"{here}={_item_hash(item)}" not in owned]
             changed, data[name] = len(items) < len(value), items
+        elif path.count("/") >= 1 and f"{here}={_item_hash(value)}" in owned:
+            del data[name]  # a plain value that render wrote and nobody changed (D131)
+            removed = True
+            continue
         else:
             continue
         if changed and not data[name]:
@@ -810,7 +934,8 @@ def _merge_json(root: Path, path: str, fragment_text: str,
 
 
 def _manifest_entry(component: Component, old: dict[str, Any] | None, config: dict[str, Any],
-                    today: dt.date, tested: dict[str, list[str]]) -> dict[str, Any]:
+                    today: dt.date, tested: dict[str, list[str]],
+                    skill_hashes: dict[str, str] | None = None) -> dict[str, Any]:
     return {
         "id": component.id,
         "kind": component.kind,
@@ -824,7 +949,8 @@ def _manifest_entry(component: Component, old: dict[str, Any] | None, config: di
         "review_by": str(old["review_by"]) if old else add_months(today, REVIEW_MONTHS).isoformat(),
         "files": sorted(component.files),
         "hash": component.hash,
-    } | ({"owned": component.owned} if component.owned else {})
+    } | ({"owned": component.owned} if component.owned else {}) \
+      | ({"skills": dict(sorted(skill_hashes.items()))} if skill_hashes else {})
 
 
 def render(root: Path, framework: Path | None = None, dry_run: bool = False,
@@ -838,7 +964,7 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         raise RenderError(f"{findings[0].path}: {findings[0].message}")
     warn_old_framework(config["framework_version"])
     components = build_components(framework, config, root, today, allow_eval_only)
-    warn_no_commit(config, components)
+    warn_about_repo(root, framework, config, components)
     manifest = load_manifest(root)
     old_entries = {entry["id"]: entry for entry in manifest.get("components", [])}
 
@@ -858,6 +984,9 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
     for component in components:
         old = old_entries.get(component.id)
         paths = sorted(component.files)
+        if component.skills:
+            entries.append(_render_pack(root, component, old, config, today, tested, result, to_write))
+            continue
         if component.merge:
             present, merged = _merge_json(root, paths[0], component.files[paths[0]], old)
             write = {paths[0]: merged}
@@ -876,7 +1005,7 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
             continue
         entries.append(_manifest_entry(component, old, config, today, tested))
     rendered_ids = {component.id for component in components}
-    for entry_id, entry in old_entries.items():
+    for entry_id, entry in packs.retire_old(root, old_entries, rendered_ids, result.removed, result.kept).items():
         if entry.get("source") != "repo" and entry_id not in rendered_ids:
             print(f"stale {entry_id}: no longer rendered. Delete its files by hand.",
                   file=sys.stderr)
@@ -893,11 +1022,7 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
     else:
         result.skipped.append(str(MANIFEST))
 
-    wrote_label = "would write" if dry_run else "wrote"
-    for label, paths in ((wrote_label, result.wrote), ("skipped", result.skipped),
-                         ("drift", result.drift)):
-        for path in paths:
-            print(f"{label} {path}", file=sys.stderr)
+    _print_result(result, dry_run)
     if config.get("delivery", "ci") == "local":
         print("warning: delivery is local. No workflow file was written, so G3 runs on this "
               "machine only. Run 'stone gate' and paste its output in the PR.", file=sys.stderr)
@@ -907,8 +1032,22 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         for pattern in missing:
             print(f"  {pattern}", file=sys.stderr)
     if not dry_run:
-        _write(root, to_write)
+        _write(root, to_write, frozenset(result.executable))
+        _delete_files(root, result.removed)
     return result
+
+
+def _print_result(result: Result, dry_run: bool) -> None:
+    wrote_label = "would write" if dry_run else "wrote"
+    for label, paths in ((wrote_label, result.wrote), ("skipped", result.skipped),
+                         ("drift", result.drift), ("would remove" if dry_run else "removed", result.removed)):
+        for path in paths:
+            print(f"{label} {path}", file=sys.stderr)
+    for note in result.notes:
+        print(note, file=sys.stderr)
+    for name in result.kept:
+        print(f"note: the pack skill {name} has changes of a person, so render keeps its files and "
+              "no longer owns them.", file=sys.stderr)
 
 
 def ignore_patterns(config: dict[str, Any], components: list[Component]) -> list[str]:
@@ -943,13 +1082,26 @@ def not_ignored(root: Path, patterns: list[str]) -> list[str]:
     return [pattern for pattern in patterns if pattern not in ignored]
 
 
-def _write(root: Path, files: dict[str, str]) -> None:
+def _delete_files(root: Path, paths: list[str]) -> None:
+    """Delete each file, and each folder that it leaves empty. Keep the top folder of the path."""
+    for path in paths:
+        target = root / path
+        target.unlink(missing_ok=True)
+        for parent in target.parents:
+            if len(parent.relative_to(root).parts) < 2 or any(parent.iterdir()):
+                break
+            parent.rmdir()
+
+
+def _write(root: Path, files: dict[str, str], executable: frozenset[str] = frozenset()) -> None:
     written: list[str] = []
     for path, content in files.items():
         target = root / path
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
+            if path in executable:
+                target.chmod(0o755)  # a pack script with a shebang line keeps its run bit
         except OSError as error:
             raise RenderError(f"Cannot write {path}: {error}. Files written: {written}. "
                               "Run render again to complete the work.") from None

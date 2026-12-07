@@ -137,6 +137,15 @@ class EmptyValueTest(unittest.TestCase):
                 self.assertEqual(
                     check_text(ticket(profile, Personas="none"), "t.md", profile), [])
 
+    def test_d82_personas_none_as_a_list_item_passes_where_none_passes(self) -> None:
+        for value in ["\n1. none", "\n- none", "\n* **None**"]:
+            for profile in ("single-ticket", "debugging"):
+                with self.subTest(value=value, profile=profile):
+                    self.assertEqual(
+                        check_text(ticket(profile, Personas=value), "t.md", profile), [])
+        found = check_text(ticket("app-slice", Personas="\n1. none"), "t.md", "app-slice")
+        self.assertEqual(len(found), 1)
+
     def test_d82_personas_none_fails_for_app_slice(self) -> None:
         found = check_text(ticket("app-slice", Personas="none"), "t.md", "app-slice")
         self.assertEqual(len(found), 1)

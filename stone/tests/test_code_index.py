@@ -163,9 +163,8 @@ class OptOutTest(RenderedBase):
 
     def test_ac6_none_settings_equal_the_protect_paths_fragment(self) -> None:
         golden = json.loads((SHARED / SETTINGS).read_text(encoding="utf-8"))
-        # The context guard (#299) adds its own entries. This test is about the code index only.
-        old = {"hooks": {key: golden["hooks"][key]
-                         for key in ("PreToolUse", "UserPromptSubmit", "PostToolUse")}}
+        # The context guard is off by default (D128), so only the protect-paths entry stays.
+        old = {"hooks": {"PreToolUse": golden["hooks"]["PreToolUse"]}}
         self.assertEqual(self.settings(self.rendered("none")), old)
 
     def test_ac6_none_role_files_equal_the_default_without_the_section(self) -> None:

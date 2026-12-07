@@ -9,10 +9,11 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, ci_setup, code_index, context_guard, eval_rates, overrides, personas_check, results, specialists, specs,
+from stone import (__version__, accessibility, ci_setup, code_index, context_guard, eval_picks, eval_rates, overrides, packs, personas_check, results, specialists, specs,
                    upgrade)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
+from stone.template_path import template_file
 
 CHECK = "stone check"
 GATE_VALUES: dict[str, set[str]] = {
@@ -33,7 +34,7 @@ VENDOR_NAMES = ["claude", "codex", "cursor", "copilot", "gemini", "openspec", "k
 # keep `.claude/` in a message or a default. A later change can move them to the adapter.
 HARNESS_FOLDER = ".claude/"
 HARNESS_FOLDER_ALLOWED = {"framework_check.py", "writing_check.py"}
-EVAL_OPTIONAL_KINDS = {"check", "doc", "specialist"}  # lifecycle.md: a check is its own test, so its eval can be ""
+EVAL_OPTIONAL_KINDS = {"check", "doc", "pack", "specialist"}  # lifecycle.md: a check is its own test, so its eval can be "". A pack is third-party text, with no eval in this repo (D129).
 CHECK_ID_PREFIX = "check."  # D99: a check rendered as a CI job (check.k16) is still a check
 EVAL_OPTIONAL_IDS = {"ci-job.checks"}  # D102: the job of the checks has no model in it
 
@@ -275,7 +276,7 @@ def path_compiler(harness: Path) -> Any:
     for entry in (yaml.safe_load(registry.read_text(encoding="utf-8")) or {}).get("components", []):
         if entry.get("provides") == "path_match":
             namespace: dict[str, Any] = {}
-            exec((harness / "templates" / entry["template"]).read_text(encoding="utf-8"), namespace)
+            exec(template_file(harness, entry["template"]).read_text(encoding="utf-8"), namespace)
             return namespace["compile_path"]
     return None
 
@@ -527,7 +528,8 @@ def check_config(root: Path, framework: Path) -> list[Finding]:
                     + commit_problems(root, config)
                     + ticket_problems(config) + ci_env_problems(config) + specialists.problems(config)
                     + ci_setup.problems(config) + code_index.problems(config)
-                    + context_guard.problems(config)):
+                    + context_guard.problems(config) + packs.problems(config)
+                    + accessibility.problems(config)):
         add(problem)
     for waiver in config.get("waivers", []):
         if waiver.get("gate") in {"G3", "G5"}:
@@ -667,6 +669,34 @@ def check_eval_rates(root: Path, framework: Path) -> list[Finding]:
     return findings
 
 
+def check_model_profiles(root: Path, framework: Path) -> list[Finding]:
+    """The `recommendations` block of each model profile must be valid (#305)."""
+    findings = []
+    for file in sorted((framework / "adapters").glob("*/models/*.yaml")):
+        label = str(file.relative_to(root)) if file.is_relative_to(root) else str(file)
+        try:
+            found = eval_picks.problems(yaml.safe_load(file.read_text(encoding="utf-8")))
+        except (OSError, yaml.YAMLError) as error:
+            found = [f"cannot read the model profile ({error})."]
+        findings += [Finding(label, 1, CHECK, message) for message in found]
+    return findings
+
+
+def check_model_picks(root: Path, framework: Path, today: dt.date | None = None) -> list[Finding]:
+    """Warn about a pick past its review date, or with a model not in `models` (#306, D124)."""
+    today = today or dt.date.today()
+    findings = []
+    for file in sorted((framework / "adapters").glob("*/models/*.yaml")):
+        label = str(file.relative_to(root)) if file.is_relative_to(root) else str(file)
+        try:
+            found = eval_picks.stale_problems(yaml.safe_load(file.read_text(encoding="utf-8")),
+                                              today)
+        except (OSError, yaml.YAMLError):
+            continue  # check_model_profiles reports an unreadable file
+        findings += [Finding(label, 1, CHECK, message, "warning") for message in found]
+    return findings
+
+
 def check_version(root: Path) -> list[Finding]:
     """Warn if framework_version in the repo config is not the version of the installed stone."""
     path = root / ".cornerstone" / "config.yaml"
@@ -702,5 +732,7 @@ def run(root: Path, framework: Path | None = None, links: str = "default") -> li
             + check_neutral_code(root / "stone" / "src" / "stone")
             + check_config(root, framework) + check_overrides(root, framework)
             + check_components(root, framework)
-            + check_upgrades(root, framework) + check_eval_rates(root, framework) + check_version(root)
+            + check_upgrades(root, framework) + check_eval_rates(root, framework)
+            + check_model_profiles(root, framework) + check_model_picks(root, framework)
+            + check_version(root)
             + personas_check.run(root) + specs.check(root))

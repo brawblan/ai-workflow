@@ -1,0 +1,18 @@
+# Pack settings. Every pack is on unless you disable it here.
+# See packs/README.md for the rules.
+
+# Priority order. When two skills have the same name, the earlier source wins.
+# "local" is your own skills folder. It always comes first, so it replaces any default.
+order:
+  - local
+  - tanstack-oracles
+  - addyosmani-agent-skills
+  - mattpocock-skills
+  - accessibility-agents
+  - anthropics-skills
+  - getsentry-skills
+
+# Paths relative to packs/. A trailing /** turns off a whole folder.
+# Add a pack name to turn it off, or a skill folder to turn off one skill.
+disabled:
+  - mattpocock-skills/skills/in-progress/**

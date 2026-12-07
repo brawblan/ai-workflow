@@ -126,7 +126,7 @@ Paths are defaults. The repo config can change them. See [customization.md](cust
 | Test oracle: how a person knows that it works | Profiles with a Build stage |
 | Reproduction steps, expected and actual result | Bug triage, debugging |
 | Time box | Spike, audit |
-| Personas: the IDs of the personas that the change serves | App slice. Single ticket and debugging: the IDs, or `none` if the change does not affect users. |
+| Personas: the IDs of the personas that the change serves | App slice. Single ticket and debugging: the IDs, or `none` if the change does not affect users. A `none` as the only list item counts too. |
 
 ### Personas
 

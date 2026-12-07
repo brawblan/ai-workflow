@@ -1,0 +1,5 @@
+      # The oracle check (D126, D130). It runs each oracle in the oracles folders, and each planted fault. A repo with no oracle file gets a notice. oracles: none turns this step off.
+      - name: $step_name
+$gate_if
+        run: |
+          "$${RUNNER_TEMP}/stone/bin/stone" check-oracles

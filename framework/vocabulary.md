@@ -42,3 +42,4 @@ harness feature.
 | requirement | One behavior that the product MUST have, with one or more WHEN and THEN scenarios. Its ID is `<capability>.R<n>`. | feature, story |
 | spec | The current requirements of one capability. It is generated from the applied spec deltas. See [workflow-model.md](workflow-model.md#specs). | plan (for a spec), living document |
 | spec delta | The requirements that one plan adds, changes, or removes. A human approves it with the plan. | patch, change set |
+| oracle | A model of the correct behavior that a check runs on many generated inputs and on sequences of operations. It is independent of the code under test. See [checks.md](checks.md#choose-a-test-technique-by-what-you-can-state). | test oracle (for one example), expected value |

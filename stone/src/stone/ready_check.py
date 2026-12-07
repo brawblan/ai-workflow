@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from stone.evidence_check import FENCE, headings, is_empty, section_body
+from stone.evidence_check import FENCE, LIST_MARKER, headings, is_empty, section_body
 from stone.findings import Finding
 
 CHECK = "K21"
@@ -105,7 +105,8 @@ def _heading_values(lines: list[str], known: set[str]) -> dict[str, tuple[int, s
 
 def _empty(value: str, field: Field) -> bool:
     text = value.strip().strip("*_`.: ").lower()
-    if field.allow_none and text == "none":
+    item = LIST_MARKER.sub("", text).strip("*_`.: ")  # "1. none" or "- none" on its own line
+    if field.allow_none and "none" in (text, item):
         return False
     return is_empty(value) or text in VAGUE or bool(re.fullmatch(r"<[^<>]*>", text))
 

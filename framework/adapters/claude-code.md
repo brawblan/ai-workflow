@@ -4,7 +4,8 @@ Status: draft v0. Facts marked `[TO CONFIRM]` must be tested on the current Clau
 
 Model profiles for this harness: [claude-code/models/](claude-code/models/claude-5.yaml).
 
-Templates: `claude-code/templates/`. The component list
+Templates: `claude-code/templates/`, and `shared/templates/` for the checks and the G3 workflow that
+name no harness (D123). The component list
 [claude-code/components.yaml](claude-code/components.yaml) names the template and the target path of
 each component that `stone render` writes.
 
@@ -15,7 +16,7 @@ each component that `stone render` writes.
 | Instruction file (repo) | `AGENTS.md`, and `CLAUDE.md` with one line: `@AGENTS.md` | full | Same file for all harnesses that read `AGENTS.md`. |
 | Instruction file (user) | `~/.claude/CLAUDE.md` | full | This repo links it from `global/`. |
 | Instruction size (K15) | `.cornerstone/checks/instruction_size.py` counts the lines of `AGENTS.md` | full | `CLAUDE.md` has one line, so it does not count. |
-| Skill | `.claude/skills/<name>/SKILL.md`, or a skill in the `cornerstone` plugin | full | Use `disable-model-invocation: true` for skills with side effects. |
+| Skill | `.claude/skills/<name>/SKILL.md`, or a skill in the `cornerstone` plugin | full | Use `disable-model-invocation: true` for skills with side effects. From 1.8.0 render also writes the skills of the packs here (D129). |
 | Role | `.claude/agents/<role>.md` with `name`, `description`, `tools`, `model` | partial | Tools can be limited. Paths cannot be limited by the role file. See "Protected paths". |
 | Fresh session for each role | A separate `claude -p` run for each role | full | A sub-agent also has a fresh context, but the lead agent starts it. Use separate runs where P2 applies. |
 | Headless run | `claude -p "<prompt>" --output-format json` | full | |
@@ -30,7 +31,7 @@ each component that `stone render` writes.
 | Code index with no prompt | `{"permissions": {"allow": ["Bash(stone-index *)", "Bash(stone index *)"]}}` in `.claude/settings.json` | full | `stone-index` reads the files and writes only the index, by default `.cornerstone/index.db` (D104). `--db <path>` writes it to another path. The `guidance.index` eval gives the agent the same rule. A command with a second part (`&&`, `;`, `\|`) runs with no prompt only if each part is allowed or read-only. |
 | Code index build at session start | `SessionStart` hook in `.claude/settings.json`. It runs the build command in the background, stops it after 120 s, and always exits 0. `stone render` adds it and the permission `Bash(<command> *)`, unless `code_index: none` (D111). | full | The hook does nothing if the command is not on `PATH`. A build error does not show in the session. |
 | Coordinator session | Rules in [workflow-model.md](../workflow-model.md#coordinator-session). Plugin skill `release-coordination`. | full | Compact with `/compact`, or end the session. The prompt cache lasts 1 hour, so an idle gap of more than 1 hour makes the next call write the full context again. The 5-minute cache is not used, because 63 of the 1329 gaps in 1.6.0 were 5 to 60 minutes long (D113). Open a child with the session tools of the remote harness: `create_session` (with `model`), `send_message`, `get_session`, and `list_events`. In an interactive session, use a subagent or a new `claude -p` run. The `model` of the child sets rule 4. A `ScheduleWakeup` or `send_later` call is a long idle gap: update the state first. |
-| Context guard | `UserPromptSubmit` hook and `PostToolUse` hook (matcher `Bash\|mcp__.*create_pull_request`) in `.claude/settings.json`, with the script `.cornerstone/hooks/context-guard.py`. The script reads the last `usage` of the main thread in the transcript (`input_tokens` plus the two cache fields). It answers with `hookSpecificOutput.additionalContext`. It keeps the last band in a file in the temporary folder, one file for each session. It exits 0 on any error and stops after 4 s. `stone render` adds it unless `limits.session_context_tokens` is `0` (D115). | full | `[TO CONFIRM]` the `additionalContext` field and the `transcript_path` and `tool_input` fields of the hook input on the current Claude Code version. A subagent call is not counted. The `PostToolUse` hook sees a `gh pr create` command even if the command fails. |
+| Context guard | `UserPromptSubmit` hook and `PostToolUse` hook (matcher `Bash\|mcp__.*create_pull_request`) in `.claude/settings.json`, with the script `.cornerstone/hooks/context-guard.py`. The script reads the last `usage` of the main thread in the transcript (`input_tokens` plus the two cache fields). It answers with `hookSpecificOutput.additionalContext`. It keeps the last band in a file in the temporary folder, one file for each session. It exits 0 on any error and stops after 4 s. `stone render` adds it only if `limits.session_context_tokens` is a number. The default `auto` leaves the compaction to the harness (D115, D128). | full | `[TO CONFIRM]` the `additionalContext` field and the `transcript_path` and `tool_input` fields of the hook input on the current Claude Code version. A subagent call is not counted. The `PostToolUse` hook sees a `gh pr create` command even if the command fails. |
 | Developer machines | Auto-update off, an exact version pin, deny rules for credential paths, and the sandbox, in `~/.claude/settings.json` and the editor | partial | A malicious build ignores its own settings. See [claude-code/local-hardening.md](claude-code/local-hardening.md) (D95). |
 | CI trigger | `anthropics/claude-code-action`, pinned to a commit SHA | full | v1.0.252 is `f27be6b65a4652f08a2ba3cff79114829b588967`. See "Trigger workflows". |
 | CI authentication | Repository secret `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`. It is `[HARNESS_TOKEN]` in the core. | full | Uses the subscription, not an API key. `[TO CONFIRM]` usage limits for CI: the action docs do not give them. |
@@ -64,7 +65,7 @@ The protected paths are `paths.tests` and `paths.checks` from the repo config, p
 lists them, with a class of both cases for each letter. With the key on, K22
 (`.cornerstone/checks/instruction_text.py`) also tests the text of each tracked instruction file (D89). A value can
 be a glob. The hook and K6 import one match module, `.cornerstone/lib/path_match.py`, from the
-template `claude-code/templates/lib/path_match.py` (D62). If the module is missing or broken, the
+template `shared/templates/lib/path_match.py` (D62). If the module is missing or broken, the
 hook blocks each edit. `stone specialists` uses the same module for `when.paths` (D65).
 
 The hook makes the target path relative to the git work tree that holds the file. This is
@@ -218,6 +219,7 @@ table shows the state of each pin. Issue #225 closes the gaps.
 | `stone` | G3 workflow | The commit SHA in `framework_commit`, else the tag `v<framework_version>` (D92). PyYAML and setuptools have a version and hashes. | A repo with no `framework_commit` still installs from the tag. |
 | Cornerstone plugin | Developer machines | The marketplace at a release tag, `brawblan/ai-workflow#vX.Y.Z` (D94). The plugin files come from that tag. | A tag, not a commit: the marketplace source has no `sha` field. Tag protection keeps the tag fixed. An add with no `#ref` follows `main`. |
 | Release tags `v*` | GitHub repo | Two tag rulesets (D94): no update or deletion for anyone, and creation by an admin only. | The owner applies the rulesets. Until then, each tag can move. |
+| `@tanstack/oracles` (D127, D130) | Developer machines and CI, in JavaScript and TypeScript repos | Exact version `0.0.1` in the repo's dependency file. Render prints a note when it is missing. | Alpha. Each update needs a review. See [Oracle tool](#oracle-tool). |
 | Claude Code CLI and editor extension | Developer machines | An exact version, with auto-update off, from the [local hardening guide](claude-code/local-hardening.md) (D95). | Each machine applies the guide by hand. No check tests a machine. A pin does not stop a malicious build that a human approves. |
 
 ### Install the plugin from a pinned ref
@@ -316,6 +318,63 @@ tag. If a release is bad, do not move its tag. Release a new patch version.
 - `[TO CONFIRM]` that `actor_id` 5 is the admin repository role. The docs do not list the IDs.
   Checked: https://docs.github.com/en/rest/repos/rules?apiVersion=2022-11-28
 
+## Model picks (D120)
+
+`stone eval --summary <runs.jsonl> --by model --picks <model profile>` marks two picks for each role.
+The baseline of a role is its role model in the model profile. A pick needs 3 trials or more for
+each scenario. The picks change no role model.
+
+| Role | Economy pick | Quality pick | Date |
+| --- | --- | --- | --- |
+| None yet | The model profile has no `recommendations` block. | The model profile has no `recommendations` block. | None |
+
+### List the current models (D124)
+
+The `claude` CLI has no command that lists models. Use one of these:
+
+- `GET https://api.anthropic.com/v1/models` (the Models API). It needs an API key.
+- The `/model` picker in a session.
+
+Compare the list with the `models` of the model profile. `[TO CONFIRM]` the exact request on the
+next minor release: this adapter doc has no run of it yet.
+
+## Oracle tool
+
+The oracle check (`stone check-oracles`, D126) is on by default from 1.8.0 (D130). It runs Python oracles
+and does not call a vendor tool. The adapter pins the TanStack Oracles tool for repos that write oracles in
+JavaScript or TypeScript. No profile requires it (D127).
+
+| Item | Value |
+| --- | --- |
+| Package | `@tanstack/oracles` on npm. MIT license. Repository `TanStack/oracles`. |
+| Pin | The exact version `0.0.1` (read 2026-12-04). It is in `oracle_tool` of `components.yaml`. Use `--save-exact`. Do not use a range. |
+| Status | Alpha. The vendor says the JavaScript and TypeScript toolkit is the strongest integration. |
+| Install | `npm install --save-dev --save-exact @tanstack/oracles@0.0.1`. Render does not edit `package.json`, because a changed file with no lockfile change breaks `npm ci`. It prints a note when the package is missing. |
+| Skills | The five skills of the `tanstack-oracles` pack are on by default. They guide the setup of the tool. |
+| Update | A new pin needs a review and the D126 eval. No automatic update. |
+| Unknown | The release cadence and the model quality of the tool are not known. |
+| Source | [Oracles overview](https://tanstack.com/oracles/latest/docs/overview). npm registry entry for `@tanstack/oracles`. |
+
+## Accessibility plugin
+
+The adapter adds the accessibility plugin to `.claude/settings.json` by default from 1.8.0 (D131). The part
+is `hooks/accessibility-plugin.json`. Render merges two keys and leaves the other keys as they are.
+
+| Key | Value |
+| --- | --- |
+| `extraKnownMarketplaces` | The marketplace `community-access`, from the GitHub repo `Community-Access/accessibility-agents`, at the tag `v7.1.0`. |
+| `enabledPlugins` | `accessibility-agents@community-access` set to `true`. |
+
+- The pin is the tag v7.1.0 (MIT, published 2026-10-28). A new pin needs a review.
+- Claude Code reads the marketplace source from the repo file only after the person trusts the folder. A
+  cloud session does not add a marketplace that a repo declares.
+- The plugin hooks run `node`. They gate `Edit`, `Write`, `NotebookEdit`, `MultiEdit`, `apply_patch`, and `Bash`
+  until the accessibility lead has reviewed a user-facing file. The MCP server also runs on `node`.
+- The GLOW tools of the MCP server send a named file to a third party, only when a person calls them.
+- To turn it off for the repo, set `accessibility_plugin: none`. To turn it off for one person, set the plugin to
+  `false` in `.claude/settings.local.json`.
+- The guide [add-accessibility-agents.md](../../docs/guides/add-accessibility-agents.md) has the steps.
+
 ## Modes
 
 | Driver | How it runs in Claude Code |
@@ -377,6 +436,16 @@ Update the pin with a new tag SHA when you raise the action version.
 | investigator | Read, Grep, Glob, Edit, Write (reports path, or a `spike/` branch, enforced by hook), Bash (the hook does not see it, D39) | repo config |
 
 Each role file also lists `StructuredOutput`, so a trigger run can return its report (D71).
+
+## Skill packs (default on)
+
+From `framework_version` 1.8.0, `stone render` writes the skills of the packs to `.claude/skills/<name>/`
+(D129). The adapter gives the folder with `skills_dir` in `components.yaml`. `.claude/` is a protected
+path, so the commit of the generated files has the trailer `Role: generator`. A repo turns the packs
+off, or replaces a skill, with the `packs` key ([customization.md](../customization.md#skill-packs-packs)).
+
+The oracle tool stays opt-in (D127). The `tanstack-oracles` pack holds only skills. It does not install
+the tool.
 
 ## Existing plugin skills
 

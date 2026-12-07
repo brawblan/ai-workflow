@@ -68,7 +68,7 @@ paths:
   reports: docs/reports/            # findings reports. {id} also works here.
 limits:
   pr_changed_lines: 600
-  session_context_tokens: 150000   # optional. The context guard limit. 0 turns it off.
+  session_context_tokens: auto     # optional. auto (the default) follows the harness. A number sets the guard limit.
   function_lines: 60
   cyclomatic: 10
   mutation_score_changed_code: 0.6
@@ -81,6 +81,8 @@ ci:                                # optional. Settings of the G3 job (#163, #16
     steps:                         # then these steps, in order. Each `uses` needs a commit SHA.
       - {uses: "owner/repo@<40-character sha>", with: {key: value}}
       - {run: ./scripts/ci/prepare.sh}
+oracles: [tests/oracles/]          # optional. The folders of the oracle files. The default is tests/oracles/. none turns the check off (see below).
+accessibility_plugin: default      # optional. default adds the accessibility plugin of the adapter. none turns it off (see below).
 tickets:                           # optional. Where the ticket lives (#137)
   source: github                   # github (default), or file
   path: docs/tickets/{id}.txt      # with source: file. {id} is the ticket ID.
@@ -235,6 +237,84 @@ instruction file changes what each later session does.
 - A PR can add a `Waiver (K22)` heading with the reason under it. K22 then reports each finding as
   a notice. A human reviews the findings at G4.
 
+### Skill packs (`packs`)
+
+From `framework_version` 1.8.0, `stone render` copies the skills of the packs into the repo
+([D129](README.md#decisions)). The packs are in the `packs/` folder next to the framework folder. The
+adapter gives the target folder, `skills_dir`. An adapter with no `skills_dir` gets no pack skills.
+
+- Render writes each skill as a folder with all its files, in the skills folder of the adapter.
+- The manifest has one component for each pack, for example `pack.tanstack-oracles`, with a hash for each
+  skill. A script that starts with `#!` keeps its run bit.
+- A skill name is unique. If two packs have one name, the first source in `packs/config.yaml` wins.
+- Run `stone render` after you change the value.
+
+| Value | Effect |
+| --- | --- |
+| absent, or `default` | All packs are on, except what `packs/config.yaml` turns off |
+| `none` | No pack. The next render removes the files that it wrote. |
+| a map with `disabled` | A list of paths relative to `packs/`. An entry turns off a pack, a folder (`name/**`), or one skill. |
+
+To replace a pack skill, put your own skill in the skills folder with the same name. Render did not
+write it, so render keeps it. It prints a note, and it does not write the pack skill. To replace a skill
+that render already wrote, add its path to `disabled`. Render removes the files if nobody changed them.
+If a person changed them, render keeps them and stops owning them.
+
+A skill that a person changed, and that is still on, is drift. Render keeps it and returns 2. Add its
+path to `disabled`, or restore the file. An upstream change updates a skill that nobody changed.
+
+`stone check` fails on another value. A path in `disabled` has no leading slash and no `..`.
+
+```yaml
+packs: none
+```
+
+```yaml
+packs:
+  disabled:
+    - accessibility-agents                          # a whole pack
+    - mattpocock-skills/skills/in-progress/**       # a folder
+    - addyosmani-agent-skills/skills/code-review-and-quality   # one skill
+```
+
+### Oracle check (`oracles`)
+
+From `framework_version` 1.8.0, `stone render` adds an `Oracles` step to the G3 workflow for each
+profile ([D130](README.md#decisions)). The step runs `stone check-oracles`. The check runs each oracle file
+on generated cases, and then applies each planted fault ([checks.md](checks.md#choose-a-test-technique-by-what-you-can-state)).
+
+| Value | Effect |
+| --- | --- |
+| absent | The folder is `tests/oracles/`. If the folder does not exist, the check gives a notice and passes. |
+| a list of folders | The check runs the oracle files of each folder. A folder that does not exist fails the check. |
+| `none` | The next render removes the step, and `stone check-oracles` gives a notice. |
+
+- An oracle file imports the code that it judges. Set `PYTHONPATH` in `ci.env` if the code is not on the
+  path of the workflow job.
+- No profile requires an oracle. The check passes when the repo has no oracle file.
+- For JavaScript and TypeScript oracles, the adapter pins a vendor tool. Render does not edit your package
+  file. It prints a note with the install command when the tool is missing. `oracles: none` turns the note off.
+  The pin is in the oracle tool section of the adapter.
+
+### Accessibility plugin (`accessibility_plugin`)
+
+From `framework_version` 1.8.0, `stone render` adds the accessibility plugin that the adapter names to the
+harness settings ([D131](README.md#decisions)). The adapter gives the plugin, its source, and its pin. See the
+adapter for the keys that render merges. Other keys of the settings file stay as they are.
+
+| Value | Effect |
+| --- | --- |
+| absent, or `default` | Render adds the plugin entries. |
+| `none` | The next render removes the entries, if nobody changed them. |
+
+- The harness asks each person to trust the folder before it loads the plugin. A cloud session does not
+  load a plugin that a repo declares.
+- The plugin hooks and its MCP server need Node on the machine.
+- The plugin blocks an edit of a user-facing file until the accessibility lead has reviewed it.
+- The `accessibility-agents` pack has the same skills. To load them once, add `accessibility-agents` to
+  `packs.disabled`.
+- Render writes its value again if you change it in the repo file. Use this key to turn the plugin off.
+
 ### Code index (`code_index`)
 
 `stone render` adds a code index to the repo by default ([D111](README.md#decisions)). The agent
@@ -281,7 +361,8 @@ code_index:
 
 ### Context guard (`limits.session_context_tokens`)
 
-`stone render` adds a context guard hook to the harness settings by default
+By default the harness decides when to compact the session context (`auto`,
+[D128](README.md#decisions)). Set a number to add a context guard hook to the harness settings
 ([D114](README.md#decisions)). The hook tells the agent when the session context is large. A rule
 in a file does not stop a session when it grows.
 
@@ -299,12 +380,12 @@ in a file does not stop a session when it grows.
 
 | Value | Effect |
 | --- | --- |
-| absent | The default: the limit is 150000 tokens |
-| a whole number from 1 to 150000 | The limit in tokens |
-| `0` | The guard is off: no hook file and no settings entries |
+| absent, or `auto` | The default: the harness decides when to compact. No hook file and no settings entries |
+| a whole number from 1 to 150000 | The guard is on, with this limit in tokens |
+| `0` | The same as `auto` |
 
 A later layer can only tighten the limit. `stone check` and `stone render` fail on a value above
-150000. Use `0` to turn the guard off.
+150000 and on a string other than `auto`.
 
 ```yaml
 limits:
