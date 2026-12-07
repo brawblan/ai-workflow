@@ -76,6 +76,7 @@ ci:                                # optional. Settings of the G3 job (#163, #16
   env: {NAME: value}               # plain values. A name matches ^[A-Z_][A-Z0-9_]*$.
   secrets: [STRIPE_SECRET_KEY]     # names of repo secrets. The step gets ${{ secrets.NAME }}.
   branches: [dev]                  # K6, K7, K14, and K20 run only on a PR into these branches (#164)
+  runs_on: [self-hosted, linux]    # optional. The runner of the G3 job. The default is ubuntu-latest (D133).
   setup:                           # steps before `Install` (#162)
     node: "22"                     # adds actions/setup-node with this version and cache: npm
     steps:                         # then these steps, in order. Each `uses` needs a commit SHA.
@@ -490,6 +491,24 @@ workflow does not change.
 
 `stone check` and `stone render` fail on an unknown key, on a wrong type, and on a `uses` value
 that has no commit SHA. The steps run only in the G3 job, not in the role jobs.
+
+### Runner of the G3 job (`ci.runs_on`)
+
+The G3 job runs on `ubuntu-latest` by default. `ci.runs_on` sets another runner ([D133](README.md#decisions)).
+Use it when the repo runs its CI on its own runners, for example runners that have a database.
+
+| Value | Effect |
+| --- | --- |
+| No key | `runs-on: ubuntu-latest`, as before |
+| One label, for example `ubuntu-24.04` | `runs-on: ubuntu-24.04` |
+| A list of labels, for example `[self-hosted, linux]` | `runs-on: [self-hosted, linux]`. A runner must have all the labels. |
+
+A label has letters, digits, `.`, `_`, and `-`. An expression such as `${{ ... }}` is not
+permitted. `stone check` and `stone render` fail on a wrong value. The key sets only the G3 job.
+The role jobs and the K16 job stay on `ubuntu-latest`.
+
+A runner of your own must have Python 3 and git, because the job installs `stone` in a venv.
+`ci.setup` adds the other tools, for example Node or Elixir.
 
 ### Specialist reviews (`specialists`)
 

@@ -300,6 +300,7 @@ def template_values(config: dict[str, Any], model: str,
                         if opt_in else ""),
         "pr_types": PR_TYPES if opt_in else "",
         "ci_setup": ci_setup.block(config, MARKER_IF if opt_in else ""),
+        "runs_on": ci_setup.runs_on(config),
         "marker_rule": (" If you open or edit a PR, add the line `Profile: <id>` to the PR body, "
                         "or the label `cornerstone`. The G3 workflow skips a PR with neither."
                         if opt_in else ""),
