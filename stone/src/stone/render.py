@@ -173,6 +173,13 @@ def stone_ref(config: dict[str, Any]) -> str:
     return f"{commit} # {tag}" if commit else tag
 
 
+def warn_about_repo(root: Path, framework: Path, config: dict[str, Any], components: list[Component]) -> None:
+    """Print the warnings and notes about the repo: a missing framework commit, and a missing oracle tool."""
+    warn_no_commit(config, components)
+    if framework_at_least(config["framework_version"], ORACLES_SINCE):
+        oracle_tool.print_note(root, _registry(framework, config)[1], config)
+
+
 def warn_no_commit(config: dict[str, Any], components: list[Component]) -> None:
     """Warn if a CI job installs stone from a tag, because a moved tag changes the code (D92)."""
     if config.get("framework_commit") or not any(c.kind == "ci-job" for c in components):
@@ -706,6 +713,18 @@ def _ci_role_component(ci: dict[str, Any], role: str, rendered: list[Component])
                      ["P2", "P6"], "", {target: content})
 
 
+def _skip_step(step: dict[str, Any], need: list[str], config: dict[str, Any]) -> bool:
+    """True if no profile needs the step, or the config or the framework tag leaves it out."""
+    if not need:
+        return True
+    if step.get("needs") == "specialists" and not specialists.listed(config):
+        return True
+    if step.get("needs") == "oracles" and config.get("oracles") == "none":
+        return True  # `oracles: none` turns the check off (D130)
+    since = STEP_SINCE.get(step["id"])  # the installed stone must have the command (D90, D93, D121, D130)
+    return bool(since and not framework_at_least(config.get("framework_version"), since))
+
+
 def render_steps(harness: Path, steps: list[dict[str, Any]], profiles: list[dict[str, Any]],
                  values: dict[str, str], config: dict[str, Any]) -> str:
     """Return the optional steps that a selected profile needs, as one block of lines (D29).
@@ -717,12 +736,7 @@ def render_steps(harness: Path, steps: list[dict[str, Any]], profiles: list[dict
     blocks = []
     for step in steps:
         need = profiles_that_need(step, profiles)
-        if not need or (step.get("needs") == "specialists" and not specialists.listed(config)):
-            continue
-        if step.get("needs") == "oracles" and config.get("oracles") == "none":
-            continue  # `oracles: none` turns the check off (D130)
-        since = STEP_SINCE.get(step["id"])  # the installed stone must have the command (D90, D93, D121)
-        if since and not framework_at_least(config.get("framework_version"), since):
+        if _skip_step(step, need, config):
             continue
         step_values = dict(values, step_name=step.get("name", step["id"]))
         command = step.get("command")
@@ -950,7 +964,7 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         raise RenderError(f"{findings[0].path}: {findings[0].message}")
     warn_old_framework(config["framework_version"])
     components = build_components(framework, config, root, today, allow_eval_only)
-    warn_no_commit(config, components)
+    warn_about_repo(root, framework, config, components)
     manifest = load_manifest(root)
     old_entries = {entry["id"]: entry for entry in manifest.get("components", [])}
 
@@ -1009,8 +1023,6 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         result.skipped.append(str(MANIFEST))
 
     _print_result(result, dry_run)
-    if framework_at_least(config["framework_version"], ORACLES_SINCE):
-        oracle_tool.print_note(root, _registry(framework, config)[1], config)
     if config.get("delivery", "ci") == "local":
         print("warning: delivery is local. No workflow file was written, so G3 runs on this "
               "machine only. Run 'stone gate' and paste its output in the PR.", file=sys.stderr)
