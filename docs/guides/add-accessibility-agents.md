@@ -2,11 +2,19 @@
 
 Use this guide to add an accessibility expert to agent work in one repo. The plugin is
 `accessibility-agents`, from [Community-Access/accessibility-agents](https://github.com/Community-Access/accessibility-agents).
-It is off by default. You turn it on for each repo.
+
+Two parts are different:
+
+- The skills of the plugin are in the `accessibility-agents` [pack](../../packs/README.md). Packs are on
+  by default. From `framework_version` 1.8.0, `stone render` writes these skills to the repo
+  (D129). You do nothing. To turn them off, add `accessibility-agents` to `packs.disabled`, or set
+  `packs: none`, in `.cornerstone/config.yaml`.
+- The plugin itself (the edit gate and the MCP server) is off by default. You turn it on for each
+  repo with the steps below.
 
 | | |
 | --- | --- |
-| Scope | One repo. Opt-in. Off by default. |
+| Scope | One repo. The plugin is opt-in and off by default. The pack skills are on by default. |
 | Pinned release | v7.1.0 (published 2026-10-28) |
 | Harness | Claude Code |
 | Status | Partial. The install steps are not yet tested in this repo. |

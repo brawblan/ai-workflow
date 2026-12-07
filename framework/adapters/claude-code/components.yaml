@@ -23,6 +23,10 @@
 protected_dirs:
   - .claude/
 
+# skills_dir: the folder where render writes the skills of the packs, one folder for each skill (D129).
+# An adapter with no `skills_dir` gets no pack skills.
+skills_dir: .claude/skills/
+
 instruction_files:
   - "**/[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd]"
   - "**/[Cc][Ll][Aa][Uu][Dd][Ee].[Mm][Dd]"

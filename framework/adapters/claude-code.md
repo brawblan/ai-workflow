@@ -16,7 +16,7 @@ each component that `stone render` writes.
 | Instruction file (repo) | `AGENTS.md`, and `CLAUDE.md` with one line: `@AGENTS.md` | full | Same file for all harnesses that read `AGENTS.md`. |
 | Instruction file (user) | `~/.claude/CLAUDE.md` | full | This repo links it from `global/`. |
 | Instruction size (K15) | `.cornerstone/checks/instruction_size.py` counts the lines of `AGENTS.md` | full | `CLAUDE.md` has one line, so it does not count. |
-| Skill | `.claude/skills/<name>/SKILL.md`, or a skill in the `cornerstone` plugin | full | Use `disable-model-invocation: true` for skills with side effects. |
+| Skill | `.claude/skills/<name>/SKILL.md`, or a skill in the `cornerstone` plugin | full | Use `disable-model-invocation: true` for skills with side effects. From 1.8.0 render also writes the skills of the packs here (D129). |
 | Role | `.claude/agents/<role>.md` with `name`, `description`, `tools`, `model` | partial | Tools can be limited. Paths cannot be limited by the role file. See "Protected paths". |
 | Fresh session for each role | A separate `claude -p` run for each role | full | A sub-agent also has a fresh context, but the lead agent starts it. Use separate runs where P2 applies. |
 | Headless run | `claude -p "<prompt>" --output-format json` | full | |
@@ -414,6 +414,16 @@ Update the pin with a new tag SHA when you raise the action version.
 | investigator | Read, Grep, Glob, Edit, Write (reports path, or a `spike/` branch, enforced by hook), Bash (the hook does not see it, D39) | repo config |
 
 Each role file also lists `StructuredOutput`, so a trigger run can return its report (D71).
+
+## Skill packs (default on)
+
+From `framework_version` 1.8.0, `stone render` writes the skills of the packs to `.claude/skills/<name>/`
+(D129). The adapter gives the folder with `skills_dir` in `components.yaml`. `.claude/` is a protected
+path, so the commit of the generated files has the trailer `Role: generator`. A repo turns the packs
+off, or replaces a skill, with the `packs` key ([customization.md](../customization.md#skill-packs-packs)).
+
+The oracle tool stays opt-in (D127). The `tanstack-oracles` pack holds only skills. It does not install
+the tool.
 
 ## Existing plugin skills
 
