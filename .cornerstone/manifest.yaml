@@ -1,4 +1,4 @@
-framework_version: 1.8.0
+framework_version: 1.9.0
 components:
   - id: check.k22
     kind: check
@@ -58,7 +58,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: 2935352a73705546b459e7d13ab88022f1c00dd9014cb4300206fcdf2668f4eb
+    hash: e953aa9853d281fcc662e842a81417629d5b338db06473720e30ffb053a255e6
   - id: hook.path-match
     kind: hook
     purpose: Match a path against paths.tests and paths.checks. The hook and K6 import it.
