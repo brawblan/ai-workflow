@@ -4,7 +4,7 @@ versions:
   - version: 1.8.0
     kind: minor
     released: null
-    summary: A repo with harness opencode also gets the shared checks and the G3 workflow (D123). New command stone check-states (K25) warns on a new state type with 3 or more states and no transition table (D121). It is a warning in 1.x. New optional key oracles. A repo lists the folders of its oracle files, and stone check-oracles runs them (D126). The oracle tool is opt-in and pinned (D127). The default of limits.session_context_tokens is now auto, so the harness compacts and render adds no context guard hook. A number turns the guard on (D128).
+    summary: A repo with harness opencode also gets the shared checks and the G3 workflow (D123). New command stone check-states (K25) warns on a new state type with 3 or more states and no transition table (D121). It is a warning in 1.x. New optional key oracles. A repo lists the folders of its oracle files, and stone check-oracles runs them (D126). The oracle tool is opt-in and pinned (D127).
     config:
       added:
         - {key: oracles, default: none, note: "A list of folders that hold oracle files. none turns stone check-oracles off (D126)."}
@@ -18,11 +18,8 @@ versions:
       - {path: .cornerstone/checks/instruction_size.py, change: added, note: "Only with harness opencode: K15, for each profile with K15 (D123)."}
       - {path: .cornerstone/checks/instruction_text.py, change: added, note: "Only with harness opencode and protect_instruction_files true: K22 (D123)."}
       - {path: .github/workflows/cornerstone-k16.yml, change: added, note: "Only with harness opencode: K16, for each profile with K16 (D123)."}
-      - {path: .cornerstone/hooks/context-guard.py, change: removed, note: "Unless limits.session_context_tokens is a number: the default is now auto (D128)."}
-      - {path: .claude/settings.json, change: changed, note: "The context guard hook entries are removed unless limits.session_context_tokens is a number (D128)."}
     steps:
       - "Then run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
-      - "The default of limits.session_context_tokens is now auto (D128). Render removes the context guard hook and its settings entries. To keep the guard, set limits.session_context_tokens to a number from 1 to 150000. Commit the config change alone, with the trailer Role human."
       - "Optional: add the oracles key to .cornerstone/config.yaml, and add the tool as a dev dependency at the pin in D127. Commit the config change alone, with the trailer Role human."
   - version: 1.7.0
     kind: minor

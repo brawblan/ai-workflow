@@ -58,7 +58,7 @@ COMPONENTS = FRAMEWORK / "adapters" / "claude-code" / "components.yaml"
 # The components that this profile must render at the least. A later sibling component can add to
 # the derived set, but it cannot take one of these out.
 PINNED_IDS = {f"role.{role}" for role in ROLES} | {
-    "check.k6", "check.k7", "ci-job.checks", "hook.path-match", "hook.protect-paths",
+    "check.k6", "check.k7", "ci-job.checks", "hook.context-guard", "hook.path-match", "hook.protect-paths",
     "hook.settings"}
 
 
@@ -110,8 +110,7 @@ def expected_components() -> list[dict]:
     """Return the components that the profile frontmatter selects, with its trigger workflows."""
     profile = profile_frontmatter()
     plain = [component for component in adapter_components()
-             if "trigger" not in component and profile_needs(component, profile)
-             and component["id"] != "hook.context-guard"]  # off by default (D128)
+             if "trigger" not in component and profile_needs(component, profile)]
     return plain + trigger_components(profile)
 
 
@@ -324,7 +323,7 @@ class ProfilePinTest(RenderedRepo):
         # profile, the profile text must change too. "The protected-path hook" is the hook, its
         # settings entry, and the match module that it imports (D62).
         want = sorted([f".claude/agents/{role}.md" for role in ROLES]
-                      + [HOOK, PATH_MATCH, SETTINGS, K6, K7, WORKFLOW, SCHEDULE_WORKFLOW,
+                      + [HOOK, GUARD, PATH_MATCH, SETTINGS, K6, K7, WORKFLOW, SCHEDULE_WORKFLOW,
                          MANIFEST])
         self.assertEqual(sorted(self.files), want)
         for path in self.files:

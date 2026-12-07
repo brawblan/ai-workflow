@@ -1,5 +1,10 @@
 {
-  "model": "opus",
+  "permissions": {
+    "allow": [
+      "Artifact"
+    ]
+  },
+  "model": "sonnet",
   "hooks": {
     "Notification": [
       {
@@ -23,7 +28,8 @@
     ]
   },
   "enabledPlugins": {
-    "cornerstone@brawblan": true
+    "cornerstone@brawblan": true,
+    "impeccable@impeccable": true
   },
   "extraKnownMarketplaces": {
     "brawblan": {
@@ -31,9 +37,32 @@
         "source": "github",
         "repo": "brawblan/ai-workflow"
       }
+    },
+    "impeccable": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/pbakaus/impeccable.git"
+      }
     }
   },
   "effortLevel": "medium",
+  "modelSettings": {
+    "claude-fable-5-2": {
+      "effortLevel": "medium"
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
+  },
   "theme": "auto",
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "Publishing edits to the user's own Provia Page Mocks design canvas (claude.ai artifact HjyGEWFXu3NB2Z3h1She7m) with the Artifact tool is expected and approved, including updates made in response to comments the user sends to Claude."
+    ]
+  }
 }

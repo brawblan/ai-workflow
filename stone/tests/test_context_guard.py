@@ -83,7 +83,7 @@ class GuardBase(unittest.TestCase):
 class HookRunTest(GuardBase):
     def setUp(self) -> None:
         super().setUp()
-        self.go(LIMIT)
+        self.go()
 
     def transcript(self, *lines: str) -> str:
         path = self.tmp / "transcript.jsonl"
@@ -199,42 +199,9 @@ class ConfigTest(GuardBase):
         return [h["command"] for group in sum(data.get("hooks", {}).values(), [])
                 for h in group["hooks"] if "context-guard" in h["command"]]
 
-    def assert_off(self) -> None:
-        self.assertFalse((self.root / HOOK).exists())
-        self.assertEqual(self.guard_entries(self.settings()), [])
-        self.assertNotIn("context-guard", (self.root / SETTINGS).read_text(encoding="utf-8"))
-        self.assertNotIn("hook.context-guard", self.components())
-
-    def test_default_renders_no_hook_no_entries_no_component(self) -> None:
+    def test_default_renders_the_hook_the_settings_and_the_component(self) -> None:
         self.go()
-        self.assert_off()
-
-    def test_auto_equals_the_default(self) -> None:
-        self.go()
-        default = {p.relative_to(self.root).as_posix(): p.read_bytes()
-                   for p in self.root.rglob("*")
-                   if p.is_file() and p.name != "config.yaml"}
-        self.go("auto")
-        self.assert_off()
-        again = {p.relative_to(self.root).as_posix(): p.read_bytes()
-                 for p in self.root.rglob("*")
-                   if p.is_file() and p.name != "config.yaml"}
-        self.assertEqual(default, again)
-
-    def test_auto_equals_zero(self) -> None:
-        self.go("auto")
-        self.assert_off()
-        auto = (self.root / SETTINGS).read_text(encoding="utf-8")
-        self.go(0)
-        self.assert_off()
-        self.assertEqual((self.root / SETTINGS).read_text(encoding="utf-8"), auto)
-
-    def test_zero_turns_the_guard_off(self) -> None:
-        self.go(0)
-        self.assert_off()
-
-    def test_a_number_renders_the_hook_the_settings_and_the_component(self) -> None:
-        self.go(LIMIT)
+        self.assertTrue((self.root / HOOK).is_file())
         self.assertIn("LIMIT = 150000", (self.root / HOOK).read_text(encoding="utf-8"))
         data = self.settings()
         self.assertEqual(len(self.guard_entries(data)), 2)
@@ -242,12 +209,19 @@ class ConfigTest(GuardBase):
         self.assertIn("PostToolUse", data["hooks"])
         self.assertIn("hook.context-guard", self.components())
 
+    def test_zero_turns_the_guard_off(self) -> None:
+        self.go(0)
+        self.assertFalse((self.root / HOOK).exists())
+        self.assertEqual(self.guard_entries(self.settings()), [])
+        self.assertNotIn("context-guard", (self.root / SETTINGS).read_text(encoding="utf-8"))
+        self.assertNotIn("hook.context-guard", self.components())
+
     def test_a_custom_limit_is_in_the_script(self) -> None:
         self.go(100000)
         self.assertIn("LIMIT = 100000", (self.root / HOOK).read_text(encoding="utf-8"))
 
-    def test_a_limit_above_the_maximum_or_not_valid_is_refused(self) -> None:
-        for value in (200000, 150001, -1, "x", "AUTO", True, 1.5):
+    def test_a_limit_above_the_default_or_not_valid_is_refused(self) -> None:
+        for value in (200000, 150001, -1, "x", True, 1.5):
             with self.subTest(value=value):
                 with self.assertRaises(render.RenderError):
                     self.go(value)
@@ -256,36 +230,30 @@ class ConfigTest(GuardBase):
                 self.assertTrue(any("session_context_tokens" in str(f) for f in findings), findings)
 
     def test_the_default_and_the_edge_values_pass_check(self) -> None:
-        for value in ("absent", "auto", 0, 1, 150000):
+        for value in ("absent", 0, 1, 150000):
             with self.subTest(value=value):
                 self.go(value)
                 findings = framework_check.check_config(self.root, FRAMEWORK)
                 self.assertFalse(any("session_context_tokens" in str(f) for f in findings), findings)
 
-    def test_rerender_to_off_removes_the_guard_and_keeps_a_hand_entry(self) -> None:
-        for value in ("auto", "absent", 0):
-            with self.subTest(value=value):
-                self.go(LIMIT)
-                self.assertIn("hook.context-guard", self.components())
-                data = self.settings()
-                mine = {"hooks": [{"type": "command", "command": "echo mine"}]}
-                data["hooks"]["UserPromptSubmit"].append(mine)
-                (self.root / SETTINGS).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-                self.go(value)
-                data = self.settings()
-                self.assertEqual(self.guard_entries(data), [])
-                self.assertIn(mine, data["hooks"]["UserPromptSubmit"])
-                self.assertNotIn("context-guard", json.dumps(data))
-                self.assertNotIn("hook.context-guard", self.components())
+    def test_rerender_to_zero_removes_the_guard_and_keeps_a_hand_entry(self) -> None:
+        self.go()
+        data = self.settings()
+        mine = {"hooks": [{"type": "command", "command": "echo mine"}]}
+        data["hooks"]["UserPromptSubmit"].append(mine)
+        (self.root / SETTINGS).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        self.go(0)
+        data = self.settings()
+        self.assertEqual(self.guard_entries(data), [])
+        self.assertIn(mine, data["hooks"]["UserPromptSubmit"])
+        self.assertNotIn("context-guard", json.dumps(data))
 
     def test_rerender_with_the_same_value_changes_nothing(self) -> None:
-        for value in (LIMIT, "auto"):
-            with self.subTest(value=value):
-                self.go(value)
-                before = (self.root / SETTINGS).read_text(encoding="utf-8")
-                result = self.go(value)
-                self.assertIn(SETTINGS, result.skipped)
-                self.assertEqual((self.root / SETTINGS).read_text(encoding="utf-8"), before)
+        self.go()
+        before = (self.root / SETTINGS).read_text(encoding="utf-8")
+        result = self.go()
+        self.assertIn(SETTINGS, result.skipped)
+        self.assertEqual((self.root / SETTINGS).read_text(encoding="utf-8"), before)
 
 
 if __name__ == "__main__":

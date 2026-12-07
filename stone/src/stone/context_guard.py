@@ -3,14 +3,13 @@ from __future__ import annotations
 
 from typing import Any
 
-DEFAULT = 150000  # the highest limit. A repo can only tighten it, or follow the harness with auto or 0.
-AUTO = "auto"  # the default: the harness decides when to compact, so render adds no guard (D128)
+DEFAULT = 150000  # the framework limit. A repo can only tighten it, or turn the guard off with 0.
 
 
 def limit(config: dict[str, Any]) -> int:
-    """Return the token limit of the guard. 0 means the guard is off: the harness compacts (auto)."""
+    """Return the token limit of the guard. 0 means the guard is off."""
     value = (config.get("limits") or {}).get("session_context_tokens")
-    return 0 if value is None or value == AUTO else value
+    return DEFAULT if value is None else value
 
 
 def problems(config: dict[str, Any]) -> list[str]:
@@ -18,13 +17,11 @@ def problems(config: dict[str, Any]) -> list[str]:
     value = (config.get("limits") or {}).get("session_context_tokens")
     if value is None:
         return []
-    if value == AUTO:
-        return []
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        return ["limits.session_context_tokens must be auto, 0, or a whole number above 0."]
+        return ["limits.session_context_tokens must be 0 or a whole number above 0."]
     if value > DEFAULT:
         return [f"limits.session_context_tokens is {value}, more than the limit {DEFAULT}. "
-                "A later layer can only tighten it. Use auto to follow the harness."]
+                "A later layer can only tighten it. Use 0 to turn the guard off."]
     return []
 
 

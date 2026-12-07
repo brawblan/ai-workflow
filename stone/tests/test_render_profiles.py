@@ -53,7 +53,7 @@ WORKFLOW = ".github/workflows/cornerstone-checks.yml"
 K16_WORKFLOW = ".github/workflows/cornerstone-k16.yml"
 MANIFEST = ".cornerstone/manifest.yaml"
 GUARD = ".cornerstone/hooks/context-guard.py"  # #299
-ALWAYS = [HOOK, PATH_MATCH, SETTINGS, MANIFEST]
+ALWAYS = [GUARD, HOOK, PATH_MATCH, SETTINGS, MANIFEST]
 REPORT_PROFILES = ["bug-triage", "code-audit", "spike"]
 
 

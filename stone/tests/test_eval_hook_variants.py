@@ -120,9 +120,11 @@ class OtherSettingsTest(WorkspaceCase):
         # Render keeps the existing permission and adds the default code index permission (D111).
         self.assertEqual(data["permissions"], {"allow": ["Read", "Bash(stone-index *)"]})
         self.assertEqual(data["hooks"]["PreToolUse"], [self.OTHER])
-        # The default context guard limit is auto, which adds no guard entry (D128).
-        self.assertEqual(data["hooks"]["PostToolUse"], fixture["hooks"]["PostToolUse"])
-        self.assertNotIn("context-guard", json.dumps(data))
+        # Render keeps the existing entry and adds the context guard entry (#299, D115).
+        post = data["hooks"]["PostToolUse"]
+        self.assertEqual(post[:1], fixture["hooks"]["PostToolUse"])
+        self.assertEqual(len(post), 2)
+        self.assertIn("context-guard", json.dumps(post[1]))
         self.assertEqual(git_status(ws), "")
 
     def test_with_keeps_the_other_entry_and_adds_the_hook_entry(self) -> None:
