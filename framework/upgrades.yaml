@@ -3,7 +3,7 @@
 versions:
   - version: 1.9.0
     kind: minor
-    released: null
+    released: 2026-12-07
     summary: New optional key ci.runs_on. It sets the runner of the G3 job, for example a self-hosted runner. The default stays ubuntu-latest (D133). New optional key ci.env_steps. It names the command steps that get ci.env and ci.secrets. The default stays all_checks only (D134).
     config:
       added:
