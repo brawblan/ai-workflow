@@ -106,6 +106,7 @@ class Result:
     removed: list[str] = field(default_factory=list)
     kept: list[str] = field(default_factory=list)  # a skill that a person changed and render no longer owns
     notes: list[str] = field(default_factory=list)  # one line for each pack (D129)
+    executable: set[str] = field(default_factory=set)  # pack files that keep their run bit
 
     @property
     def exit_code(self) -> int:
@@ -531,35 +532,39 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
                                              defaults["role_models"], components))
     except triggers.TriggerError as error:
         raise RenderError(str(error)) from None
-    components.extend(pack_components(registry_doc, config, framework, root))
-    return components
+    return components + pack_components(registry_doc, config, framework, root)
 
 
 def pack_components(registry_doc: dict[str, Any], config: dict[str, Any], framework: Path,
                     root: Path | None) -> list[Component]:
     """Return one component for each pack that has a skill that is on (D129).
 
-    Packs are on by default from `framework_version` 1.8.0. `packs: none` turns all of them off. A skill folder that the repo
-    already has, and that render did not write, replaces the pack skill of that name.
+    Packs are on by default from `framework_version` 1.8.0. `packs: none` turns all of them off.
     """
     skills_dir = registry_doc.get("skills_dir")
-    folder = packs.folder(framework)
-    if (not skills_dir or packs.off(config) or not folder.is_dir()
+    if (not skills_dir or packs.off(config) or not packs.folder(framework).is_dir()
             or not framework_at_least(config["framework_version"], PACKS_SINCE)):
         return []
     owned = packs.old_files(load_manifest(root)) if root is not None else set()
-    by_source: dict[str, dict[str, dict[str, str]]] = {}
-    for skill in packs.active_skills(folder, config):
-        paths = packs.target_paths(skills_dir, skill)
-        if packs.replaced(root, paths, owned):
-            print(f"note: {skills_dir.rstrip('/')}/{skill.name}/ is a skill of this repo, so render "
-                  f"keeps it and does not write the pack skill {skill.name}.", file=sys.stderr)
-            continue
-        by_source.setdefault(skill.source, {})[skill.name] = paths
     return [Component(f"{packs.PREFIX}{source}", "pack", f"{len(found)} skills of the {source} pack.",
                       ["P4"], "", {path: body for paths in found.values() for path, body in paths.items()},
                       skills=found, skills_dir=skills_dir)
-            for source, found in by_source.items()]
+            for source, found in packs.sources(root, framework, config, skills_dir, owned).items()]
+
+
+def _render_pack(root: Path, component: Component, old: dict[str, Any] | None, config: dict[str, Any],
+                 today: dt.date, tested: dict[str, list[str]], result: Result,
+                 to_write: dict[str, str]) -> dict[str, Any]:
+    """Plan the skills of one pack. Add its files to write, remove, and report. Return its manifest entry."""
+    plan = packs.plan(root, component.skills, component.skills_dir, old)
+    to_write.update(plan.write)
+    result.executable.update(path for path, body in plan.write.items() if body.startswith("#!"))
+    result.removed.extend(plan.remove)
+    result.drift.extend(plan.drift)
+    result.kept.extend(plan.kept)
+    result.notes.append(f"{component.id}: {plan.wrote} skills written, {plan.skipped} skipped, "
+                        f"{len(plan.drift)} changed by a person")
+    return _manifest_entry(component, old, config, today, tested, plan.hashes)
 
 
 def check_permission_actions(entry: dict[str, Any], content: str, actions: list[str]) -> None:
@@ -950,21 +955,11 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         entries.append(specialists.manifest_entry(spec, old_entries.get(entry_id), config, today,
                                                   add_months(today, REVIEW_MONTHS)))
     to_write: dict[str, str] = {}
-    to_remove: list[str] = []
-    pack_files: dict[str, str] = {}
     for component in components:
         old = old_entries.get(component.id)
         paths = sorted(component.files)
         if component.skills:
-            plan = packs.plan(root, component.skills, component.skills_dir, old)
-            to_write.update(plan.write)
-            pack_files.update(plan.write)
-            to_remove.extend(plan.remove)
-            result.drift.extend(plan.drift)
-            result.kept.extend(plan.kept)
-            result.notes.append(f"{component.id}: {plan.wrote} skills written, {plan.skipped} skipped, "
-                                f"{len(plan.drift)} changed by a person")
-            entries.append(_manifest_entry(component, old, config, today, tested, plan.hashes))
+            entries.append(_render_pack(root, component, old, config, today, tested, result, to_write))
             continue
         if component.merge:
             present, merged = _merge_json(root, paths[0], component.files[paths[0]], old)
@@ -984,13 +979,7 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
             continue
         entries.append(_manifest_entry(component, old, config, today, tested))
     rendered_ids = {component.id for component in components}
-    for entry_id, entry in old_entries.items():
-        if entry_id.startswith(packs.PREFIX) and entry_id not in rendered_ids:
-            gone = packs.Plan()  # the pack is off, or it has no skill left: remove what render wrote
-            packs.retire(root, entry, set(), gone)
-            to_remove.extend(gone.remove)
-            result.kept.extend(gone.kept)
-            continue
+    for entry_id, entry in packs.retire_old(root, old_entries, rendered_ids, result.removed, result.kept).items():
         if entry.get("source") != "repo" and entry_id not in rendered_ids:
             print(f"stale {entry_id}: no longer rendered. Delete its files by hand.",
                   file=sys.stderr)
@@ -1007,7 +996,22 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
     else:
         result.skipped.append(str(MANIFEST))
 
-    result.removed.extend(to_remove)
+    _print_result(result, dry_run)
+    if config.get("delivery", "ci") == "local":
+        print("warning: delivery is local. No workflow file was written, so G3 runs on this "
+              "machine only. Run 'stone gate' and paste its output in the PR.", file=sys.stderr)
+        missing = not_ignored(root, ignore_patterns(config, components))
+        if missing:
+            print("Add these lines to .git/info/exclude:", file=sys.stderr)
+        for pattern in missing:
+            print(f"  {pattern}", file=sys.stderr)
+    if not dry_run:
+        _write(root, to_write, frozenset(result.executable))
+        _delete_files(root, result.removed)
+    return result
+
+
+def _print_result(result: Result, dry_run: bool) -> None:
     wrote_label = "would write" if dry_run else "wrote"
     for label, paths in ((wrote_label, result.wrote), ("skipped", result.skipped),
                          ("drift", result.drift), ("would remove" if dry_run else "removed", result.removed)):
@@ -1018,18 +1022,6 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
     for name in result.kept:
         print(f"note: the pack skill {name} has changes of a person, so render keeps its files and "
               "no longer owns them.", file=sys.stderr)
-    if config.get("delivery", "ci") == "local":
-        print("warning: delivery is local. No workflow file was written, so G3 runs on this "
-              "machine only. Run 'stone gate' and paste its output in the PR.", file=sys.stderr)
-        missing = not_ignored(root, ignore_patterns(config, components))
-        if missing:
-            print("Add these lines to .git/info/exclude:", file=sys.stderr)
-        for pattern in missing:
-            print(f"  {pattern}", file=sys.stderr)
-    if not dry_run:
-        _write(root, to_write, frozenset(path for path, body in pack_files.items() if body.startswith("#!")))
-        _delete_files(root, to_remove)
-    return result
 
 
 def ignore_patterns(config: dict[str, Any], components: list[Component]) -> list[str]:
