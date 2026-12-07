@@ -9,6 +9,8 @@ order:
   - addyosmani-agent-skills
   - mattpocock-skills
   - accessibility-agents
+  - anthropics-skills
+  - getsentry-skills
 
 # Paths relative to packs/. A trailing /** turns off a whole folder.
 # Add a pack name to turn it off, or a skill folder to turn off one skill.
