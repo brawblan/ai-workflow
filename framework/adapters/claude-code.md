@@ -219,7 +219,7 @@ table shows the state of each pin. Issue #225 closes the gaps.
 | `stone` | G3 workflow | The commit SHA in `framework_commit`, else the tag `v<framework_version>` (D92). PyYAML and setuptools have a version and hashes. | A repo with no `framework_commit` still installs from the tag. |
 | Cornerstone plugin | Developer machines | The marketplace at a release tag, `brawblan/ai-workflow#vX.Y.Z` (D94). The plugin files come from that tag. | A tag, not a commit: the marketplace source has no `sha` field. Tag protection keeps the tag fixed. An add with no `#ref` follows `main`. |
 | Release tags `v*` | GitHub repo | Two tag rulesets (D94): no update or deletion for anyone, and creation by an admin only. | The owner applies the rulesets. Until then, each tag can move. |
-| `@tanstack/oracles` (opt-in, D127) | Developer machines and CI, in repos that opt in | Exact version `0.0.1` in the repo's dependency file | Alpha. Each update needs a review. See [Oracle tool](#oracle-tool-opt-in). |
+| `@tanstack/oracles` (D127, D130) | Developer machines and CI, in JavaScript and TypeScript repos | Exact version `0.0.1` in the repo's dependency file. Render prints a note when it is missing. | Alpha. Each update needs a review. See [Oracle tool](#oracle-tool). |
 | Claude Code CLI and editor extension | Developer machines | An exact version, with auto-update off, from the [local hardening guide](claude-code/local-hardening.md) (D95). | Each machine applies the guide by hand. No check tests a machine. A pin does not stop a malicious build that a human approves. |
 
 ### Install the plugin from a pinned ref
@@ -338,20 +338,42 @@ The `claude` CLI has no command that lists models. Use one of these:
 Compare the list with the `models` of the model profile. `[TO CONFIRM]` the exact request on the
 next minor release: this adapter doc has no run of it yet.
 
-## Oracle tool (opt-in)
+## Oracle tool
 
-The oracle check (`stone check-oracles`, D126) can use the TanStack Oracles tool. A repo opts in.
-No profile requires it (D127).
+The oracle check (`stone check-oracles`, D126) is on by default from 1.8.0 (D130). It runs Python oracles
+and does not call a vendor tool. The adapter pins the TanStack Oracles tool for repos that write oracles in
+JavaScript or TypeScript. No profile requires it (D127).
 
 | Item | Value |
 | --- | --- |
 | Package | `@tanstack/oracles` on npm. MIT license. Repository `TanStack/oracles`. |
-| Pin | The exact version `0.0.1` (read 2026-12-04). Use `--save-exact`. Do not use a range. |
+| Pin | The exact version `0.0.1` (read 2026-12-04). It is in `oracle_tool` of `components.yaml`. Use `--save-exact`. Do not use a range. |
 | Status | Alpha. The vendor says the JavaScript and TypeScript toolkit is the strongest integration. |
-| Opt in | Add the package as a dev dependency at the pin. Set the `oracles` config key to the folder of oracle files. |
+| Install | `npm install --save-dev --save-exact @tanstack/oracles@0.0.1`. Render does not edit `package.json`, because a changed file with no lockfile change breaks `npm ci`. It prints a note when the package is missing. |
+| Skills | The five skills of the `tanstack-oracles` pack are on by default. They guide the setup of the tool. |
 | Update | A new pin needs a review and the D126 eval. No automatic update. |
 | Unknown | The release cadence and the model quality of the tool are not known. |
 | Source | [Oracles overview](https://tanstack.com/oracles/latest/docs/overview). npm registry entry for `@tanstack/oracles`. |
+
+## Accessibility plugin
+
+The adapter adds the accessibility plugin to `.claude/settings.json` by default from 1.8.0 (D131). The part
+is `hooks/accessibility-plugin.json`. Render merges two keys and leaves the other keys as they are.
+
+| Key | Value |
+| --- | --- |
+| `extraKnownMarketplaces` | The marketplace `community-access`, from the GitHub repo `Community-Access/accessibility-agents`, at the tag `v7.1.0`. |
+| `enabledPlugins` | `accessibility-agents@community-access` set to `true`. |
+
+- The pin is the tag v7.1.0 (MIT, published 2026-10-28). A new pin needs a review.
+- Claude Code reads the marketplace source from the repo file only after the person trusts the folder. A
+  cloud session does not add a marketplace that a repo declares.
+- The plugin hooks run `node`. They gate `Edit`, `Write`, `NotebookEdit`, `MultiEdit`, `apply_patch`, and `Bash`
+  until the accessibility lead has reviewed a user-facing file. The MCP server also runs on `node`.
+- The GLOW tools of the MCP server send a named file to a third party, only when a person calls them.
+- To turn it off for the repo, set `accessibility_plugin: none`. To turn it off for one person, set the plugin to
+  `false` in `.claude/settings.local.json`.
+- The guide [add-accessibility-agents.md](../../docs/guides/add-accessibility-agents.md) has the steps.
 
 ## Modes
 

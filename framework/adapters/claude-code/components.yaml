@@ -27,6 +27,15 @@ protected_dirs:
 # An adapter with no `skills_dir` gets no pack skills.
 skills_dir: .claude/skills/
 
+# oracle_tool: the vendor tool for oracles in a JavaScript or TypeScript repo (D127, D130). Render does not
+# edit the package file of the repo, because a changed package file without its lockfile breaks a clean
+# install. It prints a note when the package is missing from the dependency keys.
+oracle_tool:
+  package: "@tanstack/oracles"
+  version: "0.0.1"
+  manifest: package.json
+  dependency_keys: [devDependencies, dependencies]
+
 instruction_files:
   - "**/[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd]"
   - "**/[Cc][Ll][Aa][Uu][Dd][Ee].[Mm][Dd]"
@@ -118,6 +127,7 @@ components:
     merge: json
     code_index_part: hooks/code-index.json   # the index permission and build hook, unless code_index: none
     context_guard_part: hooks/context-guard.json   # the guard hooks, only if limits.session_context_tokens is a number (D115, D128)
+    accessibility_part: hooks/accessibility-plugin.json   # the accessibility plugin entries, unless accessibility_plugin is none (D131)
     eval: evals/hook-protect-paths/
 
   - id: hook.context-guard
@@ -196,6 +206,10 @@ components:
         name: K25 state machines
         when: {check: K25}
         template: workflows/steps/k25-states.yml
+      - id: oracles
+        name: Oracles
+        needs: oracles                       # not rendered if the repo config has oracles: none (D130)
+        template: workflows/steps/oracles.yml
       - id: k4
         name: K4 integration tests
         when: {check: K4}

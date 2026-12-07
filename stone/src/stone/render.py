@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from stone import ci_role, ci_setup, code_index, context_guard, form, framework_check, overrides, packs, results, specialists, specs, triggers
+from stone import accessibility, ci_role, ci_setup, code_index, context_guard, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
 from stone.template_path import template_file
 
@@ -71,7 +71,9 @@ K23_SINCE = (1, 5, 0)  # the first framework tag with `stone check-dependencies`
 K24_SINCE = (1, 5, 0)  # the first framework tag with `stone check-workflows` (D93)
 K25_SINCE = (1, 8, 0)  # the first framework tag with `stone check-states` (D121)
 PACKS_SINCE = (1, 8, 0)  # the first framework tag that renders the packs by default (D129)
-STEP_SINCE = {"k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE}
+ACCESSIBILITY_SINCE = (1, 8, 0)  # the first framework tag that adds the accessibility plugin by default (D131)
+ORACLES_SINCE = (1, 8, 0)  # the first framework tag with the oracle step in the G3 workflow (D130)
+STEP_SINCE = {"k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE, "oracles": ORACLES_SINCE}
 DEFAULT_PR_LINES = overrides.DEFAULT_PR_LINES  # D4, customization.md
 BLOCKS = ["all_checks_env", "check_steps", "ci_setup", "code_index_rule", "gate_if", "marker_if", "marker_step", "pr_types"]  # placeholders that hold whole lines; render removes an empty one (D29)
 
@@ -596,6 +598,10 @@ def render_entry(harness: Path, entry: dict[str, Any], values: dict[str, str],
     if entry.get("context_guard_part") and context_guard.limit(config):
         content, added = add_part(harness, entry["context_guard_part"], content, config)
         owned += added
+    if (entry.get("accessibility_part") and not accessibility.off(config)
+            and framework_at_least(config["framework_version"], ACCESSIBILITY_SINCE)):
+        content, added = add_part(harness, entry["accessibility_part"], content, config)
+        owned += added
     return content, owned
 
 
@@ -713,6 +719,8 @@ def render_steps(harness: Path, steps: list[dict[str, Any]], profiles: list[dict
         need = profiles_that_need(step, profiles)
         if not need or (step.get("needs") == "specialists" and not specialists.listed(config)):
             continue
+        if step.get("needs") == "oracles" and config.get("oracles") == "none":
+            continue  # `oracles: none` turns the check off (D130)
         since = STEP_SINCE.get(step["id"])  # the installed stone must have the command (D90, D93, D121)
         if since and not framework_at_least(config.get("framework_version"), since):
             continue
@@ -855,12 +863,12 @@ def _json_indent(text: str) -> str:
 
 
 def _entry_keys(part: Any, path: str = "") -> list[str]:
-    """Return a key for each list item of a JSON part: its path and a short hash (D111)."""
+    """Return a key for each list item and each plain value of a JSON part: its path and a short hash (D111, D131)."""
     if isinstance(part, dict):
         return [key for name, value in part.items() for key in _entry_keys(value, f"{path}/{name}")]
     if isinstance(part, list):
         return [f"{path}={_item_hash(item)}" for item in part]
-    return []
+    return [f"{path}={_item_hash(part)}"] if path.count("/") > 1 else []
 
 
 def _item_hash(item: Any) -> str:
@@ -877,6 +885,10 @@ def _remove(data: dict[str, Any], owned: set[str], path: str = "") -> bool:
         elif isinstance(value, list):
             items = [item for item in value if f"{here}={_item_hash(item)}" not in owned]
             changed, data[name] = len(items) < len(value), items
+        elif path.count("/") >= 1 and f"{here}={_item_hash(value)}" in owned:
+            del data[name]  # a plain value that render wrote and nobody changed (D131)
+            removed = True
+            continue
         else:
             continue
         if changed and not data[name]:
@@ -997,6 +1009,8 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         result.skipped.append(str(MANIFEST))
 
     _print_result(result, dry_run)
+    if framework_at_least(config["framework_version"], ORACLES_SINCE):
+        oracle_tool.print_note(root, _registry(framework, config)[1], config)
     if config.get("delivery", "ci") == "local":
         print("warning: delivery is local. No workflow file was written, so G3 runs on this "
               "machine only. Run 'stone gate' and paste its output in the PR.", file=sys.stderr)

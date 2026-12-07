@@ -8,7 +8,7 @@
 | License | Apache-2.0 (see [LICENSE](LICENSE)). `skills/security-review` is not copied. |
 | Local edits | None |
 
-The pack leaves out the skills that are about Sentry's own tools, and the skills that clash with
-Cornerstone or with built-in commands: `commit`, `create-branch`, `pr-writer`, `iterate-pr`,
+The pack leaves out the skills that are about Sentry's own tools. It also leaves out the skills that
+clash with Cornerstone or with built-in commands: `commit`, `create-branch`, `pr-writer`, `iterate-pr`,
 `code-review`, and `security-review`. Cornerstone sets the commit trailers and the PR body, and
 `code-review` and `security-review` are built-in commands in Claude Code.
