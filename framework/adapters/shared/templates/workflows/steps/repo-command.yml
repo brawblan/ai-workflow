@@ -2,4 +2,5 @@
       # A failing command fails the job, and G3 blocks (D52).
       - name: $step_name
 $marker_if
+$step_env
         run: $step_command

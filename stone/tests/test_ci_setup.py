@@ -314,8 +314,9 @@ class CiSectionKeyCheckTest(unittest.TestCase):
         found = ci_setup.section_problems({"ci": {"env": {}, "cache": 1, "zz": 2}})
         self.assertEqual(len(found), 2, found)
 
-    def test_keys_are_the_four_section_keys(self) -> None:
-        self.assertEqual(ci_setup.KEYS, ("env", "secrets", "setup", "branches"))
+    def test_keys_are_the_six_section_keys(self) -> None:
+        self.assertEqual(ci_setup.KEYS, ("env", "secrets", "setup", "branches", "runs_on",
+                                         "env_steps"))
 
     def test_render_and_check_config_give_the_same_message(self) -> None:
         for line, text in (("ci: {cache: 1}", "'ci.cache' is not a key"),
