@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from stone import ci_role, ci_setup, code_index, context_guard, form, framework_check, overrides, results, specialists, specs, triggers
+from stone import ci_role, ci_setup, code_index, context_guard, form, framework_check, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
 from stone.template_path import template_file
 
@@ -70,6 +70,7 @@ K14_SINCE = (0, 5, 0)  # the first framework tag with `stone check-evidence`
 K23_SINCE = (1, 5, 0)  # the first framework tag with `stone check-dependencies` (D90)
 K24_SINCE = (1, 5, 0)  # the first framework tag with `stone check-workflows` (D93)
 K25_SINCE = (1, 8, 0)  # the first framework tag with `stone check-states` (D121)
+PACKS_SINCE = (1, 8, 0)  # the first framework tag that renders the packs by default (D129)
 STEP_SINCE = {"k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE}
 DEFAULT_PR_LINES = overrides.DEFAULT_PR_LINES  # D4, customization.md
 BLOCKS = ["all_checks_env", "check_steps", "ci_setup", "code_index_rule", "gate_if", "marker_if", "marker_step", "pr_types"]  # placeholders that hold whole lines; render removes an empty one (D29)
@@ -89,6 +90,8 @@ class Component:
     files: dict[str, str]  # target path -> rendered content
     merge: bool = False  # True: a JSON fragment to merge into a shared file
     owned: list[str] = field(default_factory=list)  # keys of the code index entries (D111)
+    skills: dict[str, dict[str, str]] = field(default_factory=dict)  # a pack: skill name -> files (D129)
+    skills_dir: str = ""
 
     @property
     def hash(self) -> str:
@@ -100,6 +103,9 @@ class Result:
     wrote: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     drift: list[str] = field(default_factory=list)
+    removed: list[str] = field(default_factory=list)
+    kept: list[str] = field(default_factory=list)  # a skill that a person changed and render no longer owns
+    notes: list[str] = field(default_factory=list)  # one line for each pack (D129)
 
     @property
     def exit_code(self) -> int:
@@ -525,7 +531,35 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
                                              defaults["role_models"], components))
     except triggers.TriggerError as error:
         raise RenderError(str(error)) from None
+    components.extend(pack_components(registry_doc, config, framework, root))
     return components
+
+
+def pack_components(registry_doc: dict[str, Any], config: dict[str, Any], framework: Path,
+                    root: Path | None) -> list[Component]:
+    """Return one component for each pack that has a skill that is on (D129).
+
+    Packs are on by default from `framework_version` 1.8.0. `packs: none` turns all of them off. A skill folder that the repo
+    already has, and that render did not write, replaces the pack skill of that name.
+    """
+    skills_dir = registry_doc.get("skills_dir")
+    folder = packs.folder(framework)
+    if (not skills_dir or packs.off(config) or not folder.is_dir()
+            or not framework_at_least(config["framework_version"], PACKS_SINCE)):
+        return []
+    owned = packs.old_files(load_manifest(root)) if root is not None else set()
+    by_source: dict[str, dict[str, dict[str, str]]] = {}
+    for skill in packs.active_skills(folder, config):
+        paths = packs.target_paths(skills_dir, skill)
+        if packs.replaced(root, paths, owned):
+            print(f"note: {skills_dir.rstrip('/')}/{skill.name}/ is a skill of this repo, so render "
+                  f"keeps it and does not write the pack skill {skill.name}.", file=sys.stderr)
+            continue
+        by_source.setdefault(skill.source, {})[skill.name] = paths
+    return [Component(f"{packs.PREFIX}{source}", "pack", f"{len(found)} skills of the {source} pack.",
+                      ["P4"], "", {path: body for paths in found.values() for path, body in paths.items()},
+                      skills=found, skills_dir=skills_dir)
+            for source, found in by_source.items()]
 
 
 def check_permission_actions(entry: dict[str, Any], content: str, actions: list[str]) -> None:
@@ -869,7 +903,8 @@ def _merge_json(root: Path, path: str, fragment_text: str,
 
 
 def _manifest_entry(component: Component, old: dict[str, Any] | None, config: dict[str, Any],
-                    today: dt.date, tested: dict[str, list[str]]) -> dict[str, Any]:
+                    today: dt.date, tested: dict[str, list[str]],
+                    skill_hashes: dict[str, str] | None = None) -> dict[str, Any]:
     return {
         "id": component.id,
         "kind": component.kind,
@@ -883,7 +918,8 @@ def _manifest_entry(component: Component, old: dict[str, Any] | None, config: di
         "review_by": str(old["review_by"]) if old else add_months(today, REVIEW_MONTHS).isoformat(),
         "files": sorted(component.files),
         "hash": component.hash,
-    } | ({"owned": component.owned} if component.owned else {})
+    } | ({"owned": component.owned} if component.owned else {}) \
+      | ({"skills": dict(sorted(skill_hashes.items()))} if skill_hashes else {})
 
 
 def render(root: Path, framework: Path | None = None, dry_run: bool = False,
@@ -914,9 +950,22 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         entries.append(specialists.manifest_entry(spec, old_entries.get(entry_id), config, today,
                                                   add_months(today, REVIEW_MONTHS)))
     to_write: dict[str, str] = {}
+    to_remove: list[str] = []
+    pack_files: dict[str, str] = {}
     for component in components:
         old = old_entries.get(component.id)
         paths = sorted(component.files)
+        if component.skills:
+            plan = packs.plan(root, component.skills, component.skills_dir, old)
+            to_write.update(plan.write)
+            pack_files.update(plan.write)
+            to_remove.extend(plan.remove)
+            result.drift.extend(plan.drift)
+            result.kept.extend(plan.kept)
+            result.notes.append(f"{component.id}: {plan.wrote} skills written, {plan.skipped} skipped, "
+                                f"{len(plan.drift)} changed by a person")
+            entries.append(_manifest_entry(component, old, config, today, tested, plan.hashes))
+            continue
         if component.merge:
             present, merged = _merge_json(root, paths[0], component.files[paths[0]], old)
             write = {paths[0]: merged}
@@ -936,6 +985,12 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         entries.append(_manifest_entry(component, old, config, today, tested))
     rendered_ids = {component.id for component in components}
     for entry_id, entry in old_entries.items():
+        if entry_id.startswith(packs.PREFIX) and entry_id not in rendered_ids:
+            gone = packs.Plan()  # the pack is off, or it has no skill left: remove what render wrote
+            packs.retire(root, entry, set(), gone)
+            to_remove.extend(gone.remove)
+            result.kept.extend(gone.kept)
+            continue
         if entry.get("source") != "repo" and entry_id not in rendered_ids:
             print(f"stale {entry_id}: no longer rendered. Delete its files by hand.",
                   file=sys.stderr)
@@ -952,11 +1007,17 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
     else:
         result.skipped.append(str(MANIFEST))
 
+    result.removed.extend(to_remove)
     wrote_label = "would write" if dry_run else "wrote"
     for label, paths in ((wrote_label, result.wrote), ("skipped", result.skipped),
-                         ("drift", result.drift)):
+                         ("drift", result.drift), ("would remove" if dry_run else "removed", result.removed)):
         for path in paths:
             print(f"{label} {path}", file=sys.stderr)
+    for note in result.notes:
+        print(note, file=sys.stderr)
+    for name in result.kept:
+        print(f"note: the pack skill {name} has changes of a person, so render keeps its files and "
+              "no longer owns them.", file=sys.stderr)
     if config.get("delivery", "ci") == "local":
         print("warning: delivery is local. No workflow file was written, so G3 runs on this "
               "machine only. Run 'stone gate' and paste its output in the PR.", file=sys.stderr)
@@ -966,7 +1027,8 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         for pattern in missing:
             print(f"  {pattern}", file=sys.stderr)
     if not dry_run:
-        _write(root, to_write)
+        _write(root, to_write, frozenset(path for path, body in pack_files.items() if body.startswith("#!")))
+        _delete_files(root, to_remove)
     return result
 
 
@@ -1002,13 +1064,26 @@ def not_ignored(root: Path, patterns: list[str]) -> list[str]:
     return [pattern for pattern in patterns if pattern not in ignored]
 
 
-def _write(root: Path, files: dict[str, str]) -> None:
+def _delete_files(root: Path, paths: list[str]) -> None:
+    """Delete each file, and each folder that it leaves empty. Keep the top folder of the path."""
+    for path in paths:
+        target = root / path
+        target.unlink(missing_ok=True)
+        for parent in target.parents:
+            if len(parent.relative_to(root).parts) < 2 or any(parent.iterdir()):
+                break
+            parent.rmdir()
+
+
+def _write(root: Path, files: dict[str, str], executable: frozenset[str] = frozenset()) -> None:
     written: list[str] = []
     for path, content in files.items():
         target = root / path
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
+            if path in executable:
+                target.chmod(0o755)  # a pack script with a shebang line keeps its run bit
         except OSError as error:
             raise RenderError(f"Cannot write {path}: {error}. Files written: {written}. "
                               "Run render again to complete the work.") from None

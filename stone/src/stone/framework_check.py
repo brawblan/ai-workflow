@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, ci_setup, code_index, context_guard, eval_picks, eval_rates, overrides, personas_check, results, specialists, specs,
+from stone import (__version__, ci_setup, code_index, context_guard, eval_picks, eval_rates, overrides, packs, personas_check, results, specialists, specs,
                    upgrade)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
@@ -34,7 +34,7 @@ VENDOR_NAMES = ["claude", "codex", "cursor", "copilot", "gemini", "openspec", "k
 # keep `.claude/` in a message or a default. A later change can move them to the adapter.
 HARNESS_FOLDER = ".claude/"
 HARNESS_FOLDER_ALLOWED = {"framework_check.py", "writing_check.py"}
-EVAL_OPTIONAL_KINDS = {"check", "doc", "specialist"}  # lifecycle.md: a check is its own test, so its eval can be ""
+EVAL_OPTIONAL_KINDS = {"check", "doc", "pack", "specialist"}  # lifecycle.md: a check is its own test, so its eval can be "". A pack is third-party text, with no eval in this repo (D129).
 CHECK_ID_PREFIX = "check."  # D99: a check rendered as a CI job (check.k16) is still a check
 EVAL_OPTIONAL_IDS = {"ci-job.checks"}  # D102: the job of the checks has no model in it
 
@@ -528,7 +528,7 @@ def check_config(root: Path, framework: Path) -> list[Finding]:
                     + commit_problems(root, config)
                     + ticket_problems(config) + ci_env_problems(config) + specialists.problems(config)
                     + ci_setup.problems(config) + code_index.problems(config)
-                    + context_guard.problems(config)):
+                    + context_guard.problems(config) + packs.problems(config)):
         add(problem)
     for waiver in config.get("waivers", []):
         if waiver.get("gate") in {"G3", "G5"}:
