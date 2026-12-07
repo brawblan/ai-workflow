@@ -76,6 +76,8 @@ ci:                                # optional. Settings of the G3 job (#163, #16
   env: {NAME: value}               # plain values. A name matches ^[A-Z_][A-Z0-9_]*$.
   secrets: [STRIPE_SECRET_KEY]     # names of repo secrets. The step gets ${{ secrets.NAME }}.
   branches: [dev]                  # K6, K7, K14, and K20 run only on a PR into these branches (#164)
+  runs_on: [self-hosted, linux]    # optional. The runner of the G3 job. The default is ubuntu-latest (D133).
+  env_steps: [all_checks, test_acceptance]   # optional. The command steps that get env and secrets (D134).
   setup:                           # steps before `Install` (#162)
     node: "22"                     # adds actions/setup-node with this version and cache: npm
     steps:                         # then these steps, in order. Each `uses` needs a commit SHA.
@@ -224,6 +226,8 @@ instruction file changes what each later session does.
 - A change to an instruction file then goes in a commit of its own, with `Role: human`.
 - The default is `false` in 1.x, so a repo keeps the old K6. A later major release can change the
   default.
+- For the default command, the harness settings also set `CODEGRAPH_TELEMETRY=0` and
+  `DO_NOT_TRACK=1`, so CodeGraph sends no usage statistics. A custom command gets no `env`.
 - Run `stone render` after you change the value.
 - With `true`, a profile with K22 also gets check K22 ([D89](README.md#decisions)). K22 reads each
   tracked instruction file. It fails on a package install from a registry, and on a download piped
@@ -318,7 +322,10 @@ adapter for the keys that render merges. Other keys of the settings file stay as
 ### Code index (`code_index`)
 
 `stone render` adds a code index to the repo by default ([D111](README.md#decisions)). The agent
-asks the index before it searches or reads code. Render does not install the index command.
+asks the index before it searches or reads code. The default index is CodeGraph
+([D135](README.md#decisions)). Render does not install the index command. Install it yourself:
+`npm install --global @colbymchenry/codegraph@<version>`. Then run `codegraph init --yes --local-only`
+once in the repo.
 
 - Each role file of a role that reads code gets the rule. The rule starts with the guard "If
   `<command>` is on PATH", so a session without the command ignores it.
@@ -330,9 +337,9 @@ asks the index before it searches or reads code. Render does not install the ind
 
 | Value | Effect |
 | --- | --- |
-| absent, or `stone-index` | The default: the `stone-index` rule, permission, and build hook |
+| absent, or `codegraph` | The default: the `codegraph` rule, permission, build hook, and telemetry `env` |
 | `none` | No rule, no permission, and no hook |
-| a map with `command`, `rule`, and optional `build` | Another indexer. `build` is `<command> build` by default. |
+| a map with `command`, `rule`, and optional `build` | Another indexer, for example `stone-index` from an older release. `build` is `<command> build` by default. |
 
 `stone check` fails on another value. A custom `command` is one name with no shell characters. A
 custom `rule` has 1 to 3 lines (P4), and its first line starts with the guard. A custom `build` is
@@ -343,7 +350,7 @@ entries that render added. If you change `code_index`, the next render removes t
 It keeps each entry that a person added.
 
 ```yaml
-code_index: stone-index   # the default. You can leave the key out.
+code_index: codegraph   # the default. You can leave the key out.
 ```
 
 ```yaml
@@ -490,6 +497,39 @@ workflow does not change.
 
 `stone check` and `stone render` fail on an unknown key, on a wrong type, and on a `uses` value
 that has no commit SHA. The steps run only in the G3 job, not in the role jobs.
+
+### Steps that get the env (`ci.env_steps`)
+
+`ci.env` and `ci.secrets` go to the `All checks` step by default. `ci.env_steps` names the
+command steps that get them ([D134](README.md#decisions)). Use it when a repo command other than
+`all_checks` needs a secret, for example acceptance tests that call a payment API in test mode.
+
+| Value | Effect |
+| --- | --- |
+| No key | Only `All checks` gets the env, as before. |
+| A list of command names, for example `[test_integration, test_acceptance]` | Each step of a listed command gets the env. `All checks` gets it only if the list has `all_checks`. |
+
+The names are `all_checks`, `test_unit`, `test_integration`, `test_acceptance`, `architecture`,
+`property`, `differential`, `lint`, and `typecheck`. `stone check` and `stone render` fail on
+another name or an empty list. Give a secret only to the steps that need it.
+
+### Runner of the G3 job (`ci.runs_on`)
+
+The G3 job runs on `ubuntu-latest` by default. `ci.runs_on` sets another runner ([D133](README.md#decisions)).
+Use it when the repo runs its CI on its own runners, for example runners that have a database.
+
+| Value | Effect |
+| --- | --- |
+| No key | `runs-on: ubuntu-latest`, as before |
+| One label, for example `ubuntu-24.04` | `runs-on: ubuntu-24.04` |
+| A list of labels, for example `[self-hosted, linux]` | `runs-on: [self-hosted, linux]`. A runner must have all the labels. |
+
+A label has letters, digits, `.`, `_`, and `-`. An expression such as `${{ ... }}` is not
+permitted. `stone check` and `stone render` fail on a wrong value. The key sets only the G3 job.
+The role jobs and the K16 job stay on `ubuntu-latest`.
+
+A runner of your own must have Python 3 and git, because the job installs `stone` in a venv.
+`ci.setup` adds the other tools, for example Node or Elixir.
 
 ### Specialist reviews (`specialists`)
 

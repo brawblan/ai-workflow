@@ -13,15 +13,16 @@ tests, and another session reviews your work.
 
 Do not change these paths. A hook blocks the file tools (Edit, Write) on these paths. Check K6 fails the commit in CI:
 
-- Tests: `stone/tests/`, `indexer/tests/`
+- Tests: `stone/tests/`
 - Checks and CI: `.github/workflows/`, `.cornerstone/checks/`
 
 If a protected file must change, stop and say why in the decision log.
 
 ## Code index
 
-- If `stone-index` is on PATH, ask the code index before you search or read code. Then read only the lines that it gives.
-- Use `stone-index find <name>`, `stone-index refs <path or module>`, `stone-index outline <path>`, or `stone-index search "<words>"`.
+- If `codegraph` is on PATH, ask the code index before you search or read code. Then read only the lines that it gives.
+- Use `codegraph explore "<question>"`, `codegraph node <symbol or file>`, `codegraph callers <symbol>`, or `codegraph impact <symbol>`.
+- If it says that CodeGraph is not initialized, run `codegraph init --yes --local-only` once.
 
 ## Steps
 

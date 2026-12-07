@@ -14,7 +14,7 @@ from typing import Any
 import yaml
 
 from stone import (__version__, dependency_check, eval_matrix, eval_picks, evals, evidence_check,
-                   framework_check, gate, index, oracles_check, ready_check, render, repo_rules,
+                   framework_check, gate, oracles_check, ready_check, render, repo_rules,
                    specialists, specs, state_check, upgrade, usage, workflow_check, writing_check)
 from stone.findings import report
 
@@ -59,13 +59,10 @@ def _check_oracles(args: argparse.Namespace) -> int:
 
 
 def _add_more_commands(commands: argparse._SubParsersAction) -> None:
-    """Add check-rules, check-oracles, usage, and index (#258). _parse sends each argument after
-    'index' to stone-index, also --help and --version."""
+    """Add check-rules, check-oracles, and usage."""
     _add_check_rules(commands)
     _add_check_oracles(commands)
     _add_usage(commands)
-    commands.add_parser("index", add_help=False,
-                        help="Run stone-index from PATH with the same arguments (#258).")
 
 
 def _add_usage(commands: argparse._SubParsersAction) -> None:
@@ -100,10 +97,8 @@ def _usage(args: argparse.Namespace) -> int:
 
 
 def _parse(argv: list[str] | None) -> argparse.Namespace:
-    """Parse argv. For 'index', keep each argument after it unparsed, in `args`."""
+    """Parse argv."""
     argv = sys.argv[1:] if argv is None else argv
-    if argv[:1] == ["index"]:
-        return argparse.Namespace(command="index", args=argv[1:])
     return _parser().parse_args(argv)
 
 
@@ -615,7 +610,6 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "check-oracles": _check_oracles,
     "eval": _eval,
     "usage": _usage,
-    "index": lambda args: index.run(args.args),
     "check-states": lambda args: _check_states(args.body, None if args.all else args.base,
                                                args.mode, args.format),
 }

@@ -8,7 +8,7 @@ hide:
 
 **A general workflow layer for coding agents that you update when the models improve.**
 
-Version 1.8.0. All 10 profiles are supported, and each generated check blocks.
+Version 1.9.0. All 10 profiles are supported, and each generated check blocks.
 
 Cornerstone is a wrapper around the way that you work with a coding agent. It sets who does each
 stage, which gates stop the work, and which checks decide that work is done.
@@ -32,7 +32,7 @@ The rest of your workflow stays the same.
 | [Hooks](framework/adapters/claude-code.md) | Local guards. For example, a hook stops the implementer when it tries to change a test. |
 | [Adapters and model profiles](framework/adapters/contract.md) | The only place for harness and model details. Claude Code is the full adapter. OpenCode supports eval runs. |
 | [`stone` CLI](stone/README.md) | Writes the roles, hooks, and CI checks into your repo. It also validates the framework and the writing. |
-| [Code index](docs/guides/code-index.md) | `stone-index` is a local index of the files in a repo. An agent asks it where a symbol is, and reads fewer files. The rule cut output tokens by 13 to 30 percent (D109). On one large multi-file task, M3, it cost 11 to 25 percent less (3 trials, no SE). Over all scenarios the cost saving is inside the noise ([evidence](docs/guides/code-index.md#result-first)). |
+| [Code index](docs/guides/code-index.md) | CodeGraph is a local index of the symbols and calls in a repo. An agent asks it where a symbol is, who calls it, and what a change affects, and reads fewer files. No eval of this repo has measured it yet ([evidence](docs/guides/code-index.md#result-first)). |
 | [Plugin skills](docs/guides/README.md) | `setup`, `project-setup`, `ticket-delivery`, and `ste-writing`, for use in the agent session. |
 | [Evals and lifecycle review](framework/lifecycle.md) | A test and a review date for each part, so that a part with no evidence leaves. |
 | [Research dossier](docs/research/dossier.md) | The cited evidence for each rule. |

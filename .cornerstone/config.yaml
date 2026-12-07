@@ -1,6 +1,6 @@
 # Cornerstone repo config for this repo. Fields: framework/customization.md.
-framework_version: 1.7.0           # this repo renders from its own framework/ folder
-framework_commit: "086bea270fc5f4df2bbf79bce6fb76b5bf71f858"  # the commit of the tag. G3 installs stone from it.
+framework_version: 1.8.0           # this repo renders from its own framework/ folder
+framework_commit: "d6c325ac24f3b97cf1d67dbff7dd722520f0b722"  # the commit of the tag. G3 installs stone from it.
 harness: claude-code
 model_profile: claude-5
 spec_tool: plain
@@ -16,8 +16,8 @@ commands:                          # from AGENTS.md. No lint, type check, or acc
   test_unit: python stone/tests/run_parallel.py -q
   all_checks: python stone/tests/run_parallel.py -q && stone check && stone check-writing --diff origin/dev
 paths:
-  source: [stone/src/, indexer/src/]
-  tests: [stone/tests/, indexer/tests/]         # protected for the implementer
+  source: [stone/src/]
+  tests: [stone/tests/]                         # protected for the implementer
   checks: [.github/workflows/, .cornerstone/checks/]
   plans: docs/plans/
 limits:
@@ -35,7 +35,8 @@ writing:
   max_words_description: 25
 checks:
   links:
-    paths: [AGENTS.md, CLAUDE.md, README.md, .claude, .github, docs, evals, framework, global, indexer, plugins, stone, website, packs/README.md] # Repo docs only. packs/ is vendored (#124)
+    paths: [AGENTS.md, CLAUDE.md, README.md, .claude, .github, docs, evals, framework, global, plugins, stone, website, packs/README.md] # Repo docs only. packs/ is vendored (#124)
 waivers: []
 oracles: [stone/tests/oracles/]   # stone check-oracles (D126). The pilot is K21 (docs/plans/oracles.md).
 packs: none                      # this repo holds the packs, so it does not render them into itself (D129)
+accessibility_plugin: none        # this repo does not render the accessibility plugin into itself (D131)

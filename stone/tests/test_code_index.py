@@ -80,8 +80,8 @@ class RenderedBase(unittest.TestCase):
 
 class DefaultRenderTest(RenderedBase):
     def test_ac1_absent_and_stone_index_render_the_same(self) -> None:
-        absent, named = self.rendered(), self.rendered("stone-index")
-        self.assertEqual(absent.pop(CFG) + "code_index: stone-index\n", named.pop(CFG))
+        absent, named = self.rendered(), self.rendered("codegraph")
+        self.assertEqual(absent.pop(CFG) + "code_index: codegraph\n", named.pop(CFG))
         self.assertEqual(absent, named)
 
     def test_ac3_default_role_files_equal_the_shared_golden_files(self) -> None:
@@ -99,18 +99,18 @@ class DefaultRenderTest(RenderedBase):
             text = files[f"{AGENTS}{role}.md"]
             self.assertIn("## Code index", text, role)
             self.assertIn(code_index.DEFAULT["rule"], text, role)
-            self.assertIn(GUARD.format("stone-index"), text, role)
+            self.assertIn(GUARD.format("codegraph"), text, role)
         self.assertNotIn("Code index", files[f"{AGENTS}shaper.md"])
-        self.assertNotIn("stone-index", files[f"{AGENTS}shaper.md"])
+        self.assertNotIn("codegraph", files[f"{AGENTS}shaper.md"])
 
     def test_ac4_permission_allows_the_command(self) -> None:
         allow = self.settings(self.rendered())["permissions"]["allow"]
-        self.assertIn("Bash(stone-index *)", allow)
+        self.assertIn("Bash(codegraph *)", allow)
 
     def test_ac5_session_start_runs_the_default_build(self) -> None:
         command = self.session_command(self.rendered())
-        self.assertIn("stone-index build", command)
-        self.assertIn("command -v stone-index", command)
+        self.assertIn("codegraph sync", command)
+        self.assertIn("command -v codegraph", command)
 
 
 class CustomRenderTest(RenderedBase):
@@ -120,14 +120,14 @@ class CustomRenderTest(RenderedBase):
             text = files[f"{AGENTS}{role}.md"]
             self.assertIn("## Code index", text)
             self.assertIn(CUSTOM["rule"], text)
-            self.assertNotIn("stone-index", text)
+            self.assertNotIn("codegraph", text)
         self.assertNotIn("Code index", files[f"{AGENTS}shaper.md"])
         self.assertIn("Bash(graphify *)", self.settings(files)["permissions"]["allow"])
-        self.assertNotIn("Bash(stone-index *)", self.settings(files)["permissions"]["allow"])
+        self.assertNotIn("Bash(codegraph *)", self.settings(files)["permissions"]["allow"])
         command = self.session_command(files)
         self.assertIn("graphify update --quiet", command)
         self.assertIn("command -v graphify", command)
-        self.assertNotIn("stone-index", command)
+        self.assertNotIn("codegraph", command)
 
     def test_ac1_custom_map_without_build_uses_command_build(self) -> None:
         value = {"command": "graphify", "rule": CUSTOM["rule"]}
@@ -155,11 +155,11 @@ class OptOutTest(RenderedBase):
         for role in READERS + ["shaper"]:
             text = files[f"{AGENTS}{role}.md"]
             self.assertNotIn("Code index", text)
-            self.assertNotIn("stone-index", text)
+            self.assertNotIn("codegraph", text)
         data = self.settings(files)
         self.assertNotIn("SessionStart", data["hooks"])
         self.assertNotIn("permissions", data)
-        self.assertNotIn("stone-index", files[SETTINGS])
+        self.assertNotIn("codegraph", files[SETTINGS])
 
     def test_ac6_none_settings_equal_the_protect_paths_fragment(self) -> None:
         golden = json.loads((SHARED / SETTINGS).read_text(encoding="utf-8"))
@@ -182,12 +182,12 @@ class BadFormTest(unittest.TestCase):
         self.assertTrue(found, f"no problem for {value!r}")
 
     def test_ac2_good_forms_have_no_problem(self) -> None:
-        for value in ("stone-index", "none", CUSTOM, {"command": "x", "rule": GUARD.format("x")}):
+        for value in ("codegraph", "none", CUSTOM, {"command": "x", "rule": GUARD.format("x")}):
             self.assertEqual(code_index.problems({"code_index": value}), [], value)
         self.assertEqual(code_index.problems({}), [])
 
     def test_ac2_bad_string_and_types(self) -> None:
-        for value in ("graphify", "None", "", [], ["stone-index"], 3, True, None):
+        for value in ("graphify", "None", "", [], ["codegraph"], 3, True, None):
             self.bad(value)
 
     def test_ac2_map_missing_command_or_rule(self) -> None:
@@ -283,7 +283,7 @@ class ChangeValueTest(unittest.TestCase):
         data = self.data()
         self.assertNotIn("permissions", data)
         self.assertNotIn("SessionStart", data["hooks"])
-        self.assertNotIn("stone-index", json.dumps(data))
+        self.assertNotIn("codegraph", json.dumps(data))
         self.assertIn("PreToolUse", data["hooks"])
 
     def test_default_to_custom_keeps_only_the_custom_entries(self) -> None:
@@ -293,15 +293,15 @@ class ChangeValueTest(unittest.TestCase):
         self.assertEqual(data["permissions"]["allow"], ["Bash(graphify *)"])
         self.assertEqual(len(self.starts(data)), 1)
         self.assertIn("graphify update --quiet", self.starts(data)[0])
-        self.assertNotIn("stone-index", json.dumps(data))
+        self.assertNotIn("codegraph", json.dumps(data))
 
     def test_custom_to_default_keeps_only_the_default_entries(self) -> None:
         self.go(CUSTOM)
         self.go()
         data = self.data()
-        self.assertEqual(data["permissions"]["allow"], ["Bash(stone-index *)"])
+        self.assertEqual(data["permissions"]["allow"], ["Bash(codegraph *)"])
         self.assertEqual(len(self.starts(data)), 1)
-        self.assertIn("stone-index build", self.starts(data)[0])
+        self.assertIn("codegraph sync", self.starts(data)[0])
         self.assertNotIn("graphify", json.dumps(data))
 
     def test_hand_written_entries_stay_through_all_changes(self) -> None:
@@ -316,7 +316,7 @@ class ChangeValueTest(unittest.TestCase):
             data = self.data()
             self.assertIn("Read", data["permissions"]["allow"], value)
             self.assertIn(mine, data["hooks"]["SessionStart"], value)
-        self.assertEqual(data["permissions"]["allow"], ["Read", "Bash(stone-index *)"])
+        self.assertEqual(data["permissions"]["allow"], ["Read", "Bash(codegraph *)"])
         self.assertEqual(len(data["hooks"]["SessionStart"]), 2)
         self.assertNotIn("graphify", json.dumps(data))
 
@@ -369,21 +369,21 @@ class HookRunTest(RenderedBase):
 
     def test_ac5_hook_returns_fast_when_the_build_is_slow(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_dir:
-            self.fake(bin_dir, "stone-index", "sleep 2")
+            self.fake(bin_dir, "codegraph", "sleep 2")
             done, seconds = self.run_hook(self.hook(), f"{bin_dir}:/usr/bin:/bin", tmp)
         self.assertEqual(done.returncode, 0)
         self.assertLess(seconds, 1.0)
 
     def test_ac5_hook_exits_zero_when_the_build_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_dir:
-            self.fake(bin_dir, "stone-index", "echo boom; exit 3")
+            self.fake(bin_dir, "codegraph", "echo boom; exit 3")
             done, _ = self.run_hook(self.hook(), f"{bin_dir}:/usr/bin:/bin", tmp)
             self.assertEqual(done.returncode, 0)
             self.assertEqual(done.stdout + done.stderr, "")
 
     def test_ac5_hook_runs_the_build_in_the_project_dir(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_dir:
-            self.fake(bin_dir, "stone-index", f"echo ran > {tmp}/mark")
+            self.fake(bin_dir, "codegraph", f"echo ran > {tmp}/mark")
             self.run_hook(self.hook(), f"{bin_dir}:/usr/bin:/bin", tmp)
             for _ in range(30):
                 if (Path(tmp) / "mark").exists():

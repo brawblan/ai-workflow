@@ -16,37 +16,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v stone-index >/dev/null 2>&1 || exit 0; cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; (stone-index build & p=$!; (sleep 120; kill $p) & w=$!; wait $p; kill $w) </dev/null >/dev/null 2>&1 & exit 0",
+            "command": "command -v codegraph >/dev/null 2>&1 || exit 0; cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; (codegraph sync & p=$!; (sleep 120; kill $p) & w=$!; wait $p; kill $w) </dev/null >/dev/null 2>&1 & exit 0",
             "timeout": 10
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.cornerstone/hooks/context-guard.py\"",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Bash|mcp__.*create_pull_request",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.cornerstone/hooks/context-guard.py\"",
-            "timeout": 5
           }
         ]
       }
     ]
   },
   "permissions": {
-    "allow": ["Bash(stone-index *)"]
+    "allow": ["Bash(codegraph *)"]
+  },
+  "env": {
+    "CODEGRAPH_TELEMETRY": "0",
+    "DO_NOT_TRACK": "1"
   }
 }

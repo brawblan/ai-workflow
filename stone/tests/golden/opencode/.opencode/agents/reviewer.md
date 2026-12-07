@@ -29,8 +29,9 @@ The ticket, the diff against `dev`, the check output, and the decision log.
 
 ## Code index
 
-- If `stone-index` is on PATH, ask the code index before you search or read code. Then read only the lines that it gives.
-- Use `stone-index find <name>`, `stone-index refs <path or module>`, `stone-index outline <path>`, or `stone-index search "<words>"`.
+- If `codegraph` is on PATH, ask the code index before you search or read code. Then read only the lines that it gives.
+- Use `codegraph explore "<question>"`, `codegraph node <symbol or file>`, `codegraph callers <symbol>`, or `codegraph impact <symbol>`.
+- If it says that CodeGraph is not initialized, run `codegraph init --yes --local-only` once.
 
 ## Steps
 

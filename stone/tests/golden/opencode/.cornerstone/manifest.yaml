@@ -133,7 +133,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/investigator-ci.md
-    hash: 23f04444c866c1dc0aedf69d2f96d157023f3a6f7226dd78f2fe248e0ebf842c
+    hash: eba60d62bdc5998e4b17cd3ac5f0b0cdf6f1615183f8fb84233dfff5a90c6cfc
   - id: role-ci.shaper
     kind: role
     purpose: Run the shaper in a CI job with read, grep, and glob only (D119).
@@ -163,7 +163,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/implementer.md
-    hash: 44fe78fc980afc49096b43df14fa656a62cb8f65163b97b9b2498379cf6e3fec
+    hash: 336ef6506c822a81b5a82ac1773c22c9bffe8de2c30873cb15e5c087c0a7f0ee
   - id: role.investigator
     kind: role
     purpose: Read, run, and report. Write only in the reports path, or anywhere on a spike branch.
@@ -178,7 +178,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/investigator.md
-    hash: 6b271f7e9cc194bd0b12e21bfb741cb16587c088b39d9ecb9b86cc39944e2f41
+    hash: 059ca575f30f69129fb7be5fe2c0fb9bc67c267821e2b6399d3aecedf25e921d
   - id: role.planner
     kind: role
     purpose: Write the plan artifact and the progress file. A human approves them at G2.
@@ -193,7 +193,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/planner.md
-    hash: 30dd076c76d599655b44825d002f6a61275e37e7dff3caf771dcd2173d031f05
+    hash: 1cf32c64c840f5b54a209b3d002284bbc0a986577fed5b67a5158ee2fe0fe3a1
   - id: role.reviewer
     kind: role
     purpose: Find defects and scope drift in a fresh session.
@@ -208,7 +208,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/reviewer.md
-    hash: 2d999240cb92f6e722ebd70f6c2b10266583230b5c30c7e8b17bcfc5b837e9e4
+    hash: a8b11fa959a13dda51d307ac2034bdccc296ef27715e7f7d99f205319e9a6043
   - id: role.shaper
     kind: role
     purpose: Interview the human until the ticket meets the Definition of Ready.
@@ -236,7 +236,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/tester.md
-    hash: 79fe672fb6c1ccded690a6de888a6a26a548cbcc6025fd19139e790bcd50cfca
+    hash: 9149b5b86164608c5bfbe4d7864d22b29fa30582d90a8d590d12ea726b06d2ae
   - id: trigger.issue-opened.bug-triage
     kind: ci-job
     purpose: Start the first role of the profile on each new issue. Post its report on the issue.

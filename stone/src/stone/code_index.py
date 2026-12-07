@@ -1,26 +1,31 @@
-"""The `code_index` key: the code index rule, permission, and build hook that render adds (D111)."""
+"""The `code_index` key: the code index rule, permission, and build hook that render adds (D111, D135)."""
 from __future__ import annotations
 
 import re
 from typing import Any
 
 DEFAULT = {
-    "command": "stone-index",
-    "rule": ("- If `stone-index` is on PATH, ask the code index before you search or read code. "
+    "command": "codegraph",
+    "rule": ("- If `codegraph` is on PATH, ask the code index before you search or read code. "
              "Then read only the lines that it gives.\n"
-             "- Use `stone-index find <name>`, `stone-index refs <path or module>`, "
-             "`stone-index outline <path>`, or `stone-index search \"<words>\"`."),
-    "build": "stone-index build",
+             "- Use `codegraph explore \"<question>\"`, `codegraph node <symbol or file>`, "
+             "`codegraph callers <symbol>`, or `codegraph impact <symbol>`.\n"
+             "- If it says that CodeGraph is not initialized, run "
+             "`codegraph init --yes --local-only` once."),
+    "build": "codegraph sync",
 }
+# CodeGraph sends anonymous usage statistics unless these are set. Render adds them to the harness
+# settings for the default command only (D135).
+TELEMETRY_OFF = {"CODEGRAPH_TELEMETRY": "0", "DO_NOT_TRACK": "1"}
 MAX_RULE_LINES = 3  # P4: the rule goes in each role file that reads code
 COMMAND = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")
 BUILD = re.compile(r"[A-Za-z0-9._+/=:@%,-]+( [A-Za-z0-9._+/=:@%,-]+)*")  # one command, no shell syntax
-FORMS = ("Use stone-index, none, or a map with command, rule, and optional build.")
+FORMS = ("Use codegraph, none, or a map with command, rule, and optional build.")
 
 
 def settings(config: dict[str, Any]) -> dict[str, str] | None:
     """Return the command, rule, and build of the index, or None if the repo opts out."""
-    value = config.get("code_index", "stone-index")
+    value = config.get("code_index", "codegraph")
     if value == "none":
         return None
     if not isinstance(value, dict):
@@ -36,8 +41,8 @@ def _guard(command: str) -> str:
 
 def problems(config: dict[str, Any]) -> list[str]:
     """Return the problems of the `code_index` value."""
-    value = config.get("code_index", "stone-index")
-    if value in ("stone-index", "none"):
+    value = config.get("code_index", "codegraph")
+    if value in ("codegraph", "none"):
         return []
     if not isinstance(value, dict) or set(value) - {"command", "rule", "build"} \
             or not {"command", "rule"} <= set(value):
