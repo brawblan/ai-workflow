@@ -1,6 +1,19 @@
 # The record of each release. `stone upgrade` reads it, and `stone check` validates it.
 # Newest first. Rules and the form: framework/versioning.md.
 versions:
+  - version: 1.9.0
+    kind: minor
+    released: null
+    summary: New optional key ci.runs_on. It sets the runner of the G3 job, for example a self-hosted runner. The default stays ubuntu-latest (D133). New optional key ci.env_steps. It names the command steps that get ci.env and ci.secrets. The default stays all_checks only (D134).
+    config:
+      added:
+        - {key: ci.runs_on, default: ubuntu-latest, note: "One runner label, or a list of labels. It sets runs-on of the G3 job only (D133)."}
+        - {key: ci.env_steps, default: "[all_checks]", note: "The command steps that get ci.env and ci.secrets (D134)."}
+      renamed: []
+      removed: []
+    files:
+      - {path: .github/workflows/cornerstone-checks.yml, change: changed, note: "runs-on comes from ci.runs_on. A command step gets an env block if ci.env_steps lists it. With no keys, the file does not change (D133, D134)."}
+    steps: []
   - version: 1.8.0
     kind: minor
     released: 2026-12-07

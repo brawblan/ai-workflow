@@ -1,4 +1,4 @@
-"""The `code_index` key: the code index rule, permission, and build hook that render adds (D111, D133)."""
+"""The `code_index` key: the code index rule, permission, and build hook that render adds (D111, D135)."""
 from __future__ import annotations
 
 import re
@@ -15,7 +15,7 @@ DEFAULT = {
     "build": "codegraph sync",
 }
 # CodeGraph sends anonymous usage statistics unless these are set. Render adds them to the harness
-# settings for the default command only (D133).
+# settings for the default command only (D135).
 TELEMETRY_OFF = {"CODEGRAPH_TELEMETRY": "0", "DO_NOT_TRACK": "1"}
 MAX_RULE_LINES = 3  # P4: the rule goes in each role file that reads code
 COMMAND = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")

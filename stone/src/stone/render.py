@@ -75,7 +75,7 @@ ACCESSIBILITY_SINCE = (1, 8, 0)  # the first framework tag that adds the accessi
 ORACLES_SINCE = (1, 8, 0)  # the first framework tag with the oracle step in the G3 workflow (D130)
 STEP_SINCE = {"k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE, "oracles": ORACLES_SINCE}
 DEFAULT_PR_LINES = overrides.DEFAULT_PR_LINES  # D4, customization.md
-BLOCKS = ["all_checks_env", "check_steps", "ci_setup", "code_index_rule", "gate_if", "marker_if", "marker_step", "pr_types"]  # placeholders that hold whole lines; render removes an empty one (D29)
+BLOCKS = ["all_checks_env", "step_env", "check_steps", "ci_setup", "code_index_rule", "gate_if", "marker_if", "marker_step", "pr_types"]  # placeholders that hold whole lines; render removes an empty one (D29)
 
 
 class RenderError(Exception):
@@ -251,8 +251,18 @@ def one_folder(value: Any, key: str = "plans") -> str:
     return folder if folder.endswith("/") else folder + "/"
 
 
-def all_checks_env(config: dict[str, Any]) -> str:
-    """Return the `env:` lines of the All checks step (#163). A secret is passed by name only."""
+def env_steps(config: dict[str, Any]) -> list[str]:
+    """Return the commands whose step gets ci.env and ci.secrets: ci.env_steps, else all_checks (D134)."""
+    return list((config.get("ci") or {}).get("env_steps") or ["all_checks"])
+
+
+def all_checks_env(config: dict[str, Any], command: str = "all_checks") -> str:
+    """Return the `env:` lines of the step of a command (#163, D134). A secret is passed by name only.
+
+    Return "" when the command is not in ci.env_steps.
+    """
+    if command not in env_steps(config):
+        return ""
     ci = config.get("ci") or {}
     env = {name: json.dumps(str(value)) for name, value in (ci.get("env") or {}).items()}
     env.update({name: "${{ secrets." + name + " }}" for name in ci.get("secrets") or []})
@@ -300,6 +310,7 @@ def template_values(config: dict[str, Any], model: str,
                         if opt_in else ""),
         "pr_types": PR_TYPES if opt_in else "",
         "ci_setup": ci_setup.block(config, MARKER_IF if opt_in else ""),
+        "runs_on": ci_setup.runs_on(config),
         "marker_rule": (" If you open or edit a PR, add the line `Profile: <id>` to the PR body, "
                         "or the label `cornerstone`. The G3 workflow skips a PR with neither."
                         if opt_in else ""),
@@ -626,7 +637,7 @@ def add_code_index(harness: Path, part: str, content: str,
     owned = json.loads(fill(template_file(harness, part).read_text(encoding="utf-8"),
                             part, values, config))
     if index["command"] == code_index.DEFAULT["command"]:
-        owned["env"] = dict(code_index.TELEMETRY_OFF)  # the default indexer sends statistics (D133)
+        owned["env"] = dict(code_index.TELEMETRY_OFF)  # the default indexer sends statistics (D135)
     _merge(data, owned)
     return json.dumps(data, indent=2) + "\n", _entry_keys(owned)
 
@@ -752,6 +763,7 @@ def render_steps(harness: Path, steps: list[dict[str, Any]], profiles: list[dict
                       "command and render again.", file=sys.stderr)
                 continue
             step_values["step_command"] = values[f"command_{command}"]
+            step_values["step_env"] = all_checks_env(config, command)
         text = substitute(harness, step["template"], step_values, {}, config)
         blocks.append("\n" + text.rstrip("\n"))
     return "\n".join(blocks)

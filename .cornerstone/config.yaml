@@ -39,3 +39,4 @@ checks:
 waivers: []
 oracles: [stone/tests/oracles/]   # stone check-oracles (D126). The pilot is K21 (docs/plans/oracles.md).
 packs: none                      # this repo holds the packs, so it does not render them into itself (D129)
+accessibility_plugin: none        # this repo does not render the accessibility plugin into itself (D131)

@@ -221,7 +221,7 @@ A guidance eval tests text that tells an agent what to do, for example the writi
 | Eval | Folder | Variants | Last result |
 | --- | --- | --- | --- |
 | `guidance.writing` | [writing-guidance](./writing-guidance/) | `none` (0 words), `always` (189), `current` (860), `short` (81) | 2026-10-23, `claude-sonnet-5-5`, k = 3, 4 tasks. Outcome minus `none`: `always` +0.25, `current` +0.42, `short` +0.42. Cost $1.98. |
-| `guidance.index` | [index-guidance](./index-guidance/) | `none` (0 lines), `rule` (3 lines) | The results of 2026-11-07 are for the former index `stone-index`. They used `claude-sonnet-5-5`, k = 3, 12 tasks, and 108 runs. Outcome was 1.00 in all variants, and no cost difference was above 2 SE. No run uses CodeGraph yet (D133). [Result file](./results/20261107-181944-guidance.index-claude-sonnet-5-5.md). |
+| `guidance.index` | [index-guidance](./index-guidance/) | `none` (0 lines), `rule` (3 lines) | The results of 2026-11-07 are for the former index `stone-index`. They used `claude-sonnet-5-5`, k = 3, 12 tasks, and 108 runs. Outcome was 1.00 in all variants, and no cost difference was above 2 SE. No run uses CodeGraph yet (D135). [Result file](./results/20261107-181944-guidance.index-claude-sonnet-5-5.md). |
 
 Notes on the `guidance.writing` result:
 

@@ -410,6 +410,9 @@ def commit_problems(root: Path, config: dict[str, Any]) -> list[str]:
 
 
 CI_NAME = re.compile(r"^[A-Z_][A-Z0-9_]*$")
+# The commands whose G3 step can get ci.env and ci.secrets (D134). The default is all_checks only.
+ENV_STEPS = ("all_checks", "test_unit", "test_integration", "test_acceptance", "architecture",
+             "property", "differential", "lint", "typecheck")
 
 
 def ci_env_problems(config: dict[str, Any]) -> list[str]:
@@ -439,7 +442,17 @@ def ci_env_problems(config: dict[str, Any]) -> list[str]:
     for name, value in env.items():
         if isinstance(value, (dict, list)) or "${{" in str(value):
             problems.append(f"'ci.env.{name}' must be a plain value. Pass a secret with ci.secrets.")
-    return problems
+    return problems + env_steps_problems(section)
+
+
+def env_steps_problems(section: dict[str, Any]) -> list[str]:
+    """Return the problem of `ci.env_steps`: not a list of known command names (D134)."""
+    if "env_steps" not in section:
+        return []
+    steps = section["env_steps"]
+    if isinstance(steps, list) and steps and all(step in ENV_STEPS for step in steps):
+        return []
+    return ["'ci.env_steps' must be a list of command names from: " + ", ".join(ENV_STEPS) + "."]
 
 
 def ticket_problems(config: dict[str, Any]) -> list[str]:

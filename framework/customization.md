@@ -76,6 +76,8 @@ ci:                                # optional. Settings of the G3 job (#163, #16
   env: {NAME: value}               # plain values. A name matches ^[A-Z_][A-Z0-9_]*$.
   secrets: [STRIPE_SECRET_KEY]     # names of repo secrets. The step gets ${{ secrets.NAME }}.
   branches: [dev]                  # K6, K7, K14, and K20 run only on a PR into these branches (#164)
+  runs_on: [self-hosted, linux]    # optional. The runner of the G3 job. The default is ubuntu-latest (D133).
+  env_steps: [all_checks, test_acceptance]   # optional. The command steps that get env and secrets (D134).
   setup:                           # steps before `Install` (#162)
     node: "22"                     # adds actions/setup-node with this version and cache: npm
     steps:                         # then these steps, in order. Each `uses` needs a commit SHA.
@@ -321,7 +323,7 @@ adapter for the keys that render merges. Other keys of the settings file stay as
 
 `stone render` adds a code index to the repo by default ([D111](README.md#decisions)). The agent
 asks the index before it searches or reads code. The default index is CodeGraph
-([D133](README.md#decisions)). Render does not install the index command. Install it yourself:
+([D135](README.md#decisions)). Render does not install the index command. Install it yourself:
 `npm install --global @colbymchenry/codegraph@<version>`. Then run `codegraph init --yes --local-only`
 once in the repo.
 
@@ -495,6 +497,39 @@ workflow does not change.
 
 `stone check` and `stone render` fail on an unknown key, on a wrong type, and on a `uses` value
 that has no commit SHA. The steps run only in the G3 job, not in the role jobs.
+
+### Steps that get the env (`ci.env_steps`)
+
+`ci.env` and `ci.secrets` go to the `All checks` step by default. `ci.env_steps` names the
+command steps that get them ([D134](README.md#decisions)). Use it when a repo command other than
+`all_checks` needs a secret, for example acceptance tests that call a payment API in test mode.
+
+| Value | Effect |
+| --- | --- |
+| No key | Only `All checks` gets the env, as before. |
+| A list of command names, for example `[test_integration, test_acceptance]` | Each step of a listed command gets the env. `All checks` gets it only if the list has `all_checks`. |
+
+The names are `all_checks`, `test_unit`, `test_integration`, `test_acceptance`, `architecture`,
+`property`, `differential`, `lint`, and `typecheck`. `stone check` and `stone render` fail on
+another name or an empty list. Give a secret only to the steps that need it.
+
+### Runner of the G3 job (`ci.runs_on`)
+
+The G3 job runs on `ubuntu-latest` by default. `ci.runs_on` sets another runner ([D133](README.md#decisions)).
+Use it when the repo runs its CI on its own runners, for example runners that have a database.
+
+| Value | Effect |
+| --- | --- |
+| No key | `runs-on: ubuntu-latest`, as before |
+| One label, for example `ubuntu-24.04` | `runs-on: ubuntu-24.04` |
+| A list of labels, for example `[self-hosted, linux]` | `runs-on: [self-hosted, linux]`. A runner must have all the labels. |
+
+A label has letters, digits, `.`, `_`, and `-`. An expression such as `${{ ... }}` is not
+permitted. `stone check` and `stone render` fail on a wrong value. The key sets only the G3 job.
+The role jobs and the K16 job stay on `ubuntu-latest`.
+
+A runner of your own must have Python 3 and git, because the job installs `stone` in a venv.
+`ci.setup` adds the other tools, for example Node or Elixir.
 
 ### Specialist reviews (`specialists`)
 

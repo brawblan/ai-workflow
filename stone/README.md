@@ -158,7 +158,7 @@ Add `--format github` to show the findings as annotations in a GitHub Actions ru
     Each run starts the harness, so it costs tokens and time. Use `--scenario <id>` to run one
     scenario. Use `--keep` to keep the workspace of each run for a review.
 
-11. Use the code index. `stone` has no command for it. The default index is CodeGraph (D133), and
+11. Use the code index. `stone` has no command for it. The default index is CodeGraph (D135), and
     you run `codegraph` yourself. Guide: [Use the code index](../docs/guides/code-index.md).
 
 ## Outputs

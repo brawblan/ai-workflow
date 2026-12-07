@@ -1,12 +1,12 @@
 # Use the code index
 
 Use this guide to decide whether to keep the code index, turn it off, or use another indexer. The
-default index is CodeGraph (D133), a local index of the symbols and calls in a repo. An agent asks
+default index is CodeGraph (D135), a local index of the symbols and calls in a repo. An agent asks
 the index where a symbol is, who calls it, and what a change affects, and reads fewer files.
 
 | | |
 | --- | --- |
-| Default | On. `stone render` adds the rule, the permission, the build hook, and the telemetry `env` (D111, D133). |
+| Default | On. `stone render` adds the rule, the permission, the build hook, and the telemetry `env` (D111, D135). |
 | Opt out | `code_index: none` in `.cornerstone/config.yaml` |
 | Another indexer | `code_index` with `command`, `rule`, and `build` |
 | Install | Render does not install `codegraph`. Install it yourself. |
@@ -14,7 +14,7 @@ the index where a symbol is, who calls it, and what a change affects, and reads 
 
 ## Result first
 
-- No eval of this repo has measured CodeGraph yet. The plan is in D133.
+- No eval of this repo has measured CodeGraph yet. The plan is in D135.
 - CodeGraph reports a mean cost saving of about 35 percent on 7 open-source repos. Its authors made
   that measure. It is not ours.
 - The same authors report that its answers leave about 80 percent more context in the window at the
@@ -99,7 +99,7 @@ code_index:
 
 | Limit | What it means |
 | --- | --- |
-| No measure of this repo | The cost claim is the claim of the authors of CodeGraph. Run the eval `guidance.index` (D133) before you trust it. |
+| No measure of this repo | The cost claim is the claim of the authors of CodeGraph. Run the eval `guidance.index` (D135) before you trust it. |
 | One maintainer | The package has one maintainer on npm. Pin the version, and check a new one before you upgrade. |
 | Context stays in the window | One dense answer replaces many small ones. A long session can end with more context. |
 | The first sync needs `init` | The hook runs `codegraph sync`. Run `codegraph init --yes --local-only` once in each repo. |
@@ -107,7 +107,7 @@ code_index:
 
 ## Former index (stone-index)
 
-Before D133, the default was `stone-index`, a Rust index of this repo (D104 to D111). It read 8
+Before D135, the default was `stone-index`, a Rust index of this repo (D104 to D111). It read 8
 languages and had no call graph. It is gone from this repo. The tags up to `v1.8.0` have its source
 and its release files, and a custom `code_index` can still run it. Its eval results:
 
@@ -126,7 +126,7 @@ and its release files, and a custom `code_index` can still run it. Its eval resu
 
 | Source | What it holds |
 | --- | --- |
-| D133 in the [decision log](../../framework/README.md#decisions) | The choice of CodeGraph and its risks |
+| D135 in the [decision log](../../framework/README.md#decisions) | The choice of CodeGraph and its risks |
 | D104 to D111 in the [decision log](../../framework/README.md#decisions) | The former index and its eval results |
 | [CodeGraph](https://github.com/colbymchenry/codegraph) | Commands and install |
 | [Customization](../../framework/customization.md#code-index-code_index) | The `code_index` key |

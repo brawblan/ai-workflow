@@ -19,5 +19,5 @@ build/
 .cornerstone/eval-runs/
 evals/index-guidance/fixtures/
 
-# CodeGraph: the local code index (D133)
+# CodeGraph: the local code index (D135)
 .codegraph/
