@@ -19,7 +19,9 @@ To run a role eval on OpenCode, follow the steps in
 config `opencode.json`. A profile can have a label, `ci:issue-opened`, or schedule trigger. For each
 one, render also writes a CI workflow and a read-only CI copy of the role file (see
 [CI triggers](#ci-triggers)). It also writes the shared checks K6, K7, K15, K16, and K22 and the G3
-workflow, for the profiles that need them (D123). It writes no hook: OpenCode has none. K6 in CI is
+workflow, for the profiles that need them (D123).
+
+It writes no hook: OpenCode has none. K6 in CI is
 the control on a protected path. The permission rules in the role files are a second layer.
 `stone eval` also uses the adapter.
 
@@ -258,7 +260,9 @@ Unproven facts:
 
 `stone eval --summary <runs.jsonl> --by model --picks <model profile>` marks two picks for each role.
 The baseline of a role is its role model in the model profile. A pick needs 3 trials or more for
-each scenario. The picks change no role model. The quality pick uses the cost limit `quality_cost_ceiling`
+each scenario. The picks change no role model.
+
+The quality pick uses the cost limit `quality_cost_ceiling`
 (D125), in USD for each passing run. The baseline `opencode-go/beam-free` costs 0, so a quality pick
 needs a ceiling. The profile sets none yet: the owner sets it after the matrix (#305) shows the
 costs. The candidate models come from
