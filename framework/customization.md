@@ -77,6 +77,7 @@ ci:                                # optional. Settings of the G3 job (#163, #16
   secrets: [STRIPE_SECRET_KEY]     # names of repo secrets. The step gets ${{ secrets.NAME }}.
   branches: [dev]                  # K6, K7, K14, and K20 run only on a PR into these branches (#164)
   runs_on: [self-hosted, linux]    # optional. The runner of the G3 job. The default is ubuntu-latest (D133).
+  env_steps: [all_checks, test_acceptance]   # optional. The command steps that get env and secrets (D134).
   setup:                           # steps before `Install` (#162)
     node: "22"                     # adds actions/setup-node with this version and cache: npm
     steps:                         # then these steps, in order. Each `uses` needs a commit SHA.
@@ -491,6 +492,21 @@ workflow does not change.
 
 `stone check` and `stone render` fail on an unknown key, on a wrong type, and on a `uses` value
 that has no commit SHA. The steps run only in the G3 job, not in the role jobs.
+
+### Steps that get the env (`ci.env_steps`)
+
+`ci.env` and `ci.secrets` go to the `All checks` step by default. `ci.env_steps` names the
+command steps that get them ([D134](README.md#decisions)). Use it when a repo command other than
+`all_checks` needs a secret, for example acceptance tests that call a payment API in test mode.
+
+| Value | Effect |
+| --- | --- |
+| No key | Only `All checks` gets the env, as before. |
+| A list of command names, for example `[test_integration, test_acceptance]` | Each step of a listed command gets the env. `All checks` gets it only if the list has `all_checks`. |
+
+The names are `all_checks`, `test_unit`, `test_integration`, `test_acceptance`, `architecture`,
+`property`, `differential`, `lint`, and `typecheck`. `stone check` and `stone render` fail on
+another name or an empty list. Give a secret only to the steps that need it.
 
 ### Runner of the G3 job (`ci.runs_on`)
 

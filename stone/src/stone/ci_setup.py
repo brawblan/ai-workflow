@@ -12,7 +12,7 @@ SHA_REF = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 STEP_KEYS = {"name", "uses", "with", "run"}
 # The keys of the `ci` section. Add a new `ci` key here only: `stone check` and `stone render`
 # use this list for the unknown key check.
-KEYS = ("env", "secrets", "setup", "branches", "runs_on")
+KEYS = ("env", "secrets", "setup", "branches", "runs_on", "env_steps")
 DEFAULT_RUNS_ON = "ubuntu-latest"
 LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
