@@ -1,4 +1,4 @@
-framework_version: 1.7.0
+framework_version: 1.8.0
 components:
   - id: check.k22
     kind: check
@@ -58,21 +58,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: e7f68673cd4a846b850407caf80a77e1668e21bd0dfeb804b6ca91d585ce4f8d
-  - id: hook.context-guard
-    kind: hook
-    purpose: Tell the agent when the session context passes the limit, and after it opens a PR.
-    principle:
-      - P4
-    source: framework
-    owner: brawblan
-    eval: evals/hook-context-guard/
-    models_tested: []
-    added: "2026-11-09"
-    review_by: "2027-05-09"
-    files:
-      - .cornerstone/hooks/context-guard.py
-    hash: f235506eaa3e8a520fd01a4bde55e841979b88f44fd033afd81dda01751fa5ec
+    hash: 2935352a73705546b459e7d13ab88022f1c00dd9014cb4300206fcdf2668f4eb
   - id: hook.path-match
     kind: hook
     purpose: Match a path against paths.tests and paths.checks. The hook and K6 import it.
@@ -117,14 +103,12 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/settings.json
-    hash: 018cf8dc8f4544966e466f9a01713044aba089e692d6921b3cf52f2d10425c9a
+    hash: 5e20ba7a583cb1c000fd7b0043e5d78bfe13cd549159114fb283eb1f8a45d353
     owned:
       - /permissions/allow=50cf9c9dc7eedff0
       - /hooks/SessionStart=e640376ac444d05c
       - /env/CODEGRAPH_TELEMETRY=98089e6d36f78e97
       - /env/DO_NOT_TRACK=391552c099c101b1
-      - /hooks/UserPromptSubmit=dd6271ad27bc99b8
-      - /hooks/PostToolUse=e735ec2e03349149
   - id: role.implementer
     kind: role
     purpose: Change the code to meet the ticket. Write the decision log.
