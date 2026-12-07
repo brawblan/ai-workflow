@@ -46,6 +46,7 @@ K20_STEP = "K20 specialist findings"  # no command key: it renders only with a s
 K23_STEP = "K23 new dependencies"  # no command key; it renders from framework 1.5.0 (D90)
 K24_STEP = "K24 unpinned tools"  # no command key; it renders from framework 1.5.0 (D93)
 K25_STEP = "K25 state machines"  # no command key; it renders from framework 1.8.0 (D121)
+ORACLES_STEP = "Oracles"  # no command key; it renders from framework 1.8.0 (D130)
 STEP_NAMES = {name for name, _ in STEPS.values()} | {K20_STEP}
 LIMIT = "limits.mutation_score_changed_code"
 CHECK_WARNING = re.compile(r"\bK(4|5|8|10|11|12)\b|commands\.")
@@ -494,7 +495,7 @@ class K23GateTest(FrameworkCopy):
     def test_k23_step_renders_from_1_5_0(self) -> None:
         for version in ("1.5.0", "1.10.0", "2.0.0"):
             with self.subTest(version=version):
-                tail = [self.STEP, K24_STEP] + ([K25_STEP] if version != "1.5.0" else [])
+                tail = [self.STEP, K24_STEP] + ([K25_STEP, ORACLES_STEP] if version != "1.5.0" else [])
                 self.assertEqual(self.names_with(version)[-len(tail):], tail)
                 step = self.step(self.STEP)
                 self.assertIn("check-dependencies", step["run"])
@@ -615,7 +616,7 @@ class AllStepsTest(FrameworkCopy):
             self.assertIsInstance(step, dict)
 
     def test_ac7_steps_have_the_order_of_components_yaml(self) -> None:
-        names = [name for name in self.step_names() if name in STEP_NAMES | {K23_STEP, K24_STEP, K25_STEP}]
+        names = [name for name in self.step_names() if name in STEP_NAMES | {K23_STEP, K24_STEP, K25_STEP, ORACLES_STEP}]
         self.assertEqual(names, registry_step_names())
 
     def test_ac7_k20_is_the_first_optional_step(self) -> None:

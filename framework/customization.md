@@ -81,6 +81,8 @@ ci:                                # optional. Settings of the G3 job (#163, #16
     steps:                         # then these steps, in order. Each `uses` needs a commit SHA.
       - {uses: "owner/repo@<40-character sha>", with: {key: value}}
       - {run: ./scripts/ci/prepare.sh}
+oracles: [tests/oracles/]          # optional. The folders of the oracle files. The default is tests/oracles/. none turns the check off (see below).
+accessibility_plugin: default      # optional. default adds the accessibility plugin of the adapter. none turns it off (see below).
 tickets:                           # optional. Where the ticket lives (#137)
   source: github                   # github (default), or file
   path: docs/tickets/{id}.txt      # with source: file. {id} is the ticket ID.
@@ -274,6 +276,44 @@ packs:
     - mattpocock-skills/skills/in-progress/**       # a folder
     - addyosmani-agent-skills/skills/code-review-and-quality   # one skill
 ```
+
+### Oracle check (`oracles`)
+
+From `framework_version` 1.8.0, `stone render` adds an `Oracles` step to the G3 workflow for each
+profile ([D130](README.md#decisions)). The step runs `stone check-oracles`. The check runs each oracle file
+on generated cases, and then applies each planted fault ([checks.md](checks.md#choose-a-test-technique-by-what-you-can-state)).
+
+| Value | Effect |
+| --- | --- |
+| absent | The folder is `tests/oracles/`. If the folder does not exist, the check gives a notice and passes. |
+| a list of folders | The check runs the oracle files of each folder. A folder that does not exist fails the check. |
+| `none` | The next render removes the step, and `stone check-oracles` gives a notice. |
+
+- An oracle file imports the code that it judges. Set `PYTHONPATH` in `ci.env` if the code is not on the
+  path of the workflow job.
+- No profile requires an oracle. The check passes when the repo has no oracle file.
+- For JavaScript and TypeScript oracles, the adapter pins a vendor tool. Render does not edit your package
+  file. It prints a note with the install command when the tool is missing. `oracles: none` turns the note off.
+  The pin is in the oracle tool section of the adapter.
+
+### Accessibility plugin (`accessibility_plugin`)
+
+From `framework_version` 1.8.0, `stone render` adds the accessibility plugin that the adapter names to the
+harness settings ([D131](README.md#decisions)). The adapter gives the plugin, its source, and its pin. See the
+adapter for the keys that render merges. Other keys of the settings file stay as they are.
+
+| Value | Effect |
+| --- | --- |
+| absent, or `default` | Render adds the plugin entries. |
+| `none` | The next render removes the entries, if nobody changed them. |
+
+- The harness asks each person to trust the folder before it loads the plugin. A cloud session does not
+  load a plugin that a repo declares.
+- The plugin hooks and its MCP server need Node on the machine.
+- The plugin blocks an edit of a user-facing file until the accessibility lead has reviewed it.
+- The `accessibility-agents` pack has the same skills. To load them once, add `accessibility-agents` to
+  `packs.disabled`.
+- Render writes its value again if you change it in the repo file. Use this key to turn the plugin off.
 
 ### Code index (`code_index`)
 

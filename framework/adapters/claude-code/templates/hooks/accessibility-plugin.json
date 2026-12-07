@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "community-access": {
+      "source": {
+        "source": "github",
+        "repo": "Community-Access/accessibility-agents",
+        "ref": "v7.1.0"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "accessibility-agents@community-access": true
+  }
+}

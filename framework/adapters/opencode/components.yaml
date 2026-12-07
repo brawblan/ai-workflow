@@ -181,6 +181,10 @@ components:
         name: K25 state machines
         when: {check: K25}
         template: workflows/steps/k25-states.yml
+      - id: oracles
+        name: Oracles
+        needs: oracles                       # not rendered if the repo config has oracles: none (D130)
+        template: workflows/steps/oracles.yml
       - id: k4
         name: K4 integration tests
         when: {check: K4}

@@ -28,6 +28,8 @@ packs/
   addyosmani-agent-skills/   SOURCE.md, LICENSE, skills/
   mattpocock-skills/         SOURCE.md, LICENSE, skills/
   accessibility-agents/      SOURCE.md, LICENSE, skills/
+  anthropics-skills/         SOURCE.md, skills/ (a LICENSE.txt in each skill)
+  getsentry-skills/          SOURCE.md, LICENSE, skills/
 ```
 
 ## Opt-out
@@ -78,11 +80,14 @@ Check for collisions with the command in [Commands](#commands).
 | addyosmani-agent-skills | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | 57d90c8 | MIT |
 | mattpocock-skills | [mattpocock/skills](https://github.com/mattpocock/skills) | 5da0a43 | MIT |
 | accessibility-agents | [Community-Access/accessibility-agents](https://github.com/Community-Access/accessibility-agents) | a538edc | MIT |
+| anthropics-skills | [anthropics/skills](https://github.com/anthropics/skills) | c82f95b | Apache-2.0 |
+| getsentry-skills | [getsentry/skills](https://github.com/getsentry/skills) | a582c51 | Apache-2.0 |
 
 ## Commands
 
 | Task | Command |
 | --- | --- |
 | Re-vendor all upstream packs | `packs/vendor.sh` |
+| Re-vendor one or more packs | `packs/vendor.sh <pack-name> ...` |
 | List active skills and replacements | `python3 packs/resolve.py` |
 | Fail on collisions between default packs | `python3 packs/resolve.py --check` |

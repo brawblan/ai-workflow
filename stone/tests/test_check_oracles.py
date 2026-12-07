@@ -111,11 +111,37 @@ class ConfigTests(OracleCase):
         self.assertFalse(lines[0].failed)
         self.assertIn("notice", lines[0].text)
 
+    def test_no_key_and_no_default_folder_gives_a_notice(self) -> None:
+        self.config("profile: standard\n")
+        lines = self.run_check()
+        self.assertFalse(self.failures(lines), self.text(lines))
+        self.assertIn("no tests/oracles/ folder", self.text(lines))
+
+    def test_no_key_runs_the_oracles_of_the_default_folder(self) -> None:
+        self.config("profile: standard\n")
+        folder = self.root / "tests" / "oracles"
+        folder.mkdir(parents=True)
+        (folder / "double.py").write_text(
+            f"import {self.mod}\n{GENERATE}{MODEL}"
+            f"def code_under_test(case):\n    return {self.mod}.double(case)\n"
+            "FAULTS = {'off-by-one': ('" + self.mod + ".double', lambda x: x * 2 + 1)}\n",
+            encoding="utf-8")
+        lines = self.run_check()
+        self.assertFalse(self.failures(lines), self.text(lines))
+        self.assertIn("caught", self.text(lines))
+
+    def test_none_turns_the_check_off_with_a_notice(self) -> None:
+        self.config("oracles: none\n")
+        lines = self.run_check()
+        self.assertEqual(len(lines), 1, self.text(lines))
+        self.assertFalse(lines[0].failed)
+        self.assertIn("is none", lines[0].text)
+
     def test_oracles_not_a_list_fails(self) -> None:
         for value in ("oracles: oracles\n", "oracles: {a: b}\n", "oracles: [1, 2]\n"):
             with self.subTest(value=value):
                 self.config(value)
-                self.assert_fails(self.run_check(), "must be a list of folders")
+                self.assert_fails(self.run_check(), "must be none, or a list of folders")
 
     def test_missing_folder_fails(self) -> None:
         self.config("oracles: [oracles, nowhere]\n")

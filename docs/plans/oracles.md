@@ -13,8 +13,12 @@ judgment (P1).
 1. **Pilot target (chosen).** The parsing code in `stone/src/stone/ready_check.py`.
 2. **Oracle location (chosen).** `stone/tests/oracles/`. This is a protected path, so an
    implementer cannot change an oracle or its faults (K6).
-3. **TanStack Oracles (chosen, D127).** Opt-in. Pinned to `@tanstack/oracles` 0.0.1 in the Claude
-   Code adapter. No profile requires it. The owner first chose a required tool, then opt-in.
+3. **TanStack Oracles (chosen, D127, changed by D130).** The Claude Code adapter pins
+   `@tanstack/oracles` 0.0.1. The owner first chose a required tool, then opt-in (2026-12-04). On
+   2026-12-07 the owner chose to turn on the opinionated items in 1.8.0. Now the check is on by default
+   (D130). The `oracles` key defaults to `tests/oracles/`. The G3 workflow has an `Oracles` step.
+   `oracles: none` turns it off. No profile requires an oracle. Render does not edit `package.json`. It
+   prints a note when the tool is missing.
 
 ## Ownership
 

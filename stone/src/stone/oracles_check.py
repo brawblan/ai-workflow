@@ -29,6 +29,8 @@ import yaml
 
 CONFIG = Path(".cornerstone") / "config.yaml"
 CONFIG_KEY = "oracles"
+DEFAULT_FOLDER = "tests/oracles/"  # the folder when the key is not set (D130)
+OFF = "none"  # the value that turns the check off (D130)
 DEFAULT_CASES = 200
 DEFAULT_SEED = 0
 REQUIRED = ("generate", "model", "code_under_test")
@@ -46,21 +48,31 @@ class OracleError(Exception):
     """A problem with the repo config or an oracle file, with a message that says how to fix it."""
 
 
-def oracle_folders(root: Path) -> list[Path]:
-    """The folders of the 'oracles' key in the repo config. An empty list if the key is not set."""
+def oracle_value(root: Path) -> Any:
+    """The value of the 'oracles' key in the repo config, or None if the key is not set."""
     path = root / CONFIG
     if not path.exists():
-        return []
+        return None
     try:
         config = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as error:
         raise OracleError(f"{CONFIG}: cannot read the file: {error}") from error
-    value = config.get(CONFIG_KEY) if isinstance(config, dict) else None
+    return config.get(CONFIG_KEY) if isinstance(config, dict) else None
+
+
+def oracle_folders(root: Path) -> list[Path]:
+    """The folders of the 'oracles' key in the repo config.
+
+    Without the key, the folder is DEFAULT_FOLDER (D130). With the value 'none', no folder.
+    """
+    value = oracle_value(root)
     if value is None:
+        return [root / DEFAULT_FOLDER]
+    if value == OFF:
         return []
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
-        raise OracleError(f"{CONFIG}: '{CONFIG_KEY}' must be a list of folders, for example "
-                          f"'{CONFIG_KEY}: [tests/oracles/]'.")
+        raise OracleError(f"{CONFIG}: '{CONFIG_KEY}' must be none, or a list of folders, for "
+                          f"example '{CONFIG_KEY}: [tests/oracles/]'.")
     return [root / item for item in value]
 
 
@@ -177,11 +189,15 @@ def run(root: Path, count: int = DEFAULT_CASES) -> list[Line]:
     """The lines of each oracle file in each folder of the 'oracles' key."""
     try:
         folders = oracle_folders(root)
+        defaulted = oracle_value(root) is None
     except OracleError as error:
         return [Line(f"check-oracles: FAIL: {error}", True)]
     if not folders:
-        return [Line(f"check-oracles: notice: no '{CONFIG_KEY}' key in {CONFIG}. No oracle to run.",
-                     False)]
+        return [Line(f"check-oracles: notice: the '{CONFIG_KEY}' key in {CONFIG} is {OFF}. "
+                     "No oracle to run.", False)]
+    if defaulted and not folders[0].is_dir():
+        return [Line(f"check-oracles: notice: no '{CONFIG_KEY}' key in {CONFIG}, and no "
+                     f"{DEFAULT_FOLDER} folder. No oracle to run.", False)]
     lines: list[Line] = []
     for folder in folders:
         try:
