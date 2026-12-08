@@ -4,17 +4,20 @@ versions:
   - version: 1.11.0
     kind: minor
     released: null
-    summary: New optional keys roles and approvals. roles documents each role, with its actor and the path classes it may change. It adds the role maintainer. approvals sets who passes each step (g1, g2, g4, protected_paths, waivers) and the evidence that it needs. The default of each step stays a person (D138). With an agent approver, the rules file docs/coordinator-rules.md gets a roles table and a section for the steps that an agent may pass. Without the keys, the file does not change.
+    summary: New optional keys roles and approvals. roles documents each role, with its actor and the path classes it may change. It adds the role maintainer. approvals sets who passes each step (g1, g2, g4, protected_paths, waivers) and the evidence that it needs. The default of each step stays a person (D138). With an agent approver, the rules file docs/coordinator-rules.md gets a roles table and a section for the steps that an agent may pass. Without the keys, the file does not change. New optional key offload (D139). It is opt-in. With a mapping of executor and skill, the rules file gets a section about small tasks that a session gives to that executor. Without the key, the file does not change.
     config:
       added:
         - {key: roles, default: "the nine default roles", note: "Each entry replaces the default of that role. Fields: actor (human, agent, any), may_change (path classes), note (D138)."}
         - {key: approvals, default: "every step is human", note: "Steps g1, g2, g4, protected_paths, waivers. Fields: approver (human, check, agent), evidence. G3 and G5 are not configurable (D138)."}
+        - {key: offload, default: none, note: "A mapping with executor (a name) and skill (the skill that runs a task) adds the section about small tasks to docs/coordinator-rules.md. none, or no key, adds nothing. It needs coordinator_rules to stay on (D139)."}
       renamed: []
       removed: []
     files:
       - {path: docs/coordinator-rules.md, change: changed, note: "Only if the repo sets roles or approvals. It gets a roles table, and a section for each step that an agent may pass (D138)."}
+      - {path: docs/coordinator-rules.md, change: changed, note: "Only if the repo sets offload. It gets the section Offload small tasks to the executor (D139)."}
     steps:
       - "To let an agent pass a step, set approvals.<step>.approver to agent in .cornerstone/config.yaml. Commit the config change alone, with Role human."
+      - "To give small tasks to an executor, set offload with executor and skill in .cornerstone/config.yaml. The coordinator puts the new section of the rules file in the brief of each thread. The adapter doc of the executor names its skill."
       - "Run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
   - version: 1.10.0
     kind: minor

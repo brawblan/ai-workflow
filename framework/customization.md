@@ -87,6 +87,7 @@ ci:                                # optional. Settings of the G3 job (#163, #16
 oracles: [tests/oracles/]          # optional. The folders of the oracle files. The default is tests/oracles/. none turns the check off (see below).
 accessibility_plugin: default      # optional. default adds the accessibility plugin of the adapter. none turns it off (see below).
 coordinator_rules: default         # optional. default writes docs/coordinator-rules.md from 1.10.0. none turns it off (see below).
+offload: {executor: <name>, skill: <skill>}   # optional, opt-in. Adds the offload section to the coordinator rules. none, or no key, adds nothing (see below).
 tickets:                           # optional. Where the ticket lives (#137)
   source: github                   # github (default), or file
   path: docs/tickets/{id}.txt      # with source: file. {id} is the ticket ID.
@@ -348,6 +349,40 @@ the checks of the profiles.
   session to run the body checks and then `gh pr create`.
 - The G3 workflow reads the PR body when a PR opens, gets a new commit, or is reopened. A body edit does not start it
   again, unless `adoption` is `opt-in`. The file tells each session to test the body before it opens the PR.
+
+### Offload small tasks (`offload`)
+
+In `framework_version` 1.11.0 and later, the repo config can opt in to a rules section about the offload of small
+tasks ([D139](README.md#decisions)). The owner may have a plan for a cheaper executor, which is a model that another
+harness runs. The section tells each session which tasks to give to it, and which tasks to keep. It shares the work
+between the model of the session and that plan.
+
+```yaml
+offload:
+  executor: <name>        # the name that the rules use for the executor
+  skill: <skill>          # the skill or command that runs one offloaded task
+```
+
+| Value | Effect |
+| --- | --- |
+| absent, or `none` | The rules file has no offload section. |
+| a mapping with `executor` and `skill` | Render adds the section `Offload small tasks to <name>` to `docs/coordinator-rules.md`. |
+
+- Each field is a text. Both fields are required. Another key in the mapping is a problem.
+- The key needs the rules file. If `coordinator_rules` is `none`, `stone check` reports a problem.
+- The section lists what to offload: a style fix, a mechanical edit, a first draft of tests, a first-pass review, and
+  a read-only research draft.
+- It lists what to keep in the session:
+  - shaping and design choices
+  - a change to a check, to CI, to a harness file, or to an instruction file
+  - a release step
+  - work that needs a shell, a network call, or a secret
+- The executor writes a patch only. It never commits and never pushes. The session that offloaded the task reads the
+  patch, runs the checks, commits, and opens the PR. A commit never has `Role: human` for work of the executor.
+- The skill holds the procedure. The rules file holds the policy, so a coordinator can copy it into the brief of each
+  thread. The adapter doc of the executor names the skill that the framework ships for it.
+- The key adds no check and no permission. It makes the rule explicit (P6). The review, the checks, and the CI
+  stay the controls.
 
 ### Roles and approvals (`roles`, `approvals`)
 
