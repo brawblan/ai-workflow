@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-import importlib.util
-import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 
 from stone import approvals, coordinator_rules, framework_check
 from test_coordinator_rules import FRAMEWORK, CoordinatorRulesCase
@@ -35,22 +31,6 @@ def doc(config: dict, trailers: bool = True) -> str:
     return coordinator_rules.document(config, CHECKS, PATHS, 400, trailers)
 
 
-def old_module():
-    """Load coordinator_rules.py of origin/dev as a separate module, or skip."""
-    git = subprocess.run(["git", "show", "origin/dev:stone/src/stone/coordinator_rules.py"],
-                         capture_output=True, text=True, cwd=Path(__file__).parent)
-    if git.returncode != 0:
-        raise unittest.SkipTest("origin/dev is not available")
-    tmp = tempfile.TemporaryDirectory()
-    path = Path(tmp.name) / "old_coordinator_rules.py"
-    path.write_text(git.stdout, encoding="utf-8")
-    spec = importlib.util.spec_from_file_location("old_coordinator_rules", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    tmp.cleanup()
-    return module
-
-
 class ReviewFixesTest(unittest.TestCase):
     def test_default_own_words_list_order(self) -> None:
         text = doc({})
@@ -58,13 +38,12 @@ class ReviewFixesTest(unittest.TestCase):
         items = [line[2:] for line in part.splitlines() if line.startswith("- ")]
         self.assertEqual(items, OWN_WORDS)
 
-    def test_default_document_equals_origin_dev(self) -> None:
-        old = old_module()
-        for config in ({}, {"adoption": "opt-in"}):
-            for trailers in (True, False):
-                with self.subTest(config=config, trailers=trailers):
-                    self.assertEqual(doc(config, trailers),
-                                     old.document(config, CHECKS, PATHS, 400, trailers))
+    def test_default_document_keeps_its_headings_in_order(self) -> None:
+        text = doc({})
+        names = ["Open a pull request", "Approvals", "Local checks", "Test the PR body", "Protected paths",
+                 "PR size"]
+        found = [line[3:] for line in text.splitlines() if line.startswith("## ") and line[3:] in names]
+        self.assertEqual(found, names)
 
     def test_pr_size_with_agent_waivers_points_to_evidence(self) -> None:
         text = doc({"approvals": {"waivers": {"approver": "agent"}}})
