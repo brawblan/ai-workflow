@@ -348,8 +348,9 @@ the checks of the profiles.
   has one: `stone pr-create --body-file <file>` runs the body checks and then `gh pr create`. The file then
   tells each session to use it. The command must run the PR body checks first. Without the key, the file tells the
   session to run the body checks and then `gh pr create`.
-- The G3 workflow reads the PR body when a PR opens, gets a new commit, or is reopened. A body edit does not start it
-  again, unless `adoption` is `opt-in`. The file tells each session to test the body before it opens the PR.
+- The G3 workflow reads the PR body when a PR opens, gets a new commit, is reopened, or is edited. A body edit starts
+  a new run, and it replaces the older run of the PR ([D140](README.md#decisions)). The file tells each session to test
+  the body before it opens the PR.
 
 ### Offload small tasks (`offload`)
 
@@ -540,13 +541,11 @@ file change can also fail K7. There is no config key to skip these checks for a 
 1. Edit the PR body. Add the four K14 sections: Evidence, Decision log, Review findings, and
    Confidence.
 2. If the diff is over the size limit, add a `Waiver (P10)` section with the reason.
-3. Start a new run. Push a commit, or close and open the PR again. An edit of the PR body or a
-   re-run of the job does not read the new body.
+3. The edit of the body starts a new run. A re-run of the old job does not read the new body.
 
 A bot can write its PR body again, for example when it rebases the PR. Then do these steps again.
 
-With `adoption: opt-in`, a bot PR has no marker, so K6, K7, and K14 skip it. An edit of the body
-starts a new run there.
+With `adoption: opt-in`, a bot PR has no marker, so K6, K7, and K14 skip it.
 
 A bot commit has no `Role:` trailer, so K6 counts it as an implementer commit. A bot change of a
 protected path, for example an action update in the workflow folder, fails K6. To pass it, add a

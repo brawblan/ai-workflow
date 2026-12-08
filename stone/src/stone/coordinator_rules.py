@@ -61,17 +61,13 @@ def _open_pr_step(config: dict[str, Any], base: str) -> str:
     return f"Open the PR with `gh pr create --base {base} --body-file <body-file>`."
 
 
-def _body_checks(checks: set[str], base: str, opt_in: bool) -> list[str]:
+def _body_checks(checks: set[str], base: str) -> list[str]:
     """Return the section that tests the PR body before the PR opens."""
-    if opt_in:
-        when = ("The G3 workflow reads the PR body when a PR opens, gets a new commit, is reopened, "
-                "or is edited.")
-    else:
-        when = ("The G3 workflow reads the PR body when a PR opens, gets a new commit, or is reopened. "
-                "An edit of the body alone does not start it again.")
-    lines = ["## Test the PR body", "", when,
-             "A failed body check then needs a new commit, or a close and a reopen. "
-             "Test the body before you open the PR.", "",
+    lines = ["## Test the PR body", "",
+             "The G3 workflow reads the PR body when a PR opens, gets a new commit, is reopened, "
+             "or is edited.",
+             "A failed body check then needs a new commit, or an edit of the body. "
+             "Test the body before you open the PR, to save a run.", "",
              "Write the body to a file. Then run these commands from the repo root:", "", "```bash"]
     if "K14" in checks:
         lines.append("stone check-evidence <body-file> --mode block")
@@ -207,9 +203,8 @@ def document(config: dict[str, Any], checks: set[str], protected: list[str],
     """
     branches = config.get("branches") or {}
     base = str(branches.get("integration") or branches.get("main") or "main")
-    opt_in = config.get("adoption", "all") == "opt-in"
     lines = _head(config, checks, base)
-    lines += _body_checks(checks, base, opt_in) + [""]
+    lines += _body_checks(checks, base) + [""]
     lines += _protected_section(protected, trailers and "K6" in checks,
                                 "protected_paths" in approvals.agent_steps(config)) + [""]
     if approvals.configured(config):

@@ -4,7 +4,7 @@ versions:
   - version: 1.11.0
     kind: minor
     released: null
-    summary: New optional keys roles and approvals. roles documents each role, with its actor and the path classes it may change. It adds the role maintainer. approvals sets who passes each step (g1, g2, g4, protected_paths, waivers) and the evidence that it needs. The default of each step stays a person (D138). With an agent approver, the rules file docs/coordinator-rules.md gets a roles table and a section for the steps that an agent may pass. Without the keys, the file does not change. New optional key offload (D139). It is opt-in. With a mapping of executor and skill, the rules file gets a section about small tasks that a session gives to that executor. Without the key, the file does not change. New commands stone pr-create and stone pr-edit run the PR body checks (K17, K14, K7) and then call gh. They add no key and change no generated file (D140).
+    summary: New optional keys roles and approvals. roles documents each role, with its actor and the path classes it may change. It adds the role maintainer. approvals sets who passes each step (g1, g2, g4, protected_paths, waivers) and the evidence that it needs. The default of each step stays a person (D138). With an agent approver, the rules file docs/coordinator-rules.md gets a roles table and a section for the steps that an agent may pass. Without the keys, the file does not change. New optional key offload (D139). It is opt-in. With a mapping of executor and skill, the rules file gets a section about small tasks that a session gives to that executor. Without the key, the file does not change. New commands stone pr-create and stone pr-edit run the PR body checks (K17, K14, K7) and then call gh. They add no key and change no generated file (D141).
     config:
       added:
         - {key: roles, default: "the nine default roles", note: "Each entry replaces the default of that role. Fields: actor (human, agent, any), may_change (path classes), note (D138)."}
@@ -15,6 +15,8 @@ versions:
     files:
       - {path: docs/coordinator-rules.md, change: changed, note: "Only if the repo sets roles or approvals. It gets a roles table, and a section for each step that an agent may pass (D138)."}
       - {path: docs/coordinator-rules.md, change: changed, note: "Only if the repo sets offload. It gets the section Offload small tasks to the executor (D139)."}
+      - {path: .github/workflows/cornerstone-checks.yml, change: changed, note: "With adoption all, the workflow runs on opened, synchronize, reopened, and edited. A fixed PR body starts the G3 body checks again, with no new commit and no close and reopen. With each adoption mode, a concurrency group replaces the older run of the same PR. This fixes a defect. The check logic does not change (D140)."}
+      - {path: docs/coordinator-rules.md, change: changed, note: "The section Test the PR body says that an edit of the body starts the G3 workflow (D140)."}
     steps:
       - "To let an agent pass a step, set approvals.<step>.approver to agent in .cornerstone/config.yaml. Commit the config change alone, with Role human."
       - "To give small tasks to an executor, set offload with executor and skill in .cornerstone/config.yaml. The coordinator puts the new section of the rules file in the brief of each thread. The adapter doc of the executor names its skill."
