@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from stone import accessibility, ci_role, ci_setup, code_index, context_guard, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
+from stone import accessibility, ci_role, ci_setup, code_index, context_guard, coordinator_rules, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
 from stone.template_path import template_file
 
@@ -543,6 +543,19 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
         components.append(Component(entry["id"], entry["kind"], entry["purpose"],
                                     entry["principle"], entry["eval"],
                                     {entry["target"]: content}, entry.get("merge") == "json", owned))
+    if not coordinator_rules.off(config) and framework_at_least(config["framework_version"],
+                                                                 coordinator_rules.SINCE):
+        checks = {check for profile in profiles for check in profile["checks"]}
+        limits = size_limits(config, profiles)
+        protected = sorted(set(list(_get(config, "paths.tests") or []) + list(_get(config, "paths.checks") or [])
+                               + [str(item) for item in registry_doc.get("protected_dirs") or []]
+                               + CORE_PROTECTED))
+        components.append(Component(
+            "doc.coordinator-rules", "doc", "Rules for the sessions that a coordinator starts: the PR flow, "
+            "the local checks, and who approves what.", ["P6", "P10"], "",
+            {coordinator_rules.DOC: coordinator_rules.document(
+                config, checks, protected, min(limits.values()) if limits else None,
+                commit_settings(config)["trailers"] != "none")}))
     if specialists.listed(config):
         components.append(Component(
             "doc.specialists", "doc", "Specialist reviews: the list, the triggers, and the order.",
