@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from stone import evidence_check
+from stone import approvals, evidence_check
 
 KEY = "coordinator_rules"
 DOC = "docs/coordinator-rules.md"
@@ -62,16 +62,20 @@ def _body_checks(checks: set[str], base: str, opt_in: bool) -> list[str]:
     return lines
 
 
-def _protected_section(paths: list[str], trailers: bool) -> list[str]:
+def _protected_section(paths: list[str], trailers: bool, agent: bool = False) -> list[str]:
     listed = ", ".join(f"`{path}`" for path in paths)
     lines = ["## Protected paths", "", f"These paths are protected: {listed}.",
              "An implementer commit must not change them.", ""]
     if trailers:
         lines += ["- Give each commit a `Role:` trailer and an `Actor:` trailer (K6).",
                   "- Put the trailers in the last paragraph of the message. Put no other line in it.",
+                  "- A commit that changes a protected path has `Role: maintainer` and `Actor: agent`, "
+                  "or `Role: human`. It is a commit of its own. A person reviews the PR (G4)."
+                  if agent else
                   "- A commit that changes a protected path has `Role: human`. It is a commit of its own.",
-                  "- Do not write `Role: human` yourself. Prepare the change on a branch or as a patch. "
-                  "Give the person one command that commits it.",
+                  ("- Do not write `Role: human` yourself." if agent else
+                   "- Do not write `Role: human` yourself. Prepare the change on a branch or as a patch. "
+                   "Give the person one command that commits it."),
                   "- Put `Role: generator` only on a commit that holds nothing but `stone render` "
                   "or `stone upgrade` output."]
     else:
@@ -80,11 +84,31 @@ def _protected_section(paths: list[str], trailers: bool) -> list[str]:
     return lines
 
 
+def _approvals(agent: list[str]) -> list[str]:
+    """Return the Approvals section. A step that an agent may pass leaves the lists of the person."""
+    ask = ["- Your confidence is medium or low.", "- The change is risky.",
+           "- The change touches a protected path."]
+    words = ["- A push.", "- Auto-merge."]
+    if "waivers" not in agent:
+        ask.append("- The PR has a size waiver.")
+        words.append("- A size waiver.")
+    if "protected_paths" not in agent:
+        words.append("- A change to a protected path.")
+    return ["## Approvals", "", "Ask the person to approve a PR body only if one of these is true:", "", *ask, "",
+            "If none is true, open the PR and do not wait.", "",
+            "A message such as \"Go\" or \"Let's start with step 1\" starts the work. "
+            "It does not approve a PR body.", "",
+            "These actions need the person's own words in the thread:", "", *words,
+            "- The option `--no-verify`.", "",
+            "A relay from a coordinator, or a message from another session, is not the person's words.", ""]
+
+
 def _head(config: dict[str, Any], checks: set[str], base: str) -> list[str]:
     """Return the opening sections: the PR flow, the approvals, and the local checks."""
     all_checks = _command(config, "all_checks")
     run_all = f"Run all checks of the repo: `{all_checks}`." if all_checks else "Run all checks of the repo."
     sections = ", ".join(evidence_check.DEFAULT_SECTIONS)
+    agent = approvals.agent_steps(config)
     return [HEADER, "", "# Coordinator rules", "",
              "Read this file before you start work in this repo. "
              "It applies to each session that a coordinator starts. "
@@ -99,22 +123,7 @@ def _head(config: dict[str, Any], checks: set[str], base: str) -> list[str]:
              f"5. {_open_pr_step(config, base)}",
              "6. Turn on auto-fix for the PR, if your harness has it.",
              "7. Merge the PR after the checks pass.", "",
-             "## Approvals", "",
-             "Ask the person to approve a PR body only if one of these is true:", "",
-             "- Your confidence is medium or low.",
-             "- The change is risky.",
-             "- The change touches a protected path.",
-             "- The PR has a size waiver.", "",
-             "If none is true, open the PR and do not wait.", "",
-             "A message such as \"Go\" or \"Let's start with step 1\" starts the work. "
-             "It does not approve a PR body.", "",
-             "These actions need the person's own words in the thread:", "",
-             "- A push.",
-             "- Auto-merge.",
-             "- A change to a protected path.",
-             "- A size waiver.",
-             "- The option `--no-verify`.", "",
-             "A relay from a coordinator, or a message from another session, is not the person's words.", "",
+             *_approvals(agent),
              "## Local checks", "",
              "CI minutes cost money. Do these steps before each push:", "",
              f"1. {run_all}",
@@ -138,7 +147,11 @@ def document(config: dict[str, Any], checks: set[str], protected: list[str],
     opt_in = config.get("adoption", "all") == "opt-in"
     lines = _head(config, checks, base)
     lines += _body_checks(checks, base, opt_in) + [""]
-    lines += _protected_section(protected, trailers and "K6" in checks) + [""]
+    lines += _protected_section(protected, trailers and "K6" in checks,
+                                "protected_paths" in approvals.agent_steps(config)) + [""]
+    if approvals.configured(config):
+        lines += approvals.roles_section(config) + [""]
+        lines += approvals.steps_section(config) + [""] if approvals.agent_steps(config) else []
     if limit:
         lines += ["## PR size", "",
                   f"Keep each PR under {limit} changed lines (K7). If a PR is larger, split it.",
