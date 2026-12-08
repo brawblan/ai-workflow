@@ -52,7 +52,7 @@ def parse(command: str, argv: list[str]) -> Options:
     parser.add_argument("--dry-run", action="store_true", help="Run the checks. Do not call gh.")
     parser.add_argument("--root", type=Path, default=Path("."), help="Repo root. Default: '.'.")
     if command == "pr-edit":
-        parser.add_argument("target", nargs="?", help="The PR number, URL, or branch.")
+        parser.add_argument("target", help="The PR number, URL, or branch. Give it first.")
     args, unknown = parser.parse_known_args(argv)
     return Options(command, args.body_file, args.base, args.dry_run, args.root,
                    getattr(args, "target", None), unknown)
