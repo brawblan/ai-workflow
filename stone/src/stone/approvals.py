@@ -5,6 +5,7 @@ from typing import Any
 
 ROLES_KEY = "roles"
 APPROVALS_KEY = "approvals"
+PROTECTED_CLASSES = {"tests", "checks", "harness", "instructions", "specs", "all"}
 ACTORS = ("human", "agent", "any")
 # What a role may change. The first five classes are protected paths (K6). The rest are not.
 CLASSES = ("tests", "checks", "harness", "instructions", "specs", "source", "plans", "reports", "ticket")
@@ -68,14 +69,24 @@ def roles(config: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return merged
 
 
+def _floor(config: dict[str, Any], name: str) -> list[str]:
+    """Return the floor of the evidence of a step."""
+    floor = list(FLOOR.get(name, ()))
+    if name == "g4" and _entry(config, "waivers").get("approver") == "agent":
+        floor = [item for item in floor if item not in WAIVER_ITEMS]  # the waivers step guards them
+    return floor
+
+
+def _entry(config: dict[str, Any], name: str) -> dict[str, Any]:
+    entry = _mapping(config, APPROVALS_KEY).get(name)
+    return entry if isinstance(entry, dict) else {}
+
+
 def step(config: dict[str, Any], name: str) -> dict[str, Any]:
     """Return the approver and the evidence of a step. The default is a human, as before."""
-    entry = _mapping(config, APPROVALS_KEY).get(name)
-    entry = entry if isinstance(entry, dict) else {}
+    entry = _entry(config, name)
     approver = entry.get("approver") or ("profile" if name == "g1" else "human")
-    evidence = list(FLOOR.get(name, ())) if approver == "agent" else []
-    if name == "g4" and step(config, "waivers")["approver"] == "agent":
-        evidence = [item for item in evidence if item not in WAIVER_ITEMS]  # the waivers step guards them
+    evidence = _floor(config, name) if approver == "agent" else []
     evidence += [item for item in entry.get("evidence") or [] if item not in evidence]
     return {"approver": approver, "evidence": evidence}
 
@@ -85,25 +96,27 @@ def agent_steps(config: dict[str, Any]) -> list[str]:
     return [name for name in APPROVERS if step(config, name)["approver"] == "agent"]
 
 
+def _one_role_problems(name: str, entry: Any) -> list[str]:
+    where = f"{ROLES_KEY}.{name}"
+    if not isinstance(entry, dict):
+        return [f"{where} must be a mapping with actor, may_change, and note."]
+    found = []
+    if entry.get("actor", "any") not in ACTORS:
+        found.append(f"{where}.actor must be one of: {', '.join(ACTORS)}.")
+    may = entry.get("may_change", [])
+    if not isinstance(may, list) or any(item not in (*CLASSES, "all") for item in may):
+        found.append(f"{where}.may_change must be a list of: {', '.join((*CLASSES, 'all'))}.")
+    elif name == "implementer" and set(may) & PROTECTED_CLASSES:
+        found.append(f"{where} must not change a protected path (P2). Remove it from may_change.")
+    return found
+
+
 def _role_problems(config: dict[str, Any]) -> list[str]:
     if ROLES_KEY not in config:
         return []
     if not isinstance(config[ROLES_KEY], dict):
         return [f"{ROLES_KEY} must be a mapping of role names."]
-    found = []
-    for name, entry in config[ROLES_KEY].items():
-        if not isinstance(entry, dict):
-            found.append(f"{ROLES_KEY}.{name} must be a mapping with actor, may_change, and note.")
-            continue
-        if entry.get("actor", "any") not in ACTORS:
-            found.append(f"{ROLES_KEY}.{name}.actor must be one of: {', '.join(ACTORS)}.")
-        may = entry.get("may_change", [])
-        if not isinstance(may, list) or any(item not in (*CLASSES, "all") for item in may):
-            found.append(f"{ROLES_KEY}.{name}.may_change must be a list of: {', '.join((*CLASSES, 'all'))}.")
-        if name == "implementer" and isinstance(may, list) and set(may) & {"tests", "checks", "harness",
-                                                                          "instructions", "specs", "all"}:
-            found.append(f"{ROLES_KEY}.implementer must not change a protected path (P2). Remove it from may_change.")
-    return found
+    return [problem for name, entry in config[ROLES_KEY].items() for problem in _one_role_problems(name, entry)]
 
 
 def _step_problems(name: str, entry: Any) -> list[str]:
