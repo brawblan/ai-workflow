@@ -127,10 +127,9 @@ def _step_problems(name: str, entry: Any) -> list[str]:
         return [f"{where} is not a step. Use one of: {', '.join(APPROVERS)}."]
     if not isinstance(entry, dict):
         return [f"{where} must be a mapping with approver and evidence."]
-    found = []
-    approver = entry.get("approver", "profile" if name == "g1" else "human")
-    if approver not in (*APPROVERS[name], *(("profile",) if name == "g1" else ())):
-        found.append(f"{where}.approver must be one of: {', '.join(APPROVERS[name])}.")
+    allowed = (*APPROVERS[name], *(("profile",) if name == "g1" else ()))
+    found = [] if entry.get("approver", "human") in allowed else [
+        f"{where}.approver must be one of: {', '.join(APPROVERS[name])}."]
     evidence = entry.get("evidence", [])
     if not isinstance(evidence, list) or any(not isinstance(item, str) or item not in EVIDENCE for item in evidence):
         found.append(f"{where}.evidence must be a list of: {', '.join(EVIDENCE)}.")
