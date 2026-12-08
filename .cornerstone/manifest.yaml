@@ -1,4 +1,4 @@
-framework_version: 1.9.0
+framework_version: 1.10.0
 components:
   - id: check.k22
     kind: check
@@ -58,7 +58,22 @@ components:
     review_by: "2027-04-17"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: e953aa9853d281fcc662e842a81417629d5b338db06473720e30ffb053a255e6
+    hash: f68cd262e2c69360430cf5d154a6b404e8d8fd0ce2a84c26e0218fe2854d24c9
+  - id: doc.coordinator-rules
+    kind: doc
+    purpose: "Rules for the sessions that a coordinator starts: the PR flow, the local checks, and who approves what."
+    principle:
+      - P6
+      - P10
+    source: framework
+    owner: brawblan
+    eval: ""
+    models_tested: []
+    added: "2026-12-07"
+    review_by: "2027-06-07"
+    files:
+      - docs/coordinator-rules.md
+    hash: 0fa6c9a07d209dbd3eba2b00f7d3251e8d050d3c345d1d2d2e2c70d6b81f8ca5
   - id: hook.path-match
     kind: hook
     purpose: Match a path against paths.tests and paths.checks. The hook and K6 import it.
