@@ -59,10 +59,13 @@ def _check_oracles(args: argparse.Namespace) -> int:
 
 
 def _add_more_commands(commands: argparse._SubParsersAction) -> None:
-    """Add check-rules, check-oracles, and usage."""
+    """Add check-rules, check-oracles, usage, pr-create, and pr-edit."""
     _add_check_rules(commands)
     _add_check_oracles(commands)
     _add_usage(commands)
+    for name, text in (("pr-create", "Check the PR body, then open the PR with gh."),
+                       ("pr-edit", "Check the PR body, then edit the PR with gh.")):
+        commands.add_parser(name, help=text, add_help=False)  # _parse sends these two to pr_create
 
 
 def _add_usage(commands: argparse._SubParsersAction) -> None:
@@ -99,6 +102,8 @@ def _usage(args: argparse.Namespace) -> int:
 def _parse(argv: list[str] | None) -> argparse.Namespace:
     """Parse argv."""
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in pr_create.COMMANDS:  # gh options pass through, so pr_create parses them
+        return argparse.Namespace(command=argv[0], rest=argv[1:])
     return _parser().parse_args(argv)
 
 
@@ -269,17 +274,11 @@ def _parser() -> argparse.ArgumentParser:
                        help="warn: report only (D82). block: fail on findings.")
     ready.add_argument("--format", choices=["text", "github"], default="text")
 
-    for name, text in (("pr-create", "Check the PR body, then open the PR with gh."),
-                       ("pr-edit", "Check the PR body, then edit the PR with gh.")):
-        commands.add_parser(name, help=text, add_help=False)  # main() parses these two itself
     _add_eval(commands)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0] in pr_create.COMMANDS:
-        return pr_create.main(argv[0], argv[1:])  # gh options pass through: parse them there
     args = _parse(argv)
     handler = _HANDLERS.get(args.command)
     if handler:
@@ -609,6 +608,8 @@ def _render(root: Path, framework: Path | None, dry_run: bool) -> int:
 
 # The commands whose handler takes only the parsed arguments.
 _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
+    "pr-create": lambda args: pr_create.main(args.command, args.rest),
+    "pr-edit": lambda args: pr_create.main(args.command, args.rest),
     "upgrade": _upgrade,
     "specialists": _specialists,
     "check-specialists": _check_specialists,

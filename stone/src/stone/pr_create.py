@@ -135,26 +135,30 @@ def gh_command(opts: Options, body: str) -> list[str]:
     return cmd + opts.unknown
 
 
-def main(command: str, argv: list[str]) -> int:
-    """Run `stone <command> <argv...>`. Return the exit code."""
-    opts = parse(command, argv)
+def preflight(opts: Options) -> tuple[str | None, str]:
+    """Return (error, K7 base). The error is None if every input is valid."""
     if reason := check_args(opts):
-        print(f"stone {command}: {reason}")
-        return 2
+        return reason, ""
     if not opts.dry_run and shutil.which("gh") is None:
-        print(f"stone {command}: gh is not on PATH.")
-        return 2
+        return "gh is not on PATH.", ""
     try:
         config = gate.load_config(opts.root)
     except gate.GateError as error:
+        return str(error), ""
+    if not (opts.root / CHECK_SCRIPT).exists():
+        return f"{CHECK_SCRIPT}: no file. Run stone render first.", ""
+    return None, k7_base(config, opts.base)
+
+
+def main(command: str, argv: list[str]) -> int:
+    """Run `stone <command> <argv...>`. Return the exit code."""
+    opts = parse(command, argv)
+    error, base = preflight(opts)
+    if error:
         print(f"stone {command}: {error}")
         return 2
-    script = (opts.root / CHECK_SCRIPT).resolve()
-    if not script.exists():
-        print(f"stone {command}: {CHECK_SCRIPT}: no file. Run stone render first.")
-        return 2
     body = str(Path(opts.body_file).resolve())
-    checks = run_checks(opts.root, body, k7_base(config, opts.base), script)
+    checks = run_checks(opts.root, body, base, (opts.root / CHECK_SCRIPT).resolve())
     print_results(checks)
     failed = [check for check in checks if not check.passed]
     if failed:
