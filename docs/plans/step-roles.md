@@ -23,5 +23,3 @@ that made the work. The implementer never changes tests, checks, or CI (P2). A K
 ## Risks
 
 - A trailer is a claim. K6 passes any role value except `implementer`.
-- GitHub does not let the author of a PR approve it. If the person and the agent share one account, keep
-  `protected_paths` at `human`.
