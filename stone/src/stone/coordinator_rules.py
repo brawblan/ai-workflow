@@ -69,8 +69,9 @@ def _protected_section(paths: list[str], trailers: bool, agent: bool = False) ->
     if trailers:
         lines += ["- Give each commit a `Role:` trailer and an `Actor:` trailer (K6).",
                   "- Put the trailers in the last paragraph of the message. Put no other line in it.",
-                  "- A commit that changes a protected path has `Role: maintainer` and `Actor: agent`, "
-                  "or `Role: human`. It is a commit of its own. A person reviews the PR (G4)."
+                  "- A commit that changes a test has `Role: tester`. A commit that changes another protected path "
+                  "has `Role: maintainer` and `Actor: agent`, or `Role: human`. Use `Role: maintainer` only in a "
+                  "session that fills the maintainer role. It is a commit of its own. A person reviews the PR (G4)."
                   if agent else
                   "- A commit that changes a protected path has `Role: human`. It is a commit of its own.",
                   ("- Do not write `Role: human` yourself." if agent else
@@ -89,11 +90,11 @@ def _approvals(agent: list[str]) -> list[str]:
     ask = ["- Your confidence is medium or low.", "- The change is risky.",
            "- The change touches a protected path."]
     words = ["- A push.", "- Auto-merge."]
+    if "protected_paths" not in agent:
+        words.append("- A change to a protected path.")
     if "waivers" not in agent:
         ask.append("- The PR has a size waiver.")
         words.append("- A size waiver.")
-    if "protected_paths" not in agent:
-        words.append("- A change to a protected path.")
     return ["## Approvals", "", "Ask the person to approve a PR body only if one of these is true:", "", *ask, "",
             "If none is true, open the PR and do not wait.", "",
             "A message such as \"Go\" or \"Let's start with step 1\" starts the work. "
@@ -156,7 +157,8 @@ def document(config: dict[str, Any], checks: set[str], protected: list[str],
         lines += ["## PR size", "",
                   f"Keep each PR under {limit} changed lines (K7). If a PR is larger, split it.",
                   "A size waiver is a heading that has `Waiver (P10)` and the reason. "
-                  "It needs the person's own words.", ""]
+                  + ("It needs the evidence of the waivers step." if "waivers" in approvals.agent_steps(config)
+                     else "It needs the person's own words."), ""]
     if "K25" in checks:
         lines += ["## State types", "",
                   "If you add a state type with 3 or more states, add a transition table (K25). "

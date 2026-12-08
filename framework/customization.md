@@ -351,7 +351,7 @@ the checks of the profiles.
 
 ### Roles and approvals (`roles`, `approvals`)
 
-From `framework_version` 1.11.0, the repo config can document each role and set who passes each step
+In `framework_version` 1.11.0 and later, the repo config can document each role and set who passes each step
 ([D138](README.md#decisions)). Both keys are optional. Without them, each step needs a person, as before.
 
 K6 fails only `Role: implementer`, or no trailer, on a protected path. It does not check who wrote another
@@ -390,8 +390,9 @@ config replaces the default of that role. `implementer` can never change a prote
   `Actor: agent`. The floor needs `human_review`, so a person still approves the PR. Set a code owner rule and
   require it in the branch protection. On GitHub the author of a PR cannot approve it. If the person and the agent
   use one account, the code owner review cannot pass, so keep `protected_paths` at `human` in that repo.
-- With `waivers: {approver: agent}`, an agent can write a waiver (P10, K6, K22, K24, K25) without the words of the person.
-  A waiver weakens a rule, so its evidence needs `confidence_high`, and K14 records the reason.
+- With `waivers: {approver: agent}`, an agent can write a waiver (P10, K22, K24, K25) without the words of the person.
+  A waiver weakens a rule, so its evidence needs `confidence_high`, and K14 records the reason. A K6 waiver stays with a
+  person: it lets a bot commit change a protected path (P2).
 
 ### Code index (`code_index`)
 

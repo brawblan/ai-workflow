@@ -17,7 +17,7 @@ DEFAULT_ROLES: dict[str, dict[str, Any]] = {
     "tester": {"actor": "any", "may_change": ["tests"], "note": "Writes the tests and the oracles."},
     "reviewer": {"actor": "any", "may_change": [], "note": "Reports findings. Changes no file."},
     "investigator": {"actor": "any", "may_change": ["reports"], "note": "Reads, runs, and reports."},
-    "generator": {"actor": "any", "may_change": ["harness", "specs"], "note": "Commits `stone render` and `stone upgrade` output only."},
+    "generator": {"actor": "any", "may_change": ["checks", "harness", "instructions", "specs"], "note": "Commits `stone render` and `stone upgrade` output only."},
     "maintainer": {"actor": "any", "may_change": ["checks", "harness", "instructions", "specs"],
                    "note": "Changes CI, checks, harness files, and instruction files."},
     "human": {"actor": "human", "may_change": ["all"], "note": "A person. May change any path."},
@@ -47,7 +47,7 @@ FLOOR = {
 }
 WAIVER_ITEMS = ("no_waiver", "under_size_limit")  # G4 needs these only while a person gives waivers
 STEP_NAMES = {"g1": "G1 (ready)", "g2": "G2 (plan approved)", "g4": "G4 (change approved)",
-              "protected_paths": "A change to a protected path", "waivers": "A waiver (size, K6, and others)"}
+              "protected_paths": "A change to a protected path", "waivers": "A waiver (P10, K22, K24, K25). A K6 waiver stays with a person"}
 
 
 def _mapping(config: dict[str, Any], key: str) -> dict[str, Any]:
@@ -129,10 +129,10 @@ def _step_problems(name: str, entry: Any) -> list[str]:
         return [f"{where} must be a mapping with approver and evidence."]
     found = []
     approver = entry.get("approver", "profile" if name == "g1" else "human")
-    if approver not in (*APPROVERS[name], "profile"):
+    if approver not in (*APPROVERS[name], *(("profile",) if name == "g1" else ())):
         found.append(f"{where}.approver must be one of: {', '.join(APPROVERS[name])}.")
     evidence = entry.get("evidence", [])
-    if not isinstance(evidence, list) or any(item not in EVIDENCE for item in evidence):
+    if not isinstance(evidence, list) or any(not isinstance(item, str) or item not in EVIDENCE for item in evidence):
         found.append(f"{where}.evidence must be a list of: {', '.join(EVIDENCE)}.")
     return found
 
