@@ -15,6 +15,8 @@ versions:
     files:
       - {path: docs/coordinator-rules.md, change: changed, note: "Only if the repo sets roles or approvals. It gets a roles table, and a section for each step that an agent may pass (D138)."}
       - {path: docs/coordinator-rules.md, change: changed, note: "Only if the repo sets offload. It gets the section Offload small tasks to the executor (D139)."}
+      - {path: .github/workflows/cornerstone-checks.yml, change: changed, note: "With adoption all, the workflow runs on opened, synchronize, reopened, and edited. A fixed PR body starts the G3 body checks again, with no new commit and no close and reopen. With each adoption mode, a concurrency group replaces the older run of the same PR. This fixes a defect. The check logic does not change (D140)."}
+      - {path: docs/coordinator-rules.md, change: changed, note: "The section Test the PR body says that an edit of the body starts the G3 workflow (D140)."}
     steps:
       - "To let an agent pass a step, set approvals.<step>.approver to agent in .cornerstone/config.yaml. Commit the config change alone, with Role human."
       - "To give small tasks to an executor, set offload with executor and skill in .cornerstone/config.yaml. The coordinator puts the new section of the rules file in the brief of each thread. The adapter doc of the executor names its skill."
