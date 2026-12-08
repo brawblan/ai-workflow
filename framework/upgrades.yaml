@@ -1,6 +1,19 @@
 # The record of each release. `stone upgrade` reads it, and `stone check` validates it.
 # Newest first. Rules and the form: framework/versioning.md.
 versions:
+  - version: 1.9.1
+    kind: patch
+    released: null
+    summary: Render no longer sets DO_NOT_TRACK=1 in the env of .claude/settings.json. The harness reads it as nonessential traffic off and then refuses project threads. The key CODEGRAPH_TELEMETRY=0 stays, so CodeGraph still sends no usage statistics (D136).
+    config:
+      added: []
+      renamed: []
+      removed: []
+    files:
+      - {path: .claude/settings.json, change: changed, note: "The env block no longer has DO_NOT_TRACK. It keeps CODEGRAPH_TELEMETRY=0 (D136)."}
+      - {path: .cornerstone/manifest.yaml, change: changed, note: "The hook.settings entry no longer owns /env/DO_NOT_TRACK."}
+    steps:
+      - "Run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
   - version: 1.9.0
     kind: minor
     released: 2026-12-07

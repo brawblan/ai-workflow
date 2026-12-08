@@ -68,8 +68,9 @@ fails with "not initialized" until the repo has an index. The hook does nothing 
 ## Telemetry
 
 CodeGraph sends anonymous usage statistics unless you turn them off. For the default command, render adds
-`CODEGRAPH_TELEMETRY=0` and `DO_NOT_TRACK=1` to the `env` of `.claude/settings.json`. To turn
-telemetry off in your own shell, run `codegraph telemetry off`.
+`CODEGRAPH_TELEMETRY=0` to the `env` of `.claude/settings.json`. Render does not set `DO_NOT_TRACK`,
+because the harness reads it as "nonessential traffic off" and then refuses some sessions (D136). To
+turn telemetry off in your own shell, run `codegraph telemetry off`.
 
 ## Opt out, or use another indexer
 

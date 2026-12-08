@@ -43,12 +43,11 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/settings.json
-    hash: 5e20ba7a583cb1c000fd7b0043e5d78bfe13cd549159114fb283eb1f8a45d353
+    hash: c7350389c3bf05d4e784ec6726da9d8c07d6c9880f95a97cca13509786a7e5d7
     owned:
       - /permissions/allow=50cf9c9dc7eedff0
       - /hooks/SessionStart=e640376ac444d05c
       - /env/CODEGRAPH_TELEMETRY=98089e6d36f78e97
-      - /env/DO_NOT_TRACK=391552c099c101b1
   - id: role.investigator
     kind: role
     purpose: Read, run, and report. Write only in the reports path, or anywhere on a spike branch.
