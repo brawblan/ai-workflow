@@ -74,6 +74,27 @@ An implementer commit must not change them.
 - Do not write `Role: human` yourself. Prepare the change on a branch or as a patch. Give the person one command that commits it.
 - Put `Role: generator` only on a commit that holds nothing but `stone render` or `stone upgrade` output.
 
+## Offload small tasks to OpenCode
+
+The owner has a plan for OpenCode. Use it to share the work with the model of your own session. Offload a task only if it is small and a tool can check the result.
+
+| Offload to OpenCode | Keep in your own session |
+| --- | --- |
+| A style fix, a writing-check fix, or a lint fix | Shaping a ticket, or a design choice |
+| A mechanical edit | A change to a check, to CI, to a harness file, or to an instruction file |
+| A first draft of tests | A release step |
+| A first-pass review | Work that needs a shell, a network call, or a secret |
+| A read-only research draft | A task that is not small, or that no tool can check |
+
+- Use the skill `opencode-offload`. If the skill is not installed, do the task in your session.
+- OpenCode writes a patch. It never commits and it never pushes.
+- The session that offloaded the task reads the whole patch and runs the checks of the repo. It then commits the patch and opens the PR.
+- In the PR body, say that OpenCode wrote the first draft. Name the model.
+- Give the commit the trailers of the role that the work fills. A draft of tests has `Role: tester`. Never write `Role: human` for work of OpenCode.
+- A draft is not evidence. A reviewer or a tester stays a separate session (P2).
+- The plan of the owner has a usage cap. Do not run many offloads in a loop.
+- A coordinator puts these rules in the brief of each thread that may offload a task.
+
 ## PR size
 
 Keep each PR under 600 changed lines (K7). If a PR is larger, split it.

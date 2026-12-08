@@ -73,7 +73,7 @@ components:
     review_by: "2027-06-07"
     files:
       - docs/coordinator-rules.md
-    hash: 0fa6c9a07d209dbd3eba2b00f7d3251e8d050d3c345d1d2d2e2c70d6b81f8ca5
+    hash: eac65f620f3280af66f3728679bb0c4ff403ebe9c33bf2d4da1b360c21d62dd2
   - id: hook.path-match
     kind: hook
     purpose: Match a path against paths.tests and paths.checks. The hook and K6 import it.
