@@ -543,7 +543,6 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
         components.append(Component(entry["id"], entry["kind"], entry["purpose"],
                                     entry["principle"], entry["eval"],
                                     {entry["target"]: content}, entry.get("merge") == "json", owned))
-    components.extend(coordinator_components(config, profiles, registry_doc))
     if specialists.listed(config):
         components.append(Component(
             "doc.specialists", "doc", "Specialist reviews: the list, the triggers, and the order.",
@@ -553,7 +552,14 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
                                              defaults["role_models"], components))
     except triggers.TriggerError as error:
         raise RenderError(str(error)) from None
-    return components + pack_components(registry_doc, config, framework, root)
+    return components + file_components(registry_doc, config, profiles, framework, root)
+
+
+def file_components(registry_doc: dict[str, Any], config: dict[str, Any], profiles: list[dict[str, Any]],
+                    framework: Path, root: Path | None) -> list[Component]:
+    """Return the components that are not in the adapter list: the coordinator rules and the packs."""
+    return coordinator_components(config, profiles, registry_doc) + pack_components(
+        registry_doc, config, framework, root)
 
 
 def coordinator_components(config: dict[str, Any], profiles: list[dict[str, Any]],
