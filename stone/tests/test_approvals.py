@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import importlib.util
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
-from stone import approvals, framework_check
+from stone import approvals, coordinator_rules, framework_check
 from test_coordinator_rules import FRAMEWORK, CoordinatorRulesCase
 
 ROLE_NAMES = ["shaper", "planner", "implementer", "tester", "reviewer", "investigator", "generator",
@@ -20,6 +24,82 @@ def block(text: str) -> str:
     rest = text[start + 5:]
     end = rest.find("\n## ")
     return rest if end < 0 else rest[:end]
+
+
+CHECKS = {"K6", "K7", "K14", "K25"}
+PATHS = [".cornerstone/", ".claude/", "stone/tests/"]
+OWN_WORDS = ["A push.", "Auto-merge.", "A change to a protected path.", "A size waiver.", "The option `--no-verify`."]
+
+
+def doc(config: dict, trailers: bool = True) -> str:
+    return coordinator_rules.document(config, CHECKS, PATHS, 400, trailers)
+
+
+def old_module():
+    """Load coordinator_rules.py of origin/dev as a separate module, or skip."""
+    git = subprocess.run(["git", "show", "origin/dev:stone/src/stone/coordinator_rules.py"],
+                         capture_output=True, text=True, cwd=Path(__file__).parent)
+    if git.returncode != 0:
+        raise unittest.SkipTest("origin/dev is not available")
+    tmp = tempfile.TemporaryDirectory()
+    path = Path(tmp.name) / "old_coordinator_rules.py"
+    path.write_text(git.stdout, encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("old_coordinator_rules", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    tmp.cleanup()
+    return module
+
+
+class ReviewFixesTest(unittest.TestCase):
+    def test_default_own_words_list_order(self) -> None:
+        text = doc({})
+        part = text[text.index("These actions need the person's own words"):text.index("A relay from")]
+        items = [line[2:] for line in part.splitlines() if line.startswith("- ")]
+        self.assertEqual(items, OWN_WORDS)
+
+    def test_default_document_equals_origin_dev(self) -> None:
+        old = old_module()
+        for config in ({}, {"adoption": "opt-in"}):
+            for trailers in (True, False):
+                with self.subTest(config=config, trailers=trailers):
+                    self.assertEqual(doc(config, trailers),
+                                     old.document(config, CHECKS, PATHS, 400, trailers))
+
+    def test_pr_size_with_agent_waivers_points_to_evidence(self) -> None:
+        text = doc({"approvals": {"waivers": {"approver": "agent"}}})
+        size = text[text.index("## PR size"):]
+        size = size[:size.find("\n## ", 5)] if "\n## " in size[5:] else size
+        self.assertNotIn("own words", size)
+        self.assertIn("evidence of the waivers step", size)
+
+    def test_pr_size_with_human_waivers_keeps_old_text(self) -> None:
+        for config in ({}, {"approvals": {"waivers": {"approver": "human"}}}):
+            with self.subTest(config=config):
+                self.assertIn("It needs the person's own words.", doc(config))
+
+    def test_protected_paths_agent_names_tester_and_maintainer(self) -> None:
+        text = doc({"approvals": {"protected_paths": {"approver": "agent"}}})
+        section = text[text.index("## Protected paths"):]
+        section = section[:section.index("\n## ", 5)]
+        self.assertIn("A commit that changes a test has `Role: tester`", section)
+        self.assertIn("another protected path has `Role: maintainer` and `Actor: agent`", section)
+
+    def test_profile_approver_only_on_g1(self) -> None:
+        self.assertEqual(approvals.problems({"approvals": {"g1": {"approver": "profile"}}}), [])
+        self.assertTrue(approvals.problems({"approvals": {"g4": {"approver": "profile"}}}))
+
+    def test_evidence_with_a_mapping_is_a_problem_and_does_not_raise(self) -> None:
+        self.assertTrue(approvals.problems({"approvals": {"g2": {"approver": "agent", "evidence": [{"a": 1}]}}}))
+
+    def test_default_generator_role_changes(self) -> None:
+        self.assertEqual(sorted(approvals.roles({})["generator"]["may_change"]),
+                         ["checks", "harness", "instructions", "specs"])
+
+    def test_waivers_step_name_says_k6_waiver_stays_with_a_person(self) -> None:
+        self.assertIn("K6 waiver stays with a person", approvals.STEP_NAMES["waivers"])
+        text = doc({"approvals": {"waivers": {"approver": "agent"}}})
+        self.assertIn("K6 waiver stays with a person", block(text))
 
 
 class DefaultsTest(CoordinatorRulesCase):
