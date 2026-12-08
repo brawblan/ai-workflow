@@ -543,19 +543,7 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
         components.append(Component(entry["id"], entry["kind"], entry["purpose"],
                                     entry["principle"], entry["eval"],
                                     {entry["target"]: content}, entry.get("merge") == "json", owned))
-    if not coordinator_rules.off(config) and framework_at_least(config["framework_version"],
-                                                                 coordinator_rules.SINCE):
-        checks = {check for profile in profiles for check in profile["checks"]}
-        limits = size_limits(config, profiles)
-        protected = sorted(set(list(_get(config, "paths.tests") or []) + list(_get(config, "paths.checks") or [])
-                               + [str(item) for item in registry_doc.get("protected_dirs") or []]
-                               + CORE_PROTECTED))
-        components.append(Component(
-            "doc.coordinator-rules", "doc", "Rules for the sessions that a coordinator starts: the PR flow, "
-            "the local checks, and who approves what.", ["P6", "P10"], "",
-            {coordinator_rules.DOC: coordinator_rules.document(
-                config, checks, protected, min(limits.values()) if limits else None,
-                commit_settings(config)["trailers"] != "none")}))
+    components.extend(coordinator_components(config, profiles, registry_doc))
     if specialists.listed(config):
         components.append(Component(
             "doc.specialists", "doc", "Specialist reviews: the list, the triggers, and the order.",
@@ -566,6 +554,23 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
     except triggers.TriggerError as error:
         raise RenderError(str(error)) from None
     return components + pack_components(registry_doc, config, framework, root)
+
+
+def coordinator_components(config: dict[str, Any], profiles: list[dict[str, Any]],
+                           registry_doc: dict[str, Any]) -> list[Component]:
+    """Return the rules file for the sessions of a coordinator, from framework_version 1.10.0 (D136)."""
+    if coordinator_rules.off(config) or not framework_at_least(config["framework_version"],
+                                                               coordinator_rules.SINCE):
+        return []
+    checks = {check for profile in profiles for check in profile["checks"]}
+    limits = size_limits(config, profiles)
+    protected = sorted(set(list(_get(config, "paths.tests") or []) + list(_get(config, "paths.checks") or [])
+                           + [str(item) for item in registry_doc.get("protected_dirs") or []]
+                           + CORE_PROTECTED))
+    text = coordinator_rules.document(config, checks, protected, min(limits.values()) if limits else None,
+                                      commit_settings(config)["trailers"] != "none")
+    return [Component("doc.coordinator-rules", "doc", coordinator_rules.PURPOSE, ["P6", "P10"], "",
+                      {coordinator_rules.DOC: text})]
 
 
 def pack_components(registry_doc: dict[str, Any], config: dict[str, Any], framework: Path,
