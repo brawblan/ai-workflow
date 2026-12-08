@@ -130,6 +130,12 @@ def _offload_section(executor: dict[str, str], trailers: bool) -> list[str]:
     return lines
 
 
+def _offload_lines(config: dict[str, Any], trailers: bool) -> list[str]:
+    """Return the offload section and a blank line, or nothing if the repo did not opt in."""
+    executor = offload_executor(config)
+    return _offload_section(executor, trailers) + [""] if executor else []
+
+
 def _approvals(agent: list[str]) -> list[str]:
     """Return the Approvals section. A step that an agent may pass leaves the lists of the person."""
     ask = ["- Your confidence is medium or low.", "- The change is risky.",
@@ -180,6 +186,17 @@ def _head(config: dict[str, Any], checks: set[str], base: str) -> list[str]:
              "5. Do not use `--no-verify` unless the person says so in the thread.", ""]
 
 
+def _size_section(limit: int | None, agent_waivers: bool) -> list[str]:
+    """Return the PR size section, or nothing without a K7 limit."""
+    if not limit:
+        return []
+    return ["## PR size", "",
+            f"Keep each PR under {limit} changed lines (K7). If a PR is larger, split it.",
+            "A size waiver is a heading that has `Waiver (P10)` and the reason. "
+            + ("It needs the evidence of the waivers step." if agent_waivers
+               else "It needs the person's own words."), ""]
+
+
 def document(config: dict[str, Any], checks: set[str], protected: list[str],
              limit: int | None, trailers: bool) -> str:
     """Return the text of `docs/coordinator-rules.md`.
@@ -198,15 +215,8 @@ def document(config: dict[str, Any], checks: set[str], protected: list[str],
     if approvals.configured(config):
         lines += approvals.roles_section(config) + [""]
         lines += approvals.steps_section(config) + [""] if approvals.agent_steps(config) else []
-    executor = offload_executor(config)
-    if executor:
-        lines += _offload_section(executor, trailers and "K6" in checks) + [""]
-    if limit:
-        lines += ["## PR size", "",
-                  f"Keep each PR under {limit} changed lines (K7). If a PR is larger, split it.",
-                  "A size waiver is a heading that has `Waiver (P10)` and the reason. "
-                  + ("It needs the evidence of the waivers step." if "waivers" in approvals.agent_steps(config)
-                     else "It needs the person's own words."), ""]
+    lines += _offload_lines(config, trailers and "K6" in checks)
+    lines += _size_section(limit, "waivers" in approvals.agent_steps(config))
     if "K25" in checks:
         lines += ["## State types", "",
                   "If you add a state type with 3 or more states, add a transition table (K25). "
