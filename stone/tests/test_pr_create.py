@@ -212,6 +212,12 @@ class PrCreateTest(unittest.TestCase):
                                "--body-file", str(self.body))
         self.assertEqual((code, self.gh_log()), (1, ""))
 
+    def test_ac5_pr_edit_without_a_number_exits_2_and_makes_no_gh_call(self) -> None:
+        with self.assertRaises(SystemExit) as raised, contextlib.redirect_stderr(io.StringIO()):
+            self.run_cmd("pr-edit", "--root", str(self.root), "--body-file", str(self.body))
+        self.assertEqual(raised.exception.code, 2)
+        self.assertEqual(self.gh_log(), "")
+
     def test_ac5_pr_create_output_has_no_ci_note(self) -> None:
         _, out = self.create()
         self.assertNotIn("CI reads the new body", out)
