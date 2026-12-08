@@ -14,9 +14,10 @@ DEFAULT = {
              "`codegraph init --yes --local-only` once."),
     "build": "codegraph sync",
 }
-# CodeGraph sends anonymous usage statistics unless these are set. Render adds them to the harness
-# settings for the default command only (D135).
-TELEMETRY_OFF = {"CODEGRAPH_TELEMETRY": "0", "DO_NOT_TRACK": "1"}
+# CodeGraph sends anonymous usage statistics unless this is set. Render adds it to the harness
+# settings for the default command only (D135). DO_NOT_TRACK is not set: the harness reads it as
+# "nonessential traffic off" and then refuses project threads (D136).
+TELEMETRY_OFF = {"CODEGRAPH_TELEMETRY": "0"}
 MAX_RULE_LINES = 3  # P4: the rule goes in each role file that reads code
 COMMAND = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")
 BUILD = re.compile(r"[A-Za-z0-9._+/=:@%,-]+( [A-Za-z0-9._+/=:@%,-]+)*")  # one command, no shell syntax

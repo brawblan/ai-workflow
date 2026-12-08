@@ -226,8 +226,8 @@ instruction file changes what each later session does.
 - A change to an instruction file then goes in a commit of its own, with `Role: human`.
 - The default is `false` in 1.x, so a repo keeps the old K6. A later major release can change the
   default.
-- For the default command, the harness settings also set `CODEGRAPH_TELEMETRY=0` and
-  `DO_NOT_TRACK=1`, so CodeGraph sends no usage statistics. A custom command gets no `env`.
+- For the default command, the harness settings also set `CODEGRAPH_TELEMETRY=0`, so CodeGraph
+  sends no usage statistics. Render does not set `DO_NOT_TRACK` (D136). A custom command gets no `env`.
 - Run `stone render` after you change the value.
 - With `true`, a profile with K22 also gets check K22 ([D89](README.md#decisions)). K22 reads each
   tracked instruction file. It fails on a package install from a registry, and on a download piped
