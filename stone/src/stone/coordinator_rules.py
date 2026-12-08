@@ -1,4 +1,4 @@
-"""The `coordinator_rules` key: the rules file that render writes for the sessions of a repo (D136)."""
+"""The `coordinator_rules` key: the rules file that render writes for the sessions of a repo (D137)."""
 from __future__ import annotations
 
 from typing import Any

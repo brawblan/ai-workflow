@@ -228,8 +228,8 @@ instruction file changes what each later session does.
 - A change to an instruction file then goes in a commit of its own, with `Role: human`.
 - The default is `false` in 1.x, so a repo keeps the old K6. A later major release can change the
   default.
-- For the default command, the harness settings also set `CODEGRAPH_TELEMETRY=0` and
-  `DO_NOT_TRACK=1`, so CodeGraph sends no usage statistics. A custom command gets no `env`.
+- For the default command, the harness settings also set `CODEGRAPH_TELEMETRY=0`, so CodeGraph
+  sends no usage statistics. Render does not set `DO_NOT_TRACK` (D136). A custom command gets no `env`.
 - Run `stone render` after you change the value.
 - With `true`, a profile with K22 also gets check K22 ([D89](README.md#decisions)). K22 reads each
   tracked instruction file. It fails on a package install from a registry, and on a download piped
@@ -323,7 +323,7 @@ adapter for the keys that render merges. Other keys of the settings file stay as
 
 ### Coordinator rules (`coordinator_rules`)
 
-From `framework_version` 1.10.0, `stone render` writes `docs/coordinator-rules.md` ([D136](README.md#decisions)).
+From `framework_version` 1.10.0, `stone render` writes `docs/coordinator-rules.md` ([D137](README.md#decisions)).
 The file holds the rules for each session that a coordinator starts: the PR flow, the approvals, the local
 checks, and the commit roles. A coordinator is a person, or a session, that gives tasks to other sessions.
 Render fills the file with the facts of the repo config: the commands, the protected paths, the K7 limit, and

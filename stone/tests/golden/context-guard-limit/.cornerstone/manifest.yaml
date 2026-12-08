@@ -101,12 +101,11 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/settings.json
-    hash: 018cf8dc8f4544966e466f9a01713044aba089e692d6921b3cf52f2d10425c9a
+    hash: 2babadbd173a3fe5a9887680a64ddffd61f760832ea9363b4df19c44d7ee52f8
     owned:
       - /permissions/allow=50cf9c9dc7eedff0
       - /hooks/SessionStart=e640376ac444d05c
       - /env/CODEGRAPH_TELEMETRY=98089e6d36f78e97
-      - /env/DO_NOT_TRACK=391552c099c101b1
       - /hooks/UserPromptSubmit=dd6271ad27bc99b8
       - /hooks/PostToolUse=e735ec2e03349149
   - id: role.implementer

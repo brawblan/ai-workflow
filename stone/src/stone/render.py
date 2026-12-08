@@ -564,7 +564,7 @@ def file_components(registry_doc: dict[str, Any], config: dict[str, Any], profil
 
 def coordinator_components(config: dict[str, Any], profiles: list[dict[str, Any]],
                            registry_doc: dict[str, Any]) -> list[Component]:
-    """Return the rules file for the sessions of a coordinator, from framework_version 1.10.0 (D136)."""
+    """Return the rules file for the sessions of a coordinator, from framework_version 1.10.0 (D137)."""
     if coordinator_rules.off(config) or not framework_at_least(config["framework_version"],
                                                                coordinator_rules.SINCE):
         return []
