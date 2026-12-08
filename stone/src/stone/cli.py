@@ -14,7 +14,7 @@ from typing import Any
 import yaml
 
 from stone import (__version__, dependency_check, eval_matrix, eval_picks, evals, evidence_check,
-                   framework_check, gate, oracles_check, ready_check, render, repo_rules,
+                   framework_check, gate, oracles_check, pr_create, ready_check, render, repo_rules,
                    specialists, specs, state_check, upgrade, usage, workflow_check, writing_check)
 from stone.findings import report
 
@@ -269,11 +269,17 @@ def _parser() -> argparse.ArgumentParser:
                        help="warn: report only (D82). block: fail on findings.")
     ready.add_argument("--format", choices=["text", "github"], default="text")
 
+    for name, text in (("pr-create", "Check the PR body, then open the PR with gh."),
+                       ("pr-edit", "Check the PR body, then edit the PR with gh.")):
+        commands.add_parser(name, help=text, add_help=False)  # main() parses these two itself
     _add_eval(commands)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in pr_create.COMMANDS:
+        return pr_create.main(argv[0], argv[1:])  # gh options pass through: parse them there
     args = _parse(argv)
     handler = _HANDLERS.get(args.command)
     if handler:
