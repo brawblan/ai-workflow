@@ -315,3 +315,18 @@ Run `opencode models`. It prints one `provider/model` ID for each line. Compare 
 | Eval plan | The golden files of both adapters. A unit test that K6 fails an implementer commit that changes `.opencode/`. Run a rendered G3 workflow once in a private test repo before a release. |
 | Review | 2027-05-16 |
 | Framework decision | D123 |
+
+## Offload of small tasks
+
+The `cornerstone` plugin has the skill `opencode-offload`. It runs one small task on OpenCode and returns a
+patch. The session that offloaded the task reviews the patch, runs the checks, commits, and opens the PR.
+OpenCode never commits and never pushes.
+
+To add the policy to `docs/coordinator-rules.md` ([D139](../README.md#decisions)), set the `offload` key in
+the repo config:
+
+```yaml
+offload:
+  executor: OpenCode
+  skill: opencode-offload
+```

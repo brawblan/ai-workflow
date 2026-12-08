@@ -8,6 +8,17 @@ description: "Offload one small, checkable task to OpenCode (a cheaper model on 
 Run one bounded task on OpenCode. OpenCode returns a patch. This session reads the patch, runs the
 checks, commits, and opens the PR. OpenCode never commits or pushes.
 
+## Policy
+
+The owner has an OpenCode plan. The aim is to share the work between that plan and the model of the
+session. Offload small tasks that a tool can check. Keep the heavy work in the session.
+
+- OpenCode writes a patch only. It never commits and it never pushes.
+- The session that offloaded the task reads the patch, runs the checks, commits, and opens the PR.
+- No agent writes `Role: human`.
+- A repo can opt in to this policy with the key `offload` in its config (`executor: OpenCode`, `skill: opencode-offload`). Render then adds the same
+  policy to `docs/coordinator-rules.md`. A coordinator puts it in the brief of each thread.
+
 ## When to offload
 
 | Offload | Keep in this session |
