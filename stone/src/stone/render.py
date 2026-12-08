@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from stone import accessibility, ci_role, ci_setup, code_index, context_guard, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
+from stone import accessibility, ci_role, ci_setup, code_index, context_guard, coordinator_rules, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
 from stone.template_path import template_file
 
@@ -552,7 +552,31 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
                                              defaults["role_models"], components))
     except triggers.TriggerError as error:
         raise RenderError(str(error)) from None
-    return components + pack_components(registry_doc, config, framework, root)
+    return components + file_components(registry_doc, config, profiles, framework, root)
+
+
+def file_components(registry_doc: dict[str, Any], config: dict[str, Any], profiles: list[dict[str, Any]],
+                    framework: Path, root: Path | None) -> list[Component]:
+    """Return the components that are not in the adapter list: the coordinator rules and the packs."""
+    return coordinator_components(config, profiles, registry_doc) + pack_components(
+        registry_doc, config, framework, root)
+
+
+def coordinator_components(config: dict[str, Any], profiles: list[dict[str, Any]],
+                           registry_doc: dict[str, Any]) -> list[Component]:
+    """Return the rules file for the sessions of a coordinator, from framework_version 1.10.0 (D137)."""
+    if coordinator_rules.off(config) or not framework_at_least(config["framework_version"],
+                                                               coordinator_rules.SINCE):
+        return []
+    checks = {check for profile in profiles for check in profile["checks"]}
+    limits = size_limits(config, profiles)
+    protected = sorted(set(list(_get(config, "paths.tests") or []) + list(_get(config, "paths.checks") or [])
+                           + [str(item) for item in registry_doc.get("protected_dirs") or []]
+                           + CORE_PROTECTED))
+    text = coordinator_rules.document(config, checks, protected, min(limits.values()) if limits else None,
+                                      commit_settings(config)["trailers"] != "none")
+    return [Component("doc.coordinator-rules", "doc", coordinator_rules.PURPOSE, ["P6", "P10"], "",
+                      {coordinator_rules.DOC: text})]
 
 
 def pack_components(registry_doc: dict[str, Any], config: dict[str, Any], framework: Path,

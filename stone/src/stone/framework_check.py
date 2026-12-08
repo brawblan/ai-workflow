@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, accessibility, ci_setup, code_index, context_guard, eval_picks, eval_rates, overrides, packs, personas_check, results, specialists, specs,
+from stone import (__version__, accessibility, ci_setup, code_index, context_guard, coordinator_rules, eval_picks, eval_rates, overrides, packs, personas_check, results, specialists, specs,
                    upgrade)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
@@ -542,7 +542,7 @@ def check_config(root: Path, framework: Path) -> list[Finding]:
                     + ticket_problems(config) + ci_env_problems(config) + specialists.problems(config)
                     + ci_setup.problems(config) + code_index.problems(config)
                     + context_guard.problems(config) + packs.problems(config)
-                    + accessibility.problems(config)):
+                    + accessibility.problems(config) + coordinator_rules.problems(config)):
         add(problem)
     for waiver in config.get("waivers", []):
         if waiver.get("gate") in {"G3", "G5"}:

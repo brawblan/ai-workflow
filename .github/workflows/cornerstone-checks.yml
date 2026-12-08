@@ -39,7 +39,7 @@ jobs:
       # it apart from the repo. The hashes pin PyYAML and the build tool. pip gets no other package.
       - name: Install stone
         env:
-          STONE_REF: d6c325ac24f3b97cf1d67dbff7dd722520f0b722 # v1.8.0
+          STONE_REF: 2ad62f973dfdc4ae6f487117d5f439a240822eda # v1.9.0
         run: |
           python3 -m venv "${RUNNER_TEMP}/stone"
           cat > "${RUNNER_TEMP}/stone-requirements.txt" <<'EOF'
