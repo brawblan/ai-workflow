@@ -1,6 +1,6 @@
 # Cornerstone repo config for this repo. Fields: framework/customization.md.
-framework_version: 1.9.0           # this repo renders from its own framework/ folder
-framework_commit: "2ad62f973dfdc4ae6f487117d5f439a240822eda"  # the commit of the tag. G3 installs stone from it.
+framework_version: 1.10.0           # this repo renders from its own framework/ folder
+framework_commit: "f4d1f0b11a186b6b8de7d92e75da642f9ca8f047"  # the commit of the tag. G3 installs stone from it.
 harness: claude-code
 model_profile: claude-5
 spec_tool: plain

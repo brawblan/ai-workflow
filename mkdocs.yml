@@ -21,6 +21,7 @@ exclude_docs: |
 not_in_nav: |
   /docs/reports/*
   /docs/plans/*
+  /docs/coordinator-rules.md
 
 theme:
   name: material
