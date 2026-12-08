@@ -19,7 +19,9 @@ waiver with a reason.
    `delivery: local`, G3 stays on, but a person runs it on a machine with `stone gate` (D56).
 2. G5 is always on for each destructive action, in each profile. See P9.
 3. A gate approver cannot be the role that made the work. An agent cannot approve G1, G2, G4, or G5.
-   The only exception is the [solo developer](modes.md#solo-developer) rule for G4.
+   There are two exceptions. One is the [solo developer](modes.md#solo-developer) rule for G4. The other is a
+   repo that sets `approvals.<step>.approver: agent` with the evidence of that step
+   ([customization.md](customization.md#roles-and-approvals-roles-approvals)). G5 never has this exception.
 4. A gate decision is recorded where the work is: a label, a PR review, or a CI status.
 5. Before a human passes G2 or G4, the agent states its confidence and the open risks (P11).
 6. The [mode](modes.md) does not change the gates. Only the profile and recorded waivers change them.

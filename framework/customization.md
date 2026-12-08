@@ -104,6 +104,10 @@ specialists:                       # optional: reviews by a specialist agent or 
 owners:
   default: <github-username>
   solo: false                      # true if one human fills all human roles (see modes.md)
+roles:                             # optional. Documents each role. An entry replaces the default of that role (see below).
+  maintainer: {actor: any, may_change: [checks, harness, instructions, specs], note: "Changes CI and checks."}
+approvals:                         # optional. Who passes each step. The default of each step is human (see below).
+  g4: {approver: agent}
 modes_allowed: [agent-centric, hybrid, human-centric]   # the generator renders files for these
 modes:                             # optional: change the default preset of a profile
   single-ticket: agent-centric
@@ -344,6 +348,41 @@ the checks of the profiles.
   session to run the body checks and then `gh pr create`.
 - The G3 workflow reads the PR body when a PR opens, gets a new commit, or is reopened. A body edit does not start it
   again, unless `adoption` is `opt-in`. The file tells each session to test the body before it opens the PR.
+
+### Roles and approvals (`roles`, `approvals`)
+
+In `framework_version` 1.11.0 and later, the repo config can document each role and set who passes each step
+([D138](README.md#decisions)). Both keys are optional. Without them, each step needs a person, as before.
+
+K6 fails only `Role: implementer`, or no trailer, on a protected path. It does not check who wrote another trailer.
+So these keys do not make a trailer true. They make the rules explicit, and `docs/coordinator-rules.md` tells each
+session what it may pass.
+
+`roles` lists each role with `actor` (`human`, `agent`, or `any`), `may_change` (path classes), and `note`. The
+classes are `tests`, `checks`, `harness`, `instructions`, `specs` (all protected), and `source`, `plans`, `reports`,
+`ticket`, and `all`. The default roles are the six of [workflow-model.md](workflow-model.md#roles), `generator`,
+`maintainer`, and `human`. A repo entry replaces the default of that role. `implementer` never changes a protected path (P2).
+
+`approvals` has one entry for each step. `approver` is `human` (default), `check` (`g1` only), or `agent`. With `agent`,
+the step has a floor of `evidence`. A repo can add evidence and cannot remove the floor.
+
+| Step | Floor of evidence for an agent approver |
+| --- | --- |
+| `g1` | `checks_pass` |
+| `g2` | `checks_pass`, `reviewer_report` |
+| `g4` | `checks_pass`, `reviewer_report`, `confidence_high`, `no_protected_path`, and, while a person gives waivers, `no_waiver` and `under_size_limit` |
+| `protected_paths` | `checks_pass`, `reviewer_report`, `human_review` |
+| `waivers` | `checks_pass`, `reviewer_report`, `confidence_high` |
+
+- `reviewer_report`: a reviewer in a fresh session reported, with no finding of severity high. `human_review`: a person
+  approved the diff on the host. The other kinds read the checks, the diff, and the PR body.
+- G3 and G5 are not configurable. The approver is never the role or the session that made the work
+  ([gates.md](gates.md#rules), rule 3).
+- With `protected_paths: agent`, an agent commits with `Role: maintainer` and `Actor: agent`, and a person still approves
+  the PR on the host. On GitHub the author of a PR cannot approve it. If the person and the agent use one account, keep
+  `protected_paths` at `human`.
+- With `waivers: agent`, an agent can write a waiver (P10, K22, K24, K25). A K6 waiver stays with a person: it lets a bot
+  commit change a protected path (P2).
 
 ### Code index (`code_index`)
 
