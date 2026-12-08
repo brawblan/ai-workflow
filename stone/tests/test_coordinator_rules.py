@@ -200,10 +200,10 @@ class AdoptionTest(CoordinatorRulesCase):
         self.assertIn("or is edited", text)
         self.assertNotIn("does not start it again", text)
 
-    def test_default_adoption_says_an_edit_does_not_start_it(self) -> None:
+    def test_default_adoption_says_the_workflow_runs_on_an_edit(self) -> None:
         text = self.rendered()
-        self.assertIn("An edit of the body alone does not start it again", text)
-        self.assertNotIn("or is edited", text)
+        self.assertIn("or is edited", text)
+        self.assertNotIn("does not start it again", text)
 
 
 class StabilityTest(CoordinatorRulesCase):
