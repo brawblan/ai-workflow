@@ -4,6 +4,12 @@ name: cornerstone-checks
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+# One G3 run for each PR. A new event, such as a body edit, replaces the older run.
+concurrency:
+  group: cornerstone-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
