@@ -43,7 +43,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: 0c39227dd50565ee1090fd2870d599bfb3fe65afaf2ff8c9b4ff853303a89f0a
+    hash: 52870873fd81657369e65cd025e1eb00c211aea2fe3cba30b20c307c589a212a
   - id: hook.path-match
     kind: hook
     purpose: Match a path against paths.tests and paths.checks. The hook and K6 import it.

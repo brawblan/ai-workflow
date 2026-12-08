@@ -34,7 +34,8 @@ MODEL_VALUES = {"instruction_file_max_lines"}  # template values from `defaults`
 FOLDER_DEFAULTS = {"plans": "docs/plans/", "specs": "docs/specs/", "reports": "docs/reports/"}
 COMMIT_DEFAULTS = {"by": "agent", "trailers": "commit"}
 MARKER_IF = "        if: steps.marker.outputs.cornerstone == 'true'"
-PR_TYPES = "    types: [opened, synchronize, reopened, edited, labeled, unlabeled]"
+PR_TYPES = "    types: [opened, synchronize, reopened, edited]"  # a body edit runs the G3 checks again (#371)
+PR_TYPES_OPT_IN = "    types: [opened, synchronize, reopened, edited, labeled, unlabeled]"  # a label can set the marker
 MARKER_STEP = r"""      # Opt-in adoption (#122): only a PR with a "Profile: <id>" line or the label cornerstone
       # gets the Cornerstone checks. The ID must be a profile of this repo. The repo's own CI is in
       # other workflows.
@@ -308,7 +309,7 @@ def template_values(config: dict[str, Any], model: str,
         "gate_if": gate_condition(config, opt_in),
         "marker_step": (MARKER_STEP.replace("PROFILE_IDS", "|".join(config.get("profiles") or []))
                         if opt_in else ""),
-        "pr_types": PR_TYPES if opt_in else "",
+        "pr_types": PR_TYPES_OPT_IN if opt_in else PR_TYPES,
         "ci_setup": ci_setup.block(config, MARKER_IF if opt_in else ""),
         "runs_on": ci_setup.runs_on(config),
         "marker_rule": (" If you open or edit a PR, add the line `Profile: <id>` to the PR body, "
