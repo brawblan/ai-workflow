@@ -3,7 +3,7 @@
 versions:
   - version: 1.10.0
     kind: minor
-    released: null
+    released: 2026-12-07
     summary: New generated file docs/coordinator-rules.md, from framework_version 1.10.0. It holds the rules for the sessions that a coordinator starts, such as the PR flow, the approvals, the local checks, and the commit roles (D137). New optional key coordinator_rules. The value none turns the file off. New optional key commands.open_pr, the command that opens a PR. A repo on an older framework_version gets no file. Render also no longer sets DO_NOT_TRACK=1 in the env of .claude/settings.json (D136). The harness reads it as nonessential traffic off and then refuses project threads. CODEGRAPH_TELEMETRY=0 stays. The patch entry 1.9.1 is part of this release, because both changes are in dev.
     config:
       added:
