@@ -1,7 +1,7 @@
 # Profile format for `stone editor`
 
 Status: proposed. The format below matches the 10 profiles in
-[framework/profiles/](../../framework/profiles/) today. The comment syntax in section 4 is new.
+[framework/profiles/README.md](../../framework/profiles/README.md) today. The comment syntax in section 4 is new.
 
 Related: [DESIGN.md](DESIGN.md), [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 
