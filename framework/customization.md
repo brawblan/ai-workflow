@@ -344,7 +344,8 @@ the checks of the profiles.
 - The coordinator also tells each thread to read the file before it starts.
 - `stone upgrade` and `stone render` keep the file the same in each repo. Change the rules in the framework,
   not in the file. Render reports a hand edit as drift.
-- Set `commands.open_pr` to the command of the repo that opens a PR, for example `scripts/open-pr.sh`. The file then
+- Set `commands.open_pr` to the command of the repo that opens a PR, for example `scripts/open-pr.sh`. Cornerstone
+  has one: `stone pr-create --body-file <file>` runs the body checks and then `gh pr create`. The file then
   tells each session to use it. The command must run the PR body checks first. Without the key, the file tells the
   session to run the body checks and then `gh pr create`.
 - The G3 workflow reads the PR body when a PR opens, gets a new commit, is reopened, or is edited. A body edit starts
