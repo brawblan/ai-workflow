@@ -71,7 +71,7 @@ def waiver(body: str) -> str:
 
 
 def is_bot_commit(sha: str) -> bool:
-    return git("log", "-1", "--format=%an", sha).strip().lower().endswith(BOT)
+    return git("log", "-1", "--format=%an", sha).strip().lower().endswith(BOT)$strict_defs
 
 
 def main(base: str, body: str = "", pr_author: str = "") -> int:
@@ -81,11 +81,11 @@ def main(base: str, body: str = "", pr_author: str = "") -> int:
         subprocess.run(["git", "fetch", "-q", "origin", f"{NOTES_REF}:{NOTES_REF}"],
                        capture_output=True)
     for sha in git("rev-list", "--no-merges", f"{base}..HEAD").split():
-        role = role_of(sha)
-        if role != "implementer":
+        role = role_of(sha)$strict_actor
+        if role != "implementer"$strict_all:
             continue
         files = git("diff-tree", "--no-commit-id", "--name-only", "-r", sha).split("\n")
-        protected = [file for file in files if covers(PROTECTED, file)]
+        protected = [file for file in files if covers(PROTECTED, file)$strict_only]
         if protected and bot_waiver and is_bot_commit(sha):
             print(f"K6: notice: bot commit {sha[:12]} changes {', '.join(protected)}. The "
                   "'Waiver (K6)' section allows it. The reviewer checks the change.")
