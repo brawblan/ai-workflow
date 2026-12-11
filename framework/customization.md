@@ -422,6 +422,10 @@ the step has a floor of `evidence`. A repo can add evidence and cannot remove th
   protected path too, such as the folder of the harness and the instruction files. A CODEOWNERS file cannot use the
   `[ ]` ranges of the instruction file globs, so write those names by hand. Turn on "Require review from Code Owners"
   in the branch protection.
+- `stone approval <step>` tests the evidence of a step that an agent may pass. It tests `no_protected_path`, `no_waiver`,
+  `under_size_limit`, `confidence_high`, and `reviewer_report` from the diff and the PR body (`--body-file`). It tests
+  `checks_pass` and `human_review` through `gh` (`--pr`). It exits with 1 if one item fails, or if the approver of the step is a
+  person. It cannot tell who wrote the reviewer report, so a person checks that the reviewer ran in a fresh session.
 - G3 and G5 are not configurable. The approver is never the role or the session that made the work
   ([gates.md](gates.md#rules), rule 3).
 - With `protected_paths: agent`, an agent commits with `Role: maintainer` and `Actor: agent`, and a person still approves

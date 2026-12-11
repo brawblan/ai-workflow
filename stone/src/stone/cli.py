@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, dependency_check, eval_matrix, eval_picks, evals, evidence_check,
+from stone import (__version__, approval_check, dependency_check, eval_matrix, eval_picks, evals, evidence_check,
                    framework_check, gate, oracles_check, pr_create, ready_check, render, repo_rules,
                    specialists, specs, state_check, upgrade, usage, workflow_check, writing_check)
 from stone.findings import report
@@ -66,6 +66,7 @@ def _add_more_commands(commands: argparse._SubParsersAction) -> None:
     for name, text in (("pr-create", "Check the PR body, then open the PR with gh."),
                        ("pr-edit", "Check the PR body, then edit the PR with gh.")):
         commands.add_parser(name, help=text, add_help=False)  # _parse sends these two to pr_create
+    commands.add_parser("approval", help="Test the evidence of a step that an agent may pass.", add_help=False)
 
 
 def _add_usage(commands: argparse._SubParsersAction) -> None:
@@ -104,6 +105,8 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] in pr_create.COMMANDS:  # gh options pass through, so pr_create parses them
         return argparse.Namespace(command=argv[0], rest=argv[1:])
+    if argv and argv[0] == "approval":  # approval_check has its own parser
+        return argparse.Namespace(command="approval", rest=argv[1:])
     return _parser().parse_args(argv)
 
 
@@ -610,6 +613,7 @@ def _render(root: Path, framework: Path | None, dry_run: bool) -> int:
 _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "pr-create": lambda args: pr_create.main(args.command, args.rest),
     "pr-edit": lambda args: pr_create.main(args.command, args.rest),
+    "approval": lambda args: approval_check.main(args.rest),
     "upgrade": _upgrade,
     "specialists": _specialists,
     "check-specialists": _check_specialists,
