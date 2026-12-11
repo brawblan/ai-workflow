@@ -232,6 +232,9 @@ class RenderTest(CoordinatorRulesCase):
         self.assertIn("--no-verify", text)
 
     def test_protected_paths_agent_removes_its_item_and_names_the_maintainer_trailer(self) -> None:
+        owners = self.root / ".github" / "CODEOWNERS"  # agent protected_paths needs a rule for each path (D138)
+        owners.parent.mkdir(parents=True)
+        owners.write_text("spec-tests/ @octocat\nci-checks/ @octocat\n/.cornerstone/ @octocat\n", encoding="utf-8")
         text = self.rendered(version="1.11.0", extra=self.agent_config("protected_paths"))
         own_words = text[text.index("## Approvals"):text.index("## Local checks")]
         self.assertNotIn(PERSON, own_words)
