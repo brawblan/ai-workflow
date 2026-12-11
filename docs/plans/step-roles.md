@@ -1,6 +1,6 @@
 # Plan: configurable roles and approvals
 
-Status: parts 1 and 2 done. Decision D138. A repo can document each role and set who passes each step.
+Status: all 3 parts done. Decision D138. A repo can document each role and set who passes each step.
 
 ## Owner choices (2026-12-08)
 
