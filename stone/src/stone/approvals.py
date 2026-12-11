@@ -259,7 +259,8 @@ def steps_section(config: dict[str, Any]) -> list[str]:
     lines = ["## Steps that you may pass", "",
              "The person let an agent pass these steps. Pass a step only if each item of its evidence is true.",
              "A step is never passed by the role or the session that made the work. "
-             "If one item is not true, ask the person.", ""]
+             "If one item is not true, ask the person.",
+             "Run `stone approval <step> --body-file FILE --pr NUMBER`. It tests each item that a command can test.", ""]
     for name in names:
         lines.append(f"- {STEP_NAMES[name]}. Evidence:")
         lines += [f"  - `{item}`: {EVIDENCE[item]}" for item in step(config, name)["evidence"]]
