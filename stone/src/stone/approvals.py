@@ -1,12 +1,16 @@
 """The `roles` and `approvals` keys: who fills each role, and who passes each step (D138)."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
+from string import Template
 from typing import Any
 
 ROLES_KEY = "roles"
 APPROVALS_KEY = "approvals"
 PROTECTED_CLASSES = {"tests", "checks", "harness", "instructions", "specs", "all"}
 ACTORS = ("human", "agent", "any")
+ENFORCE = ("loose", "strict")
 # What a role may change. The first five classes are protected paths (K6). The rest are not.
 CLASSES = ("tests", "checks", "harness", "instructions", "specs", "source", "plans", "reports", "ticket")
 
@@ -119,6 +123,57 @@ def _role_problems(config: dict[str, Any]) -> list[str]:
     return [problem for name, entry in config[ROLES_KEY].items() for problem in _one_role_problems(name, entry)]
 
 
+def enforce(config: dict[str, Any]) -> str:
+    """Return `loose` (default: K6 checks only the implementer) or `strict` (K6 limits each role)."""
+    return str(_mapping(config, APPROVALS_KEY).get("enforce") or "loose")
+
+
+# K6 code for approvals.enforce: strict. The template has hooks for it, and with `loose` they are empty,
+# so the rendered file does not change.
+STRICT_DEFS = """
+
+
+ROLE_PATHS = $paths  # approvals.enforce: strict. The protected paths that each role may change
+ROLE_ACTORS = $actors  # The roles that need a given Actor trailer
+
+
+def actor_of(sha: str) -> str:
+    actors = git("log", "-1", "--format=%(trailers:key=Actor,valueonly)", sha).split()
+    if not actors and TRAILERS == "notes":
+        note = subprocess.run(["git", "notes", f"--ref={NOTES_REF}", "show", sha],
+                              capture_output=True, text=True).stdout
+        actors = [line.split(":", 1)[1].strip() for line in note.splitlines()
+                  if line.lower().startswith("actor:")]
+    return actors[-1].lower() if actors else ""
+
+
+def actor_failure(sha: str, role: str) -> bool:
+    need = ROLE_ACTORS.get(role)
+    if not need or actor_of(sha) == need:
+        return False
+    print(f"K6: commit {sha[:12]} has Role: {role}, which needs Actor: {need}. Add the trailer, or use "
+          "the role that fits the commit.")
+    return True"""
+STRICT_HOOKS = {"strict_actor": "\n        failures += actor_failure(sha, role)",
+                "strict_all": " and False",
+                "strict_only": " and not covers(ROLE_PATHS.get(role, []), file)"}
+
+
+def role_values(config: dict[str, Any], classes: dict[str, list[str]], protected: list[str]) -> dict[str, str]:
+    """Return the K6 template values. `classes` maps a path class to its protected paths."""
+    if enforce(config) != "strict":
+        return {"strict_defs": "", "strict_actor": "", "strict_all": "", "strict_only": ""}
+    paths, actors = {}, {}
+    for name, entry in roles(config).items():
+        may = entry["may_change"]
+        paths[name.lower()] = list(protected) if "all" in may else sorted({p for c in may for p in classes.get(c, [])})
+        if entry["actor"] != "any":
+            actors[name.lower()] = entry["actor"]  # K6 lower-cases the Role trailer, so the key is lower case
+    defs = Template(STRICT_DEFS).substitute(paths=json.dumps(paths, sort_keys=True),
+                                            actors=json.dumps(actors, sort_keys=True))
+    return {"strict_defs": defs, **STRICT_HOOKS}
+
+
 def _step_problems(name: str, entry: Any) -> list[str]:
     where = f"{APPROVALS_KEY}.{name}"
     if name in NOT_CONFIGURABLE:
@@ -144,16 +199,46 @@ def problems(config: dict[str, Any]) -> list[str]:
     block = config[APPROVALS_KEY]
     if not isinstance(block, dict):
         return found + [f"{APPROVALS_KEY} must be a mapping."]
+    if block.get("enforce", "loose") not in ENFORCE:
+        found.append(f"{APPROVALS_KEY}.enforce must be one of: {', '.join(ENFORCE)}.")
     for name, entry in block.items():
-        found += _step_problems(str(name), entry)
-    defined = roles(config)
-    for name in agent_steps(config):
-        if name == "protected_paths" and not any(
-                entry["actor"] != "human" and {"checks", "harness", "instructions"} & set(entry["may_change"])
-                for entry in defined.values()):
-            found.append(f"{APPROVALS_KEY}.protected_paths is agent, but no role with actor agent or any "
-                         "may change a protected path. Add a maintainer role.")
-    return found
+        found += [] if name == "enforce" else _step_problems(str(name), entry)
+    return found + _maintainer_problems(config)
+
+
+def _maintainer_problems(config: dict[str, Any]) -> list[str]:
+    """An agent may commit a protected path only if a role that is not human may change it."""
+    if "protected_paths" not in agent_steps(config) or any(
+            entry["actor"] != "human" and {"checks", "harness", "instructions"} & set(entry["may_change"])
+            for entry in roles(config).values()):
+        return []
+    return [f"{APPROVALS_KEY}.protected_paths is agent, but no role with actor agent or any "
+            "may change a protected path. Add a maintainer role."]
+
+
+CODEOWNERS_FILES = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
+
+
+def _owned(file: Path) -> set[str]:
+    """Return the patterns that a CODEOWNERS file has rules for, without the slashes at the ends."""
+    rules = (line.split() for line in file.read_text(encoding="utf-8").splitlines()
+             if line.strip() and not line.lstrip().startswith("#"))
+    return {rule[0].strip("/").removesuffix("/**").strip("/") for rule in rules if len(rule) > 1}  # a rule has an owner
+
+
+def codeowners_problems(root: Path, config: dict[str, Any]) -> list[str]:
+    """With `protected_paths: agent`, a person must review the PR on the host: a CODEOWNERS rule is needed."""
+    if "protected_paths" not in agent_steps(config):
+        return []
+    found = next((root / name for name in CODEOWNERS_FILES if (root / name).is_file()), None)
+    if found is None:
+        return [f"{APPROVALS_KEY}.protected_paths is agent, so a person must review the PR on the host. "
+                "Add a .github/CODEOWNERS file with a rule for each protected path, and require code owner review."]
+    paths = _mapping(config, "paths")
+    wanted = [str(item) for key in ("tests", "checks") for item in paths.get(key) or []] + [".cornerstone/"]
+    owned = _owned(found)
+    return [f"{found.relative_to(root)} has no rule for {item}. Add one, with the owner of the repo."
+            for item in wanted if item.strip("/") not in owned]
 
 
 def roles_section(config: dict[str, Any]) -> list[str]:

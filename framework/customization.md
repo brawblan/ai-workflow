@@ -413,6 +413,15 @@ the step has a floor of `evidence`. A repo can add evidence and cannot remove th
 
 - `reviewer_report`: a reviewer in a fresh session reported, with no finding of severity high. `human_review`: a person
   approved the diff on the host. The other kinds read the checks, the diff, and the PR body.
+- `approvals.enforce` is `loose` (default) or `strict`. With `strict`, K6 lets a commit change a protected path only if its
+  `Role:` trailer names a role with that path class in `may_change`. A role that is not in the table may change nothing.
+  A role with `actor: human` needs `Actor: human` on the commit, and a role with `actor: agent` needs `Actor: agent`.
+  Render writes the limits into `.cornerstone/checks/protected_paths.py`. A trailer is still a claim, so G4 stays the control.
+- With `protected_paths: agent`, `stone check` and `stone render` need a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS`, or
+  `docs/CODEOWNERS`) with a rule for each of `paths.tests`, `paths.checks`, and `.cornerstone/`. Add a rule for each other
+  protected path too, such as the folder of the harness and the instruction files. A CODEOWNERS file cannot use the
+  `[ ]` ranges of the instruction file globs, so write those names by hand. Turn on "Require review from Code Owners"
+  in the branch protection.
 - G3 and G5 are not configurable. The approver is never the role or the session that made the work
   ([gates.md](gates.md#rules), rule 3).
 - With `protected_paths: agent`, an agent commits with `Role: maintainer` and `Actor: agent`, and a person still approves

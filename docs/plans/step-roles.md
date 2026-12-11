@@ -1,6 +1,6 @@
 # Plan: configurable roles and approvals
 
-Status: part 1 in progress. Decision D138. A repo can document each role and set who passes each step.
+Status: parts 1 and 2 done. Decision D138. A repo can document each role and set who passes each step.
 
 ## Owner choices (2026-12-08)
 
@@ -17,7 +17,7 @@ that made the work. The implementer never changes tests, checks, or CI (P2). A K
 ## Parts
 
 1. The keys `roles` and `approvals`, their checks, and the rules file sections. The default output does not change.
-2. K6 with `approvals.enforce: strict`, and a code owner file for the protected paths.
+2. K6 with `approvals.enforce: strict`. With `protected_paths: agent`, `stone check` needs a CODEOWNERS rule for each protected path. Render does not write the file, because CODEOWNERS cannot use the `[ ]` ranges of the instruction globs.
 3. `stone approval <step>`: it tests the evidence of a step.
 
 ## Risks
