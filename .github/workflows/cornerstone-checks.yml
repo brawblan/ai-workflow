@@ -4,6 +4,12 @@ name: cornerstone-checks
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+# One G3 run for each PR. A new event, such as a body edit, replaces the older run.
+concurrency:
+  group: cornerstone-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -39,7 +45,7 @@ jobs:
       # it apart from the repo. The hashes pin PyYAML and the build tool. pip gets no other package.
       - name: Install stone
         env:
-          STONE_REF: f4d1f0b11a186b6b8de7d92e75da642f9ca8f047 # v1.10.0
+          STONE_REF: b67a4d2c21a0672d4c9f18e89af355a11d3ff89e # v1.11.0
         run: |
           python3 -m venv "${RUNNER_TEMP}/stone"
           cat > "${RUNNER_TEMP}/stone-requirements.txt" <<'EOF'
