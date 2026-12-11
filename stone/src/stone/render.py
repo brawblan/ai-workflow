@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from stone import accessibility, ci_role, ci_setup, code_index, context_guard, coordinator_rules, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
+from stone import accessibility, approvals, ci_role, ci_setup, code_index, context_guard, coordinator_rules, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
 from stone.template_path import template_file
 
@@ -34,7 +34,8 @@ MODEL_VALUES = {"instruction_file_max_lines"}  # template values from `defaults`
 FOLDER_DEFAULTS = {"plans": "docs/plans/", "specs": "docs/specs/", "reports": "docs/reports/"}
 COMMIT_DEFAULTS = {"by": "agent", "trailers": "commit"}
 MARKER_IF = "        if: steps.marker.outputs.cornerstone == 'true'"
-PR_TYPES = "    types: [opened, synchronize, reopened, edited, labeled, unlabeled]"
+PR_TYPES = "    types: [opened, synchronize, reopened, edited]"  # a body edit runs the G3 checks again (#371)
+PR_TYPES_OPT_IN = "    types: [opened, synchronize, reopened, edited, labeled, unlabeled]"  # a label can set the marker
 MARKER_STEP = r"""      # Opt-in adoption (#122): only a PR with a "Profile: <id>" line or the label cornerstone
       # gets the Cornerstone checks. The ID must be a profile of this repo. The repo's own CI is in
       # other workflows.
@@ -308,7 +309,7 @@ def template_values(config: dict[str, Any], model: str,
         "gate_if": gate_condition(config, opt_in),
         "marker_step": (MARKER_STEP.replace("PROFILE_IDS", "|".join(config.get("profiles") or []))
                         if opt_in else ""),
-        "pr_types": PR_TYPES if opt_in else "",
+        "pr_types": PR_TYPES_OPT_IN if opt_in else PR_TYPES,
         "ci_setup": ci_setup.block(config, MARKER_IF if opt_in else ""),
         "runs_on": ci_setup.runs_on(config),
         "marker_rule": (" If you open or edit a PR, add the line `Profile: <id>` to the PR body, "
@@ -468,6 +469,18 @@ def check_config(config: dict[str, Any], harness: Path) -> None:
         raise RenderError(f"{CONFIG}: {problems[0]}")
 
 
+def _role_values(config: dict[str, Any], registry_doc: dict[str, Any], harness_dirs: list[str]) -> dict[str, str]:
+    """Return the K6 values for approvals.enforce: the paths of each class and the paths of a role."""
+    classes = {"tests": [str(item) for item in _get(config, "paths.tests") or []],
+               "checks": [str(item) for item in _get(config, "paths.checks") or []],
+               "harness": [str(item) for item in registry_doc.get("protected_dirs") or []] + CORE_PROTECTED,
+               "instructions": ([str(item) for item in registry_doc.get("instruction_files") or []]
+                                if config.get("protect_instruction_files") is True else []),
+               "specs": [one_folder(_get(config, "paths.specs"), "specs")]}
+    everything = sorted(set(sum(classes.values(), []) + harness_dirs + CORE_PROTECTED))
+    return approvals.role_values(config, classes, everything)
+
+
 def build_components(framework: Path, config: dict[str, Any], root: Path | None = None,
                      today: dt.date | None = None,
                      allow_eval_only: bool = False) -> list[Component]:
@@ -490,8 +503,8 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
     if root is not None:
         profiles = apply_overrides(root, profiles, today or dt.date.today())
     defaults = model_profile["defaults"]
-    model_values = {name: str(defaults[name]) for name in MODEL_VALUES
-                    if defaults.get(name) not in (None, "")}
+    model_values = {**_role_values(config, registry_doc, harness_dirs), **{name: str(defaults[name])
+                    for name in MODEL_VALUES if defaults.get(name) not in (None, "")}}
 
     # With `commits.trailers: none`, K6 cannot read a role, so it is not rendered (#121).
     off = ({entry["id"] for entry in registry if entry.get("needs_trailers")}

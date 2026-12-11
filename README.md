@@ -3,7 +3,7 @@
 **Cornerstone: a framework for agent-assisted software delivery, where checks decide that work is
 done.**
 
-Version 1.10.0. All 10 profiles are supported, and each generated check blocks.
+Version 1.11.0. All 10 profiles are supported, and each generated check blocks.
 
 This repo holds Cornerstone, its `stone` CLI, the `cornerstone` plugin skills, my personal agent
 rules, and tips. Read the docs at [brawblan.github.io/ai-workflow](https://brawblan.github.io/ai-workflow/).
@@ -150,6 +150,7 @@ writes the planner, tester, and reviewer roles, so the plugin has no skill for t
 | `project-setup` | Set up a repo for agents: `constitution/` (with personas and job stories), and `AGENTS.md`. It asks only for facts the repo does not have. |
 | `ticket-delivery` | Collect the tester, reviewer, and check evidence for each acceptance criterion. Then branch, commit, rebase, and open the PR into the integration branch, with the evidence sections. |
 | `release-coordination` | Run a coordinator session that drives a release across child sessions at low token cost. |
+| `opencode-offload` | Run one small, checkable task on OpenCode in a throwaway worktree. This session reviews the patch, then commits and opens the PR. |
 | `ste-writing` | Write with Simplified Technical English rules, and add diagrams. |
 
 `setup` needs the `stone` CLI and a clone of this repo. The other skills need only `git`

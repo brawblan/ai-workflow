@@ -7,6 +7,8 @@ The Cornerstone CLI. Version 0.9 has seven commands:
 | `stone check` | Validates the framework: profile frontmatter, gate rules, check IDs, the gates table, and P12 (no vendor names in the core). It tests relative links in the Cornerstone files (see `--links` and D54). If `.cornerstone/config.yaml` exists, it validates it too. Check K18: if `constitution/personas.md` exists, it validates its format. It also tests each persona ID and job story ID in the plans. Each K18 finding is an error (D53). Check K19: if the repo has spec deltas or specs, it tests the deltas, the `apply_order` values, and the specs against a replay. Each K19 finding is an error (D53). P5: each component in an adapter component list and in `.cornerstone/manifest.yaml` must have an eval plan, and each manifest entry a `review_by` date (D43). Each manifest entry must also have an owner, and its `models_tested` must list the model of each of its result files in `evals/results/` (D50). |
 | `stone check-writing` | Check K17. Tests human-facing Markdown against the measurable rules of the [writing standard](../framework/writing.md). |
 | `stone check-evidence` | Check K14. Fails if a required section of a PR body is missing or empty: Evidence, Decision log, Review findings, or Confidence. |
+| `stone approval <step> [--body-file FILE] [--pr NUMBER] [--base BRANCH]` | Tests the evidence of a step that the config lets an agent pass (g1, g2, g4, protected_paths, waivers). It prints `ok` or `FAIL` for each item and exits with 1 if one fails, or if the approver of the step is a person. `checks_pass` and `human_review` need `--pr` and `gh`. The other items read the PR body and the diff. It cannot test who wrote the reviewer report. |
+| `stone pr-create --body-file FILE [gh pr create options]` | Runs K17, K14, and K7 on the PR body, the checks that CI runs. It calls `gh pr create` only if all three pass. `stone pr-edit <number> --body-file FILE` does the same for `gh pr edit`. `--dry-run` prints the `gh` command and calls nothing. |
 | `stone upgrade [--to V] [--apply]` | Plans the move to a new version from `framework/upgrades.yaml`: new, renamed, and removed config keys, changed files, manual steps, and a render dry run. `--apply` sets `framework_version` and renders. It stops if a person must act first. See [Upgrade Cornerstone](../docs/guides/upgrade-cornerstone.md). |
 | `stone spec apply <plan>` | Applies the spec delta of one plan (`<plans>/<plan>.spec.md`). It gives the delta the next `apply_order`, and writes the specs in `<specs>/`. It stops if a spec is not the same as a replay of the applied deltas. See [Specs](../framework/workflow-model.md#specs). |
 | `stone spec sync` | After a merge of the base branch: gives the applied deltas the orders 1 to n, and writes the specs from a replay. It overwrites a spec that is not the same as the replay. |
@@ -110,6 +112,11 @@ Add `--format github` to show the findings as annotations in a GitHub Actions ru
    K14 warns by default. Add `--mode block` to fail on findings. The G3 workflow uses `--mode block` (D49).
    Add `--section <name>` for each section that your repo requires. It replaces the default list.
 
+   To check the body and open the PR in one step, run `stone pr-create --body-file body.md --base dev
+   --title "<title>"`. It runs K17, K14, and K7 first. If a check fails, it prints the findings, does not
+   call `gh`, and exits with 1. `--base` also sets the base ref of K7 (`origin/<base>`). The command
+   refuses `--body`, `--fill`, `--web`, and the other options that change the body. Use `--body-file`.
+
 6. Render the generated files into a target repo. Write `.cornerstone/config.yaml` first (see
    [customization.md](../framework/customization.md)):
 
@@ -173,7 +180,7 @@ framework/principles.md:68: error: K17: Rule 8: The sentence has 26 words. The l
 | --- | --- |
 | 0 | No blocking finding. In `--mode warn`, K17, K14, and K7 always exit with 0. `render`: no drift. |
 | 1 | One or more blocking findings. `render`: an input is not valid, and no file was written. `eval`: one or more runs with the component failed. |
-| 2 | Wrong arguments, or `check-evidence` cannot read the PR body. K7: git cannot compare the base with `HEAD`. `eval`: the scenarios or the run config are not valid, and no run started. `render`: drift in one or more files. Render did not change those files. |
+| 2 | Wrong arguments, or `check-evidence` cannot read the PR body. `pr-create` and `pr-edit`: `gh` is not on PATH, the body file cannot be read, or the repo has no `.cornerstone/` config and checks.  K7: git cannot compare the base with `HEAD`. `eval`: the scenarios or the run config are not valid, and no run started. `render`: drift in one or more files. Render did not change those files. |
 
 `stone render` logs one line for each file to standard error: `wrote`, `skipped`, or `drift`.
 

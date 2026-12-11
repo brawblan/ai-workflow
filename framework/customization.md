@@ -87,6 +87,7 @@ ci:                                # optional. Settings of the G3 job (#163, #16
 oracles: [tests/oracles/]          # optional. The folders of the oracle files. The default is tests/oracles/. none turns the check off (see below).
 accessibility_plugin: default      # optional. default adds the accessibility plugin of the adapter. none turns it off (see below).
 coordinator_rules: default         # optional. default writes docs/coordinator-rules.md from 1.10.0. none turns it off (see below).
+offload: {executor: <name>, skill: <skill>}   # optional, opt-in. Adds the offload section to the coordinator rules. none, or no key, adds nothing (see below).
 tickets:                           # optional. Where the ticket lives (#137)
   source: github                   # github (default), or file
   path: docs/tickets/{id}.txt      # with source: file. {id} is the ticket ID.
@@ -104,6 +105,10 @@ specialists:                       # optional: reviews by a specialist agent or 
 owners:
   default: <github-username>
   solo: false                      # true if one human fills all human roles (see modes.md)
+roles:                             # optional. Documents each role. An entry replaces the default of that role (see below).
+  maintainer: {actor: any, may_change: [checks, harness, instructions, specs], note: "Changes CI and checks."}
+approvals:                         # optional. Who passes each step. The default of each step is human (see below).
+  g4: {approver: agent}
 modes_allowed: [agent-centric, hybrid, human-centric]   # the generator renders files for these
 modes:                             # optional: change the default preset of a profile
   single-ticket: agent-centric
@@ -339,11 +344,95 @@ the checks of the profiles.
 - The coordinator also tells each thread to read the file before it starts.
 - `stone upgrade` and `stone render` keep the file the same in each repo. Change the rules in the framework,
   not in the file. Render reports a hand edit as drift.
-- Set `commands.open_pr` to the command of the repo that opens a PR, for example `scripts/open-pr.sh`. The file then
+- Set `commands.open_pr` to the command of the repo that opens a PR, for example `scripts/open-pr.sh`. Cornerstone
+  has one: `stone pr-create --body-file <file>` runs the body checks and then `gh pr create`. The file then
   tells each session to use it. The command must run the PR body checks first. Without the key, the file tells the
   session to run the body checks and then `gh pr create`.
-- The G3 workflow reads the PR body when a PR opens, gets a new commit, or is reopened. A body edit does not start it
-  again, unless `adoption` is `opt-in`. The file tells each session to test the body before it opens the PR.
+- The G3 workflow reads the PR body when a PR opens, gets a new commit, is reopened, or is edited. A body edit starts
+  a new run, and it replaces the older run of the PR ([D140](README.md#decisions)). The file tells each session to test
+  the body before it opens the PR.
+
+### Offload small tasks (`offload`)
+
+In `framework_version` 1.11.0 and later, the repo config can opt in to a rules section about the offload of small
+tasks ([D139](README.md#decisions)). The owner may have a plan for a cheaper executor, which is a model that another
+harness runs. The section tells each session which tasks to give to it, and which tasks to keep. It shares the work
+between the model of the session and that plan.
+
+```yaml
+offload:
+  executor: <name>        # the name that the rules use for the executor
+  skill: <skill>          # the skill or command that runs one offloaded task
+```
+
+| Value | Effect |
+| --- | --- |
+| absent, or `none` | The rules file has no offload section. |
+| a mapping with `executor` and `skill` | Render adds the section `Offload small tasks to <name>` to `docs/coordinator-rules.md`. |
+
+- Each field is a text. Both fields are required. Another key in the mapping is a problem.
+- The key needs the rules file. If `coordinator_rules` is `none`, `stone check` reports a problem.
+- The section lists what to offload: a style fix, a mechanical edit, a first draft of tests, a first-pass review, and
+  a read-only research draft.
+- It lists what to keep in the session:
+  - shaping and design choices
+  - a change to a check, to CI, to a harness file, or to an instruction file
+  - a release step
+  - work that needs a shell, a network call, or a secret
+- The executor writes a patch only. It never commits and never pushes. The session that offloaded the task reads the
+  patch, runs the checks, commits, and opens the PR. A commit never has `Role: human` for work of the executor.
+- The skill holds the procedure. The rules file holds the policy, so a coordinator can copy it into the brief of each
+  thread. The adapter doc of the executor names the skill that the framework ships for it.
+- The key adds no check and no permission. It makes the rule explicit (P6). The review, the checks, and the CI
+  stay the controls.
+
+### Roles and approvals (`roles`, `approvals`)
+
+In `framework_version` 1.11.0 and later, the repo config can document each role and set who passes each step
+([D138](README.md#decisions)). Both keys are optional. Without them, each step needs a person, as before.
+
+K6 fails only `Role: implementer`, or no trailer, on a protected path. It does not check who wrote another trailer.
+So these keys do not make a trailer true. They make the rules explicit, and `docs/coordinator-rules.md` tells each
+session what it may pass.
+
+`roles` lists each role with `actor` (`human`, `agent`, or `any`), `may_change` (path classes), and `note`. The
+classes are `tests`, `checks`, `harness`, `instructions`, `specs` (all protected), and `source`, `plans`, `reports`,
+`ticket`, and `all`. The default roles are the six of [workflow-model.md](workflow-model.md#roles), `generator`,
+`maintainer`, and `human`. A repo entry replaces the default of that role. `implementer` never changes a protected path (P2).
+
+`approvals` has one entry for each step. `approver` is `human` (default), `check` (`g1` only), or `agent`. With `agent`,
+the step has a floor of `evidence`. A repo can add evidence and cannot remove the floor.
+
+| Step | Floor of evidence for an agent approver |
+| --- | --- |
+| `g1` | `checks_pass` |
+| `g2` | `checks_pass`, `reviewer_report` |
+| `g4` | `checks_pass`, `reviewer_report`, `confidence_high`, `no_protected_path`, and, while a person gives waivers, `no_waiver` and `under_size_limit` |
+| `protected_paths` | `checks_pass`, `reviewer_report`, `human_review` |
+| `waivers` | `checks_pass`, `reviewer_report`, `confidence_high` |
+
+- `reviewer_report`: a reviewer in a fresh session reported, with no finding of severity high. `human_review`: a person
+  approved the diff on the host. The other kinds read the checks, the diff, and the PR body.
+- `approvals.enforce` is `loose` (default) or `strict`. With `strict`, K6 lets a commit change a protected path only if its
+  `Role:` trailer names a role with that path class in `may_change`. A role that is not in the table may change nothing.
+  A role with `actor: human` needs `Actor: human` on the commit, and a role with `actor: agent` needs `Actor: agent`.
+  Render writes the limits into `.cornerstone/checks/protected_paths.py`. A trailer is still a claim, so G4 stays the control.
+- With `protected_paths: agent`, `stone check` and `stone render` need a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS`, or
+  `docs/CODEOWNERS`) with a rule for each of `paths.tests`, `paths.checks`, and `.cornerstone/`. Add a rule for each other
+  protected path too, such as the folder of the harness and the instruction files. A CODEOWNERS file cannot use the
+  `[ ]` ranges of the instruction file globs, so write those names by hand. Turn on "Require review from Code Owners"
+  in the branch protection.
+- `stone approval <step>` tests the evidence of a step that an agent may pass. It tests `no_protected_path`, `no_waiver`,
+  `under_size_limit`, `confidence_high`, and `reviewer_report` from the diff and the PR body (`--body-file`). It tests
+  `checks_pass` and `human_review` through `gh` (`--pr`). It exits with 1 if one item fails, or if the approver of the step is a
+  person. It cannot tell who wrote the reviewer report, so a person checks that the reviewer ran in a fresh session.
+- G3 and G5 are not configurable. The approver is never the role or the session that made the work
+  ([gates.md](gates.md#rules), rule 3).
+- With `protected_paths: agent`, an agent commits with `Role: maintainer` and `Actor: agent`, and a person still approves
+  the PR on the host. On GitHub the author of a PR cannot approve it. If the person and the agent use one account, keep
+  `protected_paths` at `human`.
+- With `waivers: agent`, an agent can write a waiver (P10, K22, K24, K25). A K6 waiver stays with a person: it lets a bot
+  commit change a protected path (P2).
 
 ### Code index (`code_index`)
 
@@ -465,13 +554,11 @@ file change can also fail K7. There is no config key to skip these checks for a 
 1. Edit the PR body. Add the four K14 sections: Evidence, Decision log, Review findings, and
    Confidence.
 2. If the diff is over the size limit, add a `Waiver (P10)` section with the reason.
-3. Start a new run. Push a commit, or close and open the PR again. An edit of the PR body or a
-   re-run of the job does not read the new body.
+3. The edit of the body starts a new run. A re-run of the old job does not read the new body.
 
 A bot can write its PR body again, for example when it rebases the PR. Then do these steps again.
 
-With `adoption: opt-in`, a bot PR has no marker, so K6, K7, and K14 skip it. An edit of the body
-starts a new run there.
+With `adoption: opt-in`, a bot PR has no marker, so K6, K7, and K14 skip it.
 
 A bot commit has no `Role:` trailer, so K6 counts it as an implementer commit. A bot change of a
 protected path, for example an action update in the workflow folder, fails K6. To pass it, add a

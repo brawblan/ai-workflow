@@ -455,4 +455,5 @@ the tool.
 | `sdd-plan`, `sdd-build` | Plan, Build | Removed in plugin 0.5.0 (D18). The planner, implementer, and tester role files do this work. |
 | `ticket-delivery` | Verify, Deliver | Done in plugin 0.4.0: it collects the tester, reviewer, and check output as evidence. It does not self-verify. Since plugin 0.7.0 it also branches, commits, and opens the PR with the evidence sections (K14) and the role trailers. It replaces `dev-pr`. |
 | `release-coordination` | Coordinator session ([workflow-model.md](../workflow-model.md#coordinator-session)) | New in plugin 0.9.0 (D113). Plugin only: `stone render` does not copy it into a target repo. |
+| `opencode-offload` | Build stage, with a cheaper model | New in plugin 0.10.0. Plugin only. A script runs one bounded task on OpenCode in a throwaway worktree and returns a patch. This session reviews, commits, and opens the PR. |
 | `ste-writing` | Writing standard ([writing.md](../writing.md)) | Load it in each role that writes human-facing text. Add the blind A/B eval. K17 covers the measurable rules. |

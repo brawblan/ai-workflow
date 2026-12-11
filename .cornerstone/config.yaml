@@ -1,6 +1,6 @@
 # Cornerstone repo config for this repo. Fields: framework/customization.md.
-framework_version: 1.9.0           # this repo renders from its own framework/ folder
-framework_commit: "2ad62f973dfdc4ae6f487117d5f439a240822eda"  # the commit of the tag. G3 installs stone from it.
+framework_version: 1.10.0           # this repo renders from its own framework/ folder
+framework_commit: "f4d1f0b11a186b6b8de7d92e75da642f9ca8f047"  # the commit of the tag. G3 installs stone from it.
 harness: claude-code
 model_profile: claude-5
 spec_tool: plain
@@ -37,6 +37,9 @@ checks:
   links:
     paths: [AGENTS.md, CLAUDE.md, README.md, .claude, .github, docs, evals, framework, global, plugins, stone, website, packs/README.md] # Repo docs only. packs/ is vendored (#124)
 waivers: []
+offload:                          # D139: small checkable tasks go to the executor. Adds a section to docs/coordinator-rules.md.
+  executor: OpenCode
+  skill: opencode-offload
 oracles: [stone/tests/oracles/]   # stone check-oracles (D126). The pilot is K21 (docs/plans/oracles.md).
 packs: none                      # this repo holds the packs, so it does not render them into itself (D129)
 accessibility_plugin: none        # this repo does not render the accessibility plugin into itself (D131)

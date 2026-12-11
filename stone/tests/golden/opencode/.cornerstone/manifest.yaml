@@ -103,7 +103,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: f34958ff9607dbc1889e7c9b02544c18a23f7a5697923b35a58d03bbd703224f
+    hash: fea3e2a0d79f7a5f879506dc6bef0bff96d37adf37836e62152870403b519470
   - id: config.permissions
     kind: config
     purpose: Deny an edit of a harness path and a read outside the repo, for a session with no role.

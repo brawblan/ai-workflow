@@ -113,6 +113,12 @@ verified. Say that no COAs exist, so the PR has no COA evidence.
 - Run `git push -u origin <branch-name>`.
 - Open the PR into `<base>`. Never open it into a release or production branch (for example
   `staging` or `main`), unless the repo docs say that `<base>` is that branch.
+- **Open command:** if `stone pr-create --help` runs, write the PR body to a file. Then open the PR
+  with `stone pr-create --body-file <file> --base <base> --title "<title>"`. It runs K17, K14, and K7
+  on the body, and it calls `gh pr create` only if all three pass. If a check fails, fix the body and
+  run the command again. Do not call `gh pr create` by hand to skip a check. To change the body of an
+  open PR, run `stone pr-edit <number> --body-file <file>`. If `stone` is not installed, test the body
+  with the checks of the repo, then use `gh pr create`.
 - **Profile line:** if the repo has `.cornerstone/config.yaml`, put `Profile: <id>` at the top of
   the PR body. Check K7 uses it to pick the size limit. If `profiles` has one id, use it. If it
   has more, use the profile in the ticket or the plan. If neither names one, ask the user. Do not

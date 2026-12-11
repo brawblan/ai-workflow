@@ -43,8 +43,24 @@ class AdoptionTest(unittest.TestCase):
         self.render()
         text = (self.root / WORKFLOW).read_text(encoding="utf-8")
         self.assertNotIn("marker", text)
-        self.assertNotIn("types:", text)
         self.assertIn('ADOPTION = "all"', (self.root / K6).read_text(encoding="utf-8"))
+
+    def test_pr_types_differ_by_mode_and_both_modes_cancel_older_runs(self) -> None:
+        found = {}
+        for mode, extra in (("all", ""), ("opt-in", "adoption: opt-in\n")):
+            self.render(extra)
+            workflow = self.workflow()
+            found[mode] = workflow
+            # YAML reads the key `on` as True
+            self.assertEqual(workflow[True]["pull_request"]["types"],
+                             ["opened", "synchronize", "reopened", "edited"]
+                             if mode == "all" else
+                             ["opened", "synchronize", "reopened", "edited", "labeled", "unlabeled"])
+            self.assertEqual(workflow["concurrency"], {
+                "group": "cornerstone-checks-${{ github.event.pull_request.number }}",
+                "cancel-in-progress": True,
+            })
+        self.assertNotIn("labeled", found["all"][True]["pull_request"]["types"])
 
     def test_opt_in_gates_each_cornerstone_step_on_the_marker(self) -> None:
         self.render("adoption: opt-in\n")

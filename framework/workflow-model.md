@@ -46,11 +46,14 @@ The "Role" column names the role. The [mode](modes.md#presets) decides if a huma
 | tester | Write tests from the ticket and the plan. Write the acceptance tests from the job stories of the ticket's personas. Test the public behavior. | Ticket, plan, personas file, diff, code | Test files, test report | Change source code |
 | reviewer | Find defects and scope drift. Report only gaps that affect correctness or the ticket. | Ticket, plan, diff, check output, decision log | Review findings | Change any file |
 | investigator | Read, run, and report. Used for triage, debugging analysis, audits, and spikes. | Code, logs, issues | Findings report | Change files outside its scratch area |
+| generator | Commit the output of `stone render` and `stone upgrade`. | Repo config | Generated files | Change anything else |
+| maintainer | Change CI, checks, harness files, and instruction files. | Repo config, the diff | Protected paths (not tests) | Change tests or source code in the same commit |
+| human | A person. Approves gates and commits protected paths. | Everything | Any path | None |
 
 The scratch area of the investigator is the reports path. On a branch with the `spike/` prefix, it
 is the whole work tree, except the harness and Cornerstone files. K16 stops a merge of that branch.
 
-Roles are actor-neutral. The "Must not" column applies to a human in the role too. See the
+Roles are actor-neutral, except `human`. The "Must not" column applies to a human in the role too. See the
 [separation rule for all actors](modes.md#separation-rule-for-all-actors).
 
 ### Session rules
