@@ -44,9 +44,9 @@ The `roles` list is not the order: `debugging` lists the investigator first and 
 | `{checks: G3, on_fail: <role>}` | Run G3. If it fails, start the `on_fail` role with the output, then run G3 again. |
 | `{each: task, steps: [...]}` | Repeat the steps for each task of the progress file. They cannot nest. |
 
-`stone check` tests the key. Each `role` and each `on_fail` must be in `roles`. Each `gate` must be G1, G2, or G4, and must be in
-`gates`. A profile that lists the implementer, the tester, or the reviewer must run it. G5 is never a step, because a destructive
-action is a person's (P9). The plan is [stone-run.md](../../docs/plans/stone-run.md).
+`stone check` tests the key. Each `role` and `on_fail` must be in `roles`. Each `gate` must be G1, G2, or G4, and in `gates`.
+A profile that lists the implementer, the tester, or the reviewer must run it. G5 is never a step (P9).
+The plan is [stone-run.md](../../docs/plans/stone-run.md).
 
 ## Profile template
 

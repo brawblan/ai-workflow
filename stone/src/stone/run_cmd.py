@@ -1,4 +1,4 @@
-"""`stone run` and `stone run-status`: the role runner (D150). This part plans a run and reads its journal."""
+"""`stone run` and `stone run-status`: the role runner (D150). This part plans a run."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from stone import deliver, run_journal, run_plan
+from stone import deliver, run_plan
 
 DRY_NOTE = ("The runner does not start a role yet: it needs the adapter file run.yaml. "
             "Use --dry-run to see the plan.")
@@ -62,15 +62,14 @@ def run(args: argparse.Namespace) -> int:
 
 
 def status(args: argparse.Namespace) -> int:
-    """Run `stone run-status`: print the journal and the `passes` of each task. Change nothing."""
+    """Run `stone run-status`: print the `passes` of each task. Change nothing. The journal comes in S9b."""
     try:
-        data = run_journal.read(run_journal.path_of(args.root, args.ticket))
-        print("\n".join(run_journal.summary(data)) if data else f"No run of {args.ticket} has started.")
         progress = run_plan.progress_path(args.root, deliver.config_of(args.root), args.ticket)
-        if progress.is_file():
-            for item in run_plan.read_progress(progress):
-                print(f"  task {item['id']}: passes {str(item['passes']).lower()}")
-    except (run_journal.JournalError, run_plan.RunPlanError) as error:
+        if not progress.is_file():
+            print(f"No run of {args.ticket} has started: {progress} has no file.")
+        for item in run_plan.read_progress(progress) if progress.is_file() else []:
+            print(f"  task {item['id']}: passes {str(item['passes']).lower()}")
+    except run_plan.RunPlanError as error:
         print(f"stone run-status: {error}")
         return 2
     return 0
@@ -87,6 +86,6 @@ def add_parser(commands: Any) -> None:
     runner.add_argument("--dry-run", action="store_true", help="Print the steps. Start nothing.")
     runner.add_argument("--framework", type=Path, help="Framework folder. Default: <root>/framework.")
     runner.add_argument("--root", type=Path, default=Path("."), help="Repo root. Default: '.'.")
-    state = commands.add_parser("run-status", help="Print the journal of a run and the passes of each task.")
+    state = commands.add_parser("run-status", help="Print the passes of each task of a ticket.")
     state.add_argument("ticket", help="The ticket id.")
     state.add_argument("--root", type=Path, default=Path("."), help="Repo root. Default: '.'.")

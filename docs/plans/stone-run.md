@@ -355,8 +355,8 @@ Each PR stays under 600 changed lines. The sizes include tests. The split follow
 
 | PR | Content | Protected paths | Size |
 | --- | --- | --- | --- |
-| S9a | The `run` key for `single-ticket` and `app-slice`. Its check in `stone check`. The plan builder, `--dry-run`, the journal, the progress file reader and writer, `stone run-status`. No harness. | Tests (human patch) | About 500 |
-| S9b | `run.yaml` for `claude-code`, the contract row, the loader, the prompt builder, and the role runner (start, time limit, parse, journal). `stone run --to <role>` runs roles and stops before G3. | Tests (human patch) | About 450 |
+| S9a | The `run` key for `single-ticket` and `app-slice`. Its check in `stone check`. The plan builder, `--dry-run`, the progress file reader and writer, `stone run-status`. No harness and no journal. | Tests (human patch) | About 450 |
+| S9b | The journal file and its summary in `stone run-status`. `run.yaml` for `claude-code`, the contract row, the loader, the prompt builder, and the role runner (start, time limit, parse). `stone run --to <role>` runs roles and stops before G3. | Tests (human patch) | About 560 |
 | S9c | The G3 step, the loop, `passes`, the pauses, the lock, and the resume. The guides lose three "Not built yet" lines. | Tests (human patch) | About 550 |
 | S9d | `run.yaml` for `opencode`. A new guide section in `run-the-roles.md`. The release checklist smoke line. | None | About 200 |
 | S9e | The `expect` step. The `run` key for `debugging` and `refactor-migration`. | Tests (human patch) | About 300 |
