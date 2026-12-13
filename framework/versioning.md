@@ -74,9 +74,11 @@ installed `stone`.
 
 1. On a branch from `dev`, run `python -m unittest discover -s stone/tests`, `stone check`, and
    `stone check-writing --diff origin/dev`.
-2. In `upgrades.yaml`, set `released` of the newest entry to the date of the release.
-3. Set the same version in `stone/pyproject.toml` and in `stone/src/stone/__init__.py`. Also set it in the line `Version X.Y.Z.` of `README.md` and of
-   `website/content/index.md`. A unit test compares them.
+2. Run `stone release prep X.Y.Z --dry-run`, and read the list. Then run `stone release prep X.Y.Z`.
+   It sets `released` of the newest entry of `upgrades.yaml`. It also sets the version in
+   `stone/pyproject.toml`, `stone/src/stone/__init__.py`, `README.md`, and `website/content/index.md`.
+   A unit test compares them (D143).
+3. Run `stone release notes X.Y.Z`, and read the notes. Step 7 uses them.
 4. If a skill changed, raise the version in the `plugin.json` file of the plugin.
 5. Merge the changes of steps 2 to 4 into `dev` with a PR. Then open a release PR from `dev` into `main`. Wait for the checks
    `stone`, `checks`, and `build`.
@@ -84,8 +86,8 @@ installed `stone`.
    the same history.
 7. Check that the tag rules are active (see "Protect the release tags" below). Then tag the merge
    commit `vX.Y.Z`, and push the tag. The tag starts the `pages` workflow, which
-   deploys the docs site. A push to `dev` or `main` does not deploy it. Copy the summary, the config
-   changes, and the steps of the entry into the notes of the release.
+   deploys the docs site. A push to `dev` or `main` does not deploy it. Write the notes of the release
+   with `stone release notes X.Y.Z --output <file>`.
    When you publish the release, the `zipapp` workflow attaches `stone.pyz` and `stone.pyz.sha256`.
    After it runs, download the two files and test the checksum. From the repo root, run
    `python3 <download folder>/stone.pyz check`.
