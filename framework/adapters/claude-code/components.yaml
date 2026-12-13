@@ -127,6 +127,7 @@ components:
     merge: json
     code_index_part: hooks/code-index.json   # the index permission and build hook, unless code_index: none
     context_guard_part: hooks/context-guard.json   # the guard hooks, only if limits.session_context_tokens is a number (D115, D128)
+    command_guard_part: hooks/command-guard.json   # the Bash guard entry, only if command_guard is ask or deny (D145)
     accessibility_part: hooks/accessibility-plugin.json   # the accessibility plugin entries, unless accessibility_plugin is none (D131)
     eval: evals/hook-protect-paths/
 
@@ -138,6 +139,15 @@ components:
     template: hooks/context-guard.py
     target: .cornerstone/hooks/context-guard.py
     eval: evals/hook-context-guard/        # planned (D115)
+
+  - id: hook.command-guard
+    kind: hook
+    purpose: Deny or ask before a Bash command that breaks a git rule of the repo.
+    principle: [P6, P12]
+    needs_command_guard: true                # not rendered unless command_guard is ask or deny (D145)
+    template: hooks/command-guard.py
+    target: .cornerstone/hooks/command-guard.py
+    eval: evals/hook-command-guard/        # planned (D145). The unit test test_command_guard.py runs the script.
 
   - id: check.k6
     kind: check

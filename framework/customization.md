@@ -85,6 +85,7 @@ ci:                                # optional. Settings of the G3 job (#163, #16
       - {uses: "owner/repo@<40-character sha>", with: {key: value}}
       - {run: ./scripts/ci/prepare.sh}
 oracles: [tests/oracles/]          # optional. The folders of the oracle files. The default is tests/oracles/. none turns the check off (see below).
+command_guard: none               # optional. ask or deny adds the Bash command guard hook (see below)
 accessibility_plugin: default      # optional. default adds the accessibility plugin of the adapter. none turns it off (see below).
 coordinator_rules: default         # optional. default writes docs/coordinator-rules.md from 1.10.0. none turns it off (see below).
 offload: {executor: <name>, skill: <skill>}   # optional, opt-in. Adds the offload section to the coordinator rules. none, or no key, adds nothing (see below).
@@ -520,6 +521,40 @@ code_index:
     - If `my-index` is on PATH, ask it before you search or read code.
     - Use `my-index query "<words>"`.
   build: my-index update .
+```
+
+### Command guard (`command_guard`)
+
+The instruction files give five git rules, for example "do not use `git add -A`" and "do not
+force-push". A rule in a file does not stop a session that breaks it. Set `command_guard` to add a
+hook that reads each `Bash` command ([D145](README.md#decisions)).
+
+| Value | Effect |
+| --- | --- |
+| absent, or `none` | The default: no hook file and no settings entry |
+| `ask` | The hook asks the person before a push to a protected branch |
+| `deny` | The hook blocks a push to a protected branch |
+
+With `ask` or `deny`, the hook does the following for each command. A command is split at `&&`, `||`,
+`;`, and `|`, and a leading `VAR=value`, `sudo`, or `env` is skipped.
+
+| Command | Decision |
+| --- | --- |
+| `git add -A`, `git add --all` | deny |
+| `git push` to `branches.integration` or `branches.main`, also with `HEAD`, `--all`, or no branch on one of them | the value of `command_guard` |
+| `git push --force`, `-f`, `--force-with-lease`, or a refspec that starts with `+` | ask |
+| `--no-verify` on a git command, `git commit -n` | ask |
+| `gh pr merge --auto` | ask |
+
+- The hook reads the command text only. It does not see a command that a shell builds at run time.
+  The branch rules of the host and the G3 workflow stay the controls. `stone check-host` is planned
+  to read the host rules.
+- The hook never fails the session. If it cannot read the command, it does nothing.
+- The adapter gives the form of the hook (P12). An adapter with no hook before a command gets no guard.
+- Start with `ask`. Move to `deny` after you see that no valid command gets blocked.
+
+```yaml
+command_guard: ask
 ```
 
 ### Context guard (`limits.session_context_tokens`)
