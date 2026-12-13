@@ -5,7 +5,8 @@
 # `stone eval` copies fixtures/shop and fixtures/market (gitignored) as they are, and the runs
 # inherit PATH. So make the fixtures and put `codegraph` on PATH first. The `rule` variant makes
 # the index in the run, with `codegraph init --yes --local-only`, so its cost counts the build.
-# The results of 2026-11-07 are for `stone-index`. No run uses CodeGraph yet (D135).
+# The results of 2026-11-07 are for `stone-index`. The results of 2026-12-12 are for CodeGraph
+# 1.6.7 (D135): the `rule` variant did not lower the cost (+0.0069 USD, within 2 SE).
 # `variants` replaces with and without (D69). Both variants get the same prompt, the same fixture,
 # and the same tools (Read, Grep, Glob, and `codegraph` in the `reader` list of eval.yaml).
 #   none   no text about the index (the baseline)
