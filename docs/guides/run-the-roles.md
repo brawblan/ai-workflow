@@ -62,6 +62,42 @@ To run a role with no human at the terminal, add `-p` and the prompt:
 claude --agent tester -p "Write the tests for issue #42 on branch fix/login-timeout."
 ```
 
+## Run the roles with `stone run`
+
+`stone run <profile> <ticket>` starts each headless role of a profile in a new session, in order. It
+works with the harnesses whose adapter has a `run.yaml` file: Claude Code and OpenCode. It does not
+push, open a PR, or pass a gate for you.
+
+```bash
+stone run single-ticket issue-42 --dry-run
+stone run single-ticket issue-42 --to tester
+```
+
+| Step | What `stone run` does |
+| --- | --- |
+| Gate G1, G2, G4 | Pauses with exit code 3 when a person must decide. |
+| Role implementer, tester, reviewer | Starts the role in a new process, with a prompt of paths and ids. |
+| Role shaper, planner | Pauses. Start these roles yourself, as in "Start a role". |
+| Step G3 | Pauses for now. Run `commands.all_checks`, as in "Run the checks". |
+
+After each role, the command checks that the role left no uncommitted file and did not change
+`passes`. If a check fails, the run stops. Run `stone run-status <ticket>` to see each step, its
+commits, its cost, and its log.
+
+Each role runs with the model of the `defaults.role_models` key of the model profile. To use another
+model for one role, add `--model <role>=<model>`.
+
+Limits of the OpenCode adapter:
+
+- OpenCode has no cost cap. The step cap of the role file and the time limit of `stone run` limit a run.
+- The role file holds the tools and the permissions, so run `stone render` first.
+- OpenCode reports a cost of 0 on the Go plan, and the journal shows no session id.
+- OpenCode has no flag that selects a role in its interface. Start the shaper and the planner there
+  yourself, and select the role in the interface.
+
+Each flag of a `run.yaml` file is `[TO CONFIRM]` until the smoke run of the release checklist. If a
+role does not start, read its log. The path is in the output of `stone run-status`.
+
 ## Keep the cost low
 
 - Do one ticket in a session. When the role finishes, end the session. Run `/clear` or start a new one.
