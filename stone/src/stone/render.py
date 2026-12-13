@@ -1028,8 +1028,6 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
 
     tested = results.result_models(root)
     result = Result()
-    result.executable.update(path for component in components if component.id == hooks.ID
-                             for path in component.files)  # the git hook needs the run bit
     entries = [entry for entry in manifest.get("components", [])
                if entry.get("source") == "repo"
                and not entry["id"].startswith(specialists.ID_PREFIX)]  # from the config, below
@@ -1160,8 +1158,8 @@ def _write(root: Path, files: dict[str, str], executable: frozenset[str] = froze
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
-            if path in executable:
-                target.chmod(0o755)  # a pack script with a shebang line keeps its run bit
+            if path in executable or path == hooks.PATH:
+                target.chmod(0o755)  # a pack script with a shebang line keeps its run bit. The git hook needs it.
         except OSError as error:
             raise RenderError(f"Cannot write {path}: {error}. Files written: {written}. "
                               "Run render again to complete the work.") from None
