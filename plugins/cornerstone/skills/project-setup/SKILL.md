@@ -103,9 +103,11 @@ Keep the principles in `constitution/principles.md`.
 ## 6. Check
 
 - Every link in the new and changed files resolves.
-- `git grep -n "<!-- Guide:"` finds nothing in the target files.
-- No template placeholders are left (for example `<vision>`, `<slug>`, `<command>`, `<branch>`). Read each
-  target file to confirm. A regex search also finds real HTML and generics, so do not trust it alone.
+- If `stone` is installed, `stone check` reports no `setup-leftovers` warning for the target files.
+  It finds a `<!-- Guide:` comment, a template placeholder (for example `<vision>` or `<command>`), an
+  open `TODO(`, and an `AGENTS.md` over 120 lines. Remove each one, or report each `TODO(` in step 7.
+- If `stone` is not installed, run `git grep -n "<!-- Guide:"` on the target files. Then read each file
+  for placeholders. A regex search also finds real HTML and generics, so do not trust it alone.
 - No secrets, tokens, or private hostnames are in the files.
 - The repo's lint or format command passes on the changed files.
 - If `stone` is installed, `stone check` reports no K18 finding for `constitution/personas.md`.
