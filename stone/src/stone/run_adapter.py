@@ -25,14 +25,16 @@ def problems(data: Any) -> list[str]:
     if not isinstance(data, dict):
         return ["The file must be a mapping."]
     found = [f"Unknown key '{key}'." for key in sorted(set(data) - KEYS)]
-    for key in ("argv", "interactive"):
-        if key in data and not (isinstance(data[key], list) and all(isinstance(item, str) for item in data[key])):
-            found.append(f"'{key}' must be a list of strings.")
+    found += [f"'{key}' must be a list of strings." for key in ("argv", "interactive") if key in data and not _words(data[key])]
     found += [f"'{key}' must be a mapping." for key in ("env", "output", "output_where", "unsupported")
               if data.get(key) is not None and not isinstance(data[key], dict)]
     found += [f"'{key}' must be a file path string." for key in ("parser", "tools_from")
               if key in data and not isinstance(data[key], str)]
     return found + ([] if data.get("argv") else ["'argv' is required."])
+
+
+def _words(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
 
 
 def load(framework: Path, harness: str) -> dict[str, Any]:
