@@ -27,6 +27,17 @@ Use this guide to run the checks of the repo on your machine in the same way eac
 | Short report | It prints one line for each step that passes. For a failed step, it prints the step and its last 40 lines. It saves the full output of each run in a log, and prints the path. |
 | Docs only | If every changed file is under `docs/`, it skips the unit suite. It runs `stone check`, K17, and `stone check-rules`. |
 
+## Run it on each push
+
+Render writes a git hook that runs `stone verify` before each push. It needs `framework_version` 1.12.0 or later.
+
+1. Run `stone render`. Commit `.cornerstone/hooks/pre-push` alone, with the trailers `Role: generator` and `Actor: agent`.
+2. Run `stone hook install` once on each machine. It sets `core.hooksPath` to `.cornerstone/hooks`.
+3. Push as usual. A failed check stops the push.
+
+If `core.hooksPath` already names another folder, the command stops. Use `--force` to replace it.
+Do not use `git push --no-verify` unless the person says so. A push that only deletes a branch skips the hook.
+
 ## Change the settings
 
 Add the optional key `verify` to `.cornerstone/config.yaml`. A person commits this change, with `Role: human`.

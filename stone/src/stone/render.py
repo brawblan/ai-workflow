@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from stone import accessibility, approvals, ci_role, ci_setup, code_index, context_guard, coordinator_rules, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
+from stone import accessibility, approvals, ci_role, ci_setup, code_index, context_guard, coordinator_rules, form, framework_check, hooks, oracle_tool, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
 from stone.template_path import template_file
 
@@ -571,8 +571,15 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
 def file_components(registry_doc: dict[str, Any], config: dict[str, Any], profiles: list[dict[str, Any]],
                     framework: Path, root: Path | None) -> list[Component]:
     """Return the components that are not in the adapter list: the coordinator rules and the packs."""
-    return coordinator_components(config, profiles, registry_doc) + pack_components(
-        registry_doc, config, framework, root)
+    return (coordinator_components(config, profiles, registry_doc) + hook_components(config)
+            + pack_components(registry_doc, config, framework, root))
+
+
+def hook_components(config: dict[str, Any]) -> list[Component]:
+    """Return the git pre-push hook that runs `stone verify`, from framework_version 1.12.0 (D142)."""
+    if not framework_at_least(config["framework_version"], hooks.SINCE):
+        return []
+    return [Component(hooks.ID, "hook", hooks.PURPOSE, ["P6"], "", {hooks.PATH: hooks.script()})]
 
 
 def coordinator_components(config: dict[str, Any], profiles: list[dict[str, Any]],
@@ -1151,8 +1158,8 @@ def _write(root: Path, files: dict[str, str], executable: frozenset[str] = froze
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
-            if path in executable:
-                target.chmod(0o755)  # a pack script with a shebang line keeps its run bit
+            if path in executable or path == hooks.PATH:
+                target.chmod(0o755)  # a pack script with a shebang line keeps its run bit. The git hook needs it.
         except OSError as error:
             raise RenderError(f"Cannot write {path}: {error}. Files written: {written}. "
                               "Run render again to complete the work.") from None
