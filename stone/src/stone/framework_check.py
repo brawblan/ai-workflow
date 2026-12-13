@@ -10,7 +10,7 @@ from typing import Any
 import yaml
 
 from stone import (__version__, accessibility, approvals, ci_setup, code_index, context_guard, coordinator_rules, eval_picks, eval_rates, overrides, packs, personas_check, results, specialists, specs,
-                   upgrade)
+                   upgrade, verify)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
 from stone.template_path import template_file
@@ -543,7 +543,8 @@ def check_config(root: Path, framework: Path) -> list[Finding]:
                     + ci_setup.problems(config) + code_index.problems(config)
                     + context_guard.problems(config) + packs.problems(config)
                     + accessibility.problems(config) + coordinator_rules.problems(config)
-                    + approvals.problems(config) + approvals.codeowners_problems(root, config)):
+                    + approvals.problems(config) + approvals.codeowners_problems(root, config)
+                    + verify.problems(config)):
         add(problem)
     for waiver in config.get("waivers", []):
         if waiver.get("gate") in {"G3", "G5"}:

@@ -42,7 +42,7 @@ $code_index_rule
 
 1. Read the ticket. Use only the ticket, the plan (if there is one), and the code.$ticket_location
 2. Make the smallest change that meets each acceptance criterion.
-3. Run `$command_all_checks` once, when the change is done. Run it again after you fix a failing check. Do not run it after each edit. Save the output to a file. Read only each failure and the last 40 lines.
+3. Run `stone verify` once, when the change is done. It runs `$command_all_checks` in a clean worktree. Run it again after you fix a failing check. Do not run it after each edit. It prints only the failing step and its last 40 lines, and it writes the full log to a file. Read that output. Read the log only if the output is not enough.
    If the checks still fail after your 2nd fix, stop. Write your state to files. Report that the ticket needs a session with a stronger model.
 4. Write the decision log at `${paths_plans}<ticket-id>.decisions.md`: each decision, the options,
    the choice, and the reason.

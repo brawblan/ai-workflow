@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from stone import approvals, evidence_check
+from stone import approvals, evidence_check, verify
 
 KEY = "coordinator_rules"
 DOC = "docs/coordinator-rules.md"
@@ -153,8 +153,6 @@ def _approvals(agent: list[str]) -> list[str]:
 
 def _head(config: dict[str, Any], checks: set[str], base: str) -> list[str]:
     """Return the opening sections: the PR flow, the approvals, and the local checks."""
-    all_checks = _command(config, "all_checks")
-    run_all = f"Run all checks of the repo: `{all_checks}`." if all_checks else "Run all checks of the repo."
     sections = ", ".join(evidence_check.DEFAULT_SECTIONS)
     agent = approvals.agent_steps(config)
     return [HEADER, "", "# Coordinator rules", "",
@@ -174,12 +172,27 @@ def _head(config: dict[str, Any], checks: set[str], base: str) -> list[str]:
              *_approvals(agent),
              "## Local checks", "",
              "CI minutes cost money. Do these steps before each push:", "",
-             f"1. {run_all}",
-             "2. Run them from a clean checkout, on the tool versions that CI uses.",
-             "3. If a check fails and the cause may be a flaky test, run the check again. "
-             "Do not let CI find it.",
-             "4. If the repo has a pre-push hook, let it run.",
-             "5. Do not use `--no-verify` unless the person says so in the thread.", ""]
+             *_local_steps(config), ""]
+
+
+def _local_steps(config: dict[str, Any]) -> list[str]:
+    """Return the steps of the section Local checks. `stone verify` runs the checks if the repo has a command (D142)."""
+    command = verify.command_of(config)
+    tail = ["If the repo has a pre-push hook, let it run.",
+            "Do not use `--no-verify` unless the person says so in the thread."]
+    if not command:
+        steps = ["Run all checks of the repo.", "Run them from a clean checkout, on the tool versions that CI uses.",
+                 "If a check fails and the cause may be a flaky test, run the check again. "
+                 "Do not let CI find it."]
+    else:
+        steps = [f"Run `stone verify`. It runs `{command}` in a clean worktree, with the time zone {verify.tz_of(config)}. "
+                 "It runs a failed step again once, and writes a log. It shows only the failing step "
+                 "and its last 40 lines.",
+                 "If a step fails, read that output, fix the cause, and run `stone verify` again. "
+                 "Do not run each check alone, and do not read the whole log.",
+                 "If every changed file is under `docs/`, `stone verify` skips the unit suite. "
+                 "It runs `stone check`, K17, and `stone check-rules` instead."]
+    return [f"{number}. {text}" for number, text in enumerate(steps + tail, 1)]
 
 
 def _size_section(limit: int | None, agent_waivers: bool) -> list[str]:

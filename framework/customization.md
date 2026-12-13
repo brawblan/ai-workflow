@@ -88,6 +88,11 @@ oracles: [tests/oracles/]          # optional. The folders of the oracle files. 
 accessibility_plugin: default      # optional. default adds the accessibility plugin of the adapter. none turns it off (see below).
 coordinator_rules: default         # optional. default writes docs/coordinator-rules.md from 1.10.0. none turns it off (see below).
 offload: {executor: <name>, skill: <skill>}   # optional, opt-in. Adds the offload section to the coordinator rules. none, or no key, adds nothing (see below).
+verify:                            # optional. Settings of `stone verify` (see below). No key means the defaults.
+  command: "npm run check"         # default: commands.all_checks
+  node: "24"                       # default: "24". The Node version of the run.
+  tz: UTC                          # default: UTC. The TZ of the run.
+  clean_worktree: true             # default: true. false runs in the checkout.
 tickets:                           # optional. Where the ticket lives (#137)
   source: github                   # github (default), or file
   path: docs/tickets/{id}.txt      # with source: file. {id} is the ticket ID.
@@ -385,6 +390,37 @@ offload:
   thread. The adapter doc of the executor names the skill that the framework ships for it.
 - The key adds no check and no permission. It makes the rule explicit (P6). The review, the checks, and the CI
   stay the controls.
+
+### Local verify (`verify`)
+
+`stone verify` runs the checks of the repo on your machine ([D142](README.md#decisions)). It is a command, so it
+needs no key. The optional `verify` key changes its settings. Without the key, the defaults apply.
+
+```yaml
+verify:
+  command: "npm ci && npm test"   # the command of the run. Default: commands.all_checks
+  node: "24"                      # the Node version. Default: "24". Put it in quotes.
+  tz: UTC                         # the TZ variable of the run. Default: UTC
+  clean_worktree: true            # run in a new worktree of HEAD. Default: true
+```
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `command` | `commands.all_checks` | The command to run. `stone verify` splits it at each top-level `&&` and runs each part as a step. |
+| `node` | `"24"` | The run puts this Node version first in `PATH`. It looks in `PATH`, then in `$NVM_DIR/versions/node`. If the key is set and the version is missing, the run stops. If the key is not set, the run continues with the Node on `PATH` and prints a note. |
+| `tz` | `UTC` | The value of `TZ` for each step. A test that depends on the local time zone fails the same way as in CI. |
+| `clean_worktree` | `true` | The run checks out `HEAD` in a new worktree, runs there, and removes it. Uncommitted files are not tested. `false`, or `--in-place`, runs in your checkout. |
+
+- A failed step runs once more. If the second run passes, the report says that the step was flaky. If it fails again, the
+  run stops. It prints only that step and its last 40 lines. The full output of each run goes to a log file. The report
+  prints the path.
+- If every file that the branch changes is under `docs/`, the run skips the unit suite. It runs `stone check`, K17
+  (`stone check-writing --diff <base> --mode block`), and `stone check-rules --base <base>`. The base is
+  `origin/<branches.integration>`. Use `--base` to change it.
+- The run does not install packages. A clean worktree has no `node_modules`. If the checks need an install, put it in
+  `verify.command`, for example `npm ci && npm test`.
+- The exit code is 0 if every step passes, 1 if a step fails, and 2 if the run cannot start.
+- The generated rules file `docs/coordinator-rules.md` tells each session to run `stone verify` before it pushes.
 
 ### Roles and approvals (`roles`, `approvals`)
 
