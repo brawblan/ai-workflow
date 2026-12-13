@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, packs, personas_check, results, run_plan, specialists, specs,
+from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, packs, personas_check, results, run_adapter, run_plan, specialists, specs,
                    upgrade, verify)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
@@ -494,6 +494,21 @@ def ticket_problems(config: dict[str, Any]) -> list[str]:
     return problems
 
 
+def check_run_files(framework: Path) -> list[Finding]:
+    """Each adapter `run.yaml` must have the right form, and the files that it names must exist (D151)."""
+    findings: list[Finding] = []
+    for path in sorted((framework / "adapters").glob(f"*/{run_adapter.FILE}")):
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            found = run_adapter.problems(data)
+        except yaml.YAMLError as error:
+            data, found = {}, [f"The YAML is not valid: {error}"]
+        found += [f"'{key}' names {data[key]}, which is not a file in the adapter." for key in ("parser", "tools_from")
+                  if isinstance(data, dict) and isinstance(data.get(key), str) and not (path.parent / data[key]).is_file()]
+        findings.extend(Finding(str(path), 1, CHECK, message) for message in found)
+    return findings
+
+
 def check_config(root: Path, framework: Path) -> list[Finding]:
     path = root / ".cornerstone" / "config.yaml"
     if not path.exists():
@@ -750,5 +765,5 @@ def run(root: Path, framework: Path | None = None, links: str = "default") -> li
             + check_components(root, framework)
             + check_upgrades(root, framework) + check_eval_rates(root, framework)
             + check_model_profiles(root, framework) + check_model_picks(root, framework)
-            + check_version(root) + leftovers_check.run(root)
+            + check_run_files(framework) + check_version(root) + leftovers_check.run(root)
             + personas_check.run(root) + specs.check(root))
