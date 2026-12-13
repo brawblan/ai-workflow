@@ -53,6 +53,8 @@ commands:                          # exactly as a person types them
   architecture: <command>         # K8 step
   property: <command>             # K11 step
   differential: <command>         # K12 step
+  complexity: <command>           # K9 step (from framework_version 1.12.0)
+  secrets: <command>              # K13 step (from framework_version 1.12.0)
   mutation: <command>             # K10 step. It gets BASE_REF and MUTATION_SCORE_MIN.
   all_checks: <command>
   open_pr: <command>               # optional. The command that opens a PR. It runs the PR body checks first.
@@ -179,6 +181,13 @@ writes a warning.
 | K10 | `mutation` | `scripts/mutation-score.sh` |
 | K11 | `property` | `pytest tests/property` |
 | K12 | `differential` | `pytest tests/differential` |
+| K9 | `complexity` | `ruff check --select C901 .` |
+| K13 | `secrets` | `gitleaks detect --no-banner` |
+
+K9 and K13 are baseline checks, and each profile that changes code lists them. So the G3 workflow
+renders the K9 and K13 steps from `framework_version` 1.12.0, and `stone render` warns if the config
+has no `complexity` or `secrets` command. An older `framework_version` gets no step and no warning.
+The repo chooses the tool. The framework names none (D100, D151).
 
 The K10 step gives two environment variables to the command. The command MUST read them. Most
 mutation tools do not read them, so wrap the tool in a repo script:

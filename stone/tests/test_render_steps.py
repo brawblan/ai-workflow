@@ -47,6 +47,8 @@ K23_STEP = "K23 new dependencies"  # no command key; it renders from framework 1
 K24_STEP = "K24 unpinned tools"  # no command key; it renders from framework 1.5.0 (D93)
 K25_STEP = "K25 state machines"  # no command key; it renders from framework 1.8.0 (D121)
 K26_STEP = "K26 independent evidence"  # no command key; it renders from framework 1.12.0 (D149)
+K9_STEP = "K9 complexity caps"  # a command key; it renders from framework 1.12.0 (D151)
+K13_STEP = "K13 secret scan"  # a command key; it renders from framework 1.12.0 (D151)
 ORACLES_STEP = "Oracles"  # no command key; it renders from framework 1.8.0 (D130)
 STEP_NAMES = {name for name, _ in STEPS.values()} | {K20_STEP}
 LIMIT = "limits.mutation_score_changed_code"
@@ -626,9 +628,10 @@ class AllStepsTest(FrameworkCopy):
     def setUp(self) -> None:
         super().setUp()
         self.add_profile("every-check",
-                         ["K4", "K5", "K6", "K8", "K10", "K11", "K12", "K14", "K20", "K23", "K24", "K25", "K26"])
-        self.configure(["every-check"], CHECK_COMMANDS, {"mutation_score_changed_code": 0.6})
-        config = self.root / ".cornerstone" / "config.yaml"  # K23 needs 1.5.0 (D90), K25 needs 1.8.0 (D121), K26 needs 1.12.0 (D149)
+                         ["K4", "K5", "K6", "K8", "K9", "K10", "K11", "K12", "K13", "K14", "K20", "K23", "K24", "K25", "K26"])
+        commands = {**CHECK_COMMANDS, "complexity": "radon cc -n C src/", "secrets": "gitleaks detect"}
+        self.configure(["every-check"], commands, {"mutation_score_changed_code": 0.6})
+        config = self.root / ".cornerstone" / "config.yaml"  # K23 needs 1.5.0 (D90), K25 needs 1.8.0 (D121), K26, K9, and K13 need 1.12.0 (D149, D151)
         config.write_text(config.read_text(encoding="utf-8").replace("0.8.0", "1.12.0"),
                           encoding="utf-8")
         with (self.root / ".cornerstone" / "config.yaml").open("a", encoding="utf-8") as config:
@@ -646,7 +649,7 @@ class AllStepsTest(FrameworkCopy):
             self.assertIsInstance(step, dict)
 
     def test_ac7_steps_have_the_order_of_components_yaml(self) -> None:
-        names = [name for name in self.step_names() if name in STEP_NAMES | {K23_STEP, K24_STEP, K25_STEP, K26_STEP, ORACLES_STEP}]
+        names = [name for name in self.step_names() if name in STEP_NAMES | {K23_STEP, K24_STEP, K25_STEP, K26_STEP, K9_STEP, K13_STEP, ORACLES_STEP}]
         self.assertEqual(names, registry_step_names())
 
     def test_ac7_k20_is_the_first_optional_step(self) -> None:
