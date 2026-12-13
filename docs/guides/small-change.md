@@ -106,8 +106,13 @@ K7 and K14 block (D45, D49).
 The gates do not change with the mode. The tester is always a different session from the
 implementer.
 
+## Run the roles with one command
+
+On your computer, run `stone run single-ticket <id>`. It starts the implementer, the tester, and G3,
+then the reviewer, each in a new session. It pauses for you at G1 and G4. See
+[Run the roles](run-the-roles.md#run-all-the-roles-with-one-command).
+
 ## Not built yet
 
-- A run script that starts each role in order, for agent-centric mode on your computer.
 - A CI workflow that runs the implementer, the tester, and the reviewer. The label workflow starts
   the first role only.

@@ -106,8 +106,16 @@ command fails the job, and G3 blocks (D52).
 | K19 reports the same `apply_order` after a merge | Run `stone spec sync`. Commit its output with `Role: generator`. |
 | Apply or sync says that a requirement exists, after a merge | Another branch added the same ID. In your delta, change the ID of the ADDED requirement to a free number. Then run `stone spec sync`. |
 
+## Run the build with one command
+
+After you approve the plan (G2), run `stone run app-slice <id> --from build`. For each task, the
+runner starts the implementer and the tester, and runs G3. It sets `"passes": true` for the task
+only if G3 passes. If G3 fails, it starts the implementer again with the output.
+
+Then it starts the reviewer. It stops at each gate that needs a person, and it never opens a PR. See
+[Run the roles](run-the-roles.md#run-all-the-roles-with-one-command).
+
 ## Not built yet
 
-- A pipeline that sets `passes` in the progress file. The planner writes `"passes": false`. You
-  change it by hand.
-- A run script that starts each role in order. The label workflow starts the shaper only.
+- The runner does not start the shaper or the planner. They interview you, so you start them.
+- The label workflow starts the shaper only.

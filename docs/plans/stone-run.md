@@ -35,7 +35,7 @@ In scope:
 - One ticket, on this machine, in the current checkout.
 - A headless role run for each role that needs no person: the implementer, the tester, the reviewer,
   and the investigator.
-- G3 between the roles, through the code of `stone verify`. K6 and K7 run too.
+- G3 between the roles, through the code of `stone verify`. K6 runs too. K7 stays with `stone pr-create` (D153).
 - The `passes` field of the progress file. The runner is the only writer.
 - A journal file, a stop, and a resume.
 
@@ -108,7 +108,7 @@ gets an optional front matter key, `run`. It is a list of steps. The core define
 | --- | --- |
 | `{role: <role>}` | Start the role headless, in a fresh session. |
 | `{gate: <G>}` | Read `gates` of the profile. `check`: run its program (G1: `stone check-ready`). `human`: pause. `skip`: do nothing. |
-| `{checks: G3, on_fail: <role>}` | Run K6, K7, and the checks of `stone verify`. If a check fails, start `on_fail` with the output, and run G3 again. Stop at `--max-loops`. |
+| `{checks: G3, on_fail: <role>}` | Run K6 and the checks of `stone verify`. If a check fails, start `on_fail` with the output, and run G3 again. Stop at `--max-loops`. |
 | `{each: task, steps: [...]}` | Repeat the steps for each task of the progress file. A `checks` step in it sets `passes` for the task when G3 passes. |
 
 Examples. `single-ticket`:
@@ -384,7 +384,7 @@ OpenCode may write the first draft of the S9a tests, the S9d adapter file, and t
 | A prompt injection in the ticket or a file | The role has no repo token, no push, and a limited shell. The runner passes paths only. P9 still holds: the person approves the PR. |
 | Cost grows with each loop | A cap for each role, a cap for the run, and a loop cap. The journal shows the cost of each step. |
 | `commits.by: human` | The role ends with a proposed message and the runner cannot commit it. Phase 1 refuses this config with exit 2. |
-| Local G3 differs from CI G3 | The runner runs K6, K7, and `commands.all_checks`. It does not run the "by profile" commands or K20. CI stays the evidence (P1). The runner says so in its last line. |
+| Local G3 differs from CI G3 | The runner runs K6 and `commands.all_checks`. It does not run the "by profile" commands or K20. CI stays the evidence (P1). The runner says so in its last line. |
 | A fixed flag changes in a new harness version | The flags are in `run.yaml`, marked `[TO CONFIRM]`. The release smoke run finds the change. |
 | Two runs on one ticket | The lock file. |
 

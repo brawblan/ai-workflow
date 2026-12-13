@@ -187,8 +187,8 @@ The exit criteria are:
 
 ## Not built yet
 
-- A pipeline that sets `passes` in the progress file. You set it by hand.
-- A run script that starts each role in order, and a fan-out command. The loop in step 8 is by hand.
+- `stone run` does not support this profile yet, because the tester goes first. You set `passes` and
+  start each role by hand. A fan-out command does not exist. The loop in step 8 is by hand.
 - A role that writes the K8 rules into the repo. The planner can write only in `paths.plans`.
 - A mutation tool. The repo supplies the K10 command and the differential harness.
 - K9 and K13 have no step of their own in the G3 workflow.

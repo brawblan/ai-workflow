@@ -7,5 +7,5 @@ argv: [claude, -p, --agent, $role, --model, $model, --output-format, stream-json
        --permission-mode, acceptEdits, --max-budget-usd, $budget, --allowedTools, $tools, --, $prompt]
 env: {STONE_ROLE: $role}   # the hook reads agent_type, and this is the fallback (D55)
 output_where: {type: result}
-output: {cost_usd: total_cost_usd, turns: num_turns, session: session_id}
+output: {report: result, cost_usd: total_cost_usd, turns: num_turns, session: session_id}
 interactive: [claude, --agent, $role, --, $prompt]   # for the shaper and the planner
