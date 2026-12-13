@@ -84,13 +84,12 @@ installed `stone`.
    `stone`, `checks`, and `build`.
 6. The owner merges the release PR with a merge commit. Do not squash it: `dev` and `main` must keep
    the same history.
-7. Check that the tag rules are active (see "Protect the release tags" below). Then tag the merge
-   commit `vX.Y.Z`, and push the tag. The tag starts the `pages` workflow, which
-   deploys the docs site. A push to `dev` or `main` does not deploy it. Write the notes of the release
-   with `stone release notes X.Y.Z --output <file>`.
-   When you publish the release, the `zipapp` workflow attaches `stone.pyz` and `stone.pyz.sha256`.
-   After it runs, download the two files and test the checksum. From the repo root, run
-   `python3 <download folder>/stone.pyz check`.
+7. Run `stone release tag X.Y.Z`. It tests the tag rules, the merge commit, and the version on
+   `main`. If all tests pass, it prints the commands for the tag and the release. Run them on your
+   computer, or add `--run`. The tag starts the `pages` workflow, which deploys the docs site. A push
+   to `dev` or `main` does not deploy it. When you publish the release, the `zipapp` workflow attaches
+   `stone.pyz` and `stone.pyz.sha256`.
+   After the workflows run, run `stone release verify X.Y.Z`. It tests the two runs, the two files, and the checksum.
 8. Now move this repo to the new version. Run `stone upgrade --apply`. It sets `framework_version`
    and `framework_commit` in `.cornerstone/config.yaml`, and renders. Commit the config change
    alone, with `Role: human`. Then commit the generated files alone. Open this PR into `dev`. Do
