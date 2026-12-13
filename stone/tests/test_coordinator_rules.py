@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from stone import framework_check, render
+from stone import coordinator_rules, framework_check, render
 from stone.writing_check import check_text, load_rules
 
 REPO = Path(__file__).resolve().parents[2]
@@ -169,8 +169,17 @@ class RulesTest(CoordinatorRulesCase):
 
     def test_flaky_check_is_run_again(self) -> None:
         text = self.rendered()
-        self.assertIn("flaky", text)
+        self.assertIn("stone verify", text)
+        self.assertIn("make check-everything", text)
+        self.assertIn("It runs a failed step again once", text)
+
+    def test_without_a_command_the_text_says_run_the_check_again(self) -> None:
+        text = coordinator_rules.document({}, set(), [], None, False)
         self.assertIn("run the check again", text)
+        self.assertNotIn("stone verify", text)
+
+    def test_verify_tz_is_in_the_rules_text(self) -> None:
+        self.assertIn("Asia/Tokyo", self.rendered(extra="verify: {tz: Asia/Tokyo}\n"))
 
     def test_session_rules(self) -> None:
         text = self.rendered()
