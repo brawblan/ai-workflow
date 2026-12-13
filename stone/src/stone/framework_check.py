@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, overrides, packs, personas_check, results, specialists, specs,
+from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, packs, personas_check, results, specialists, specs,
                    upgrade, verify)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
@@ -749,5 +749,5 @@ def run(root: Path, framework: Path | None = None, links: str = "default") -> li
             + check_components(root, framework)
             + check_upgrades(root, framework) + check_eval_rates(root, framework)
             + check_model_profiles(root, framework) + check_model_picks(root, framework)
-            + check_version(root)
+            + check_version(root) + leftovers_check.run(root)
             + personas_check.run(root) + specs.check(root))
