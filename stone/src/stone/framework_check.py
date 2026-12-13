@@ -81,6 +81,7 @@ def check_profiles(framework: Path) -> list[Finding]:
             continue
         data, _ = split_frontmatter(path.read_text(encoding="utf-8"))
         findings.extend(_check_profile(path, data, stages, roles, check_ids, matrix))
+        findings.extend(Finding(str(path), 1, CHECK, message) for message in run_plan.problems(data))
     return findings
 
 
@@ -115,8 +116,6 @@ def _check_profile(path: Path, data: dict[str, Any], stages: set[str], roles: se
             add(f"Gate {gate} has the value '{gates.get(gate)}'. Use one of {sorted(allowed)}.")
     if "build" in data["stages"] and "pr" in data["outputs"] and gates.get("G3") != "required":
         add("The profile builds code for a PR, but G3 is not 'required'. Set G3 to 'required'.")
-    for message in run_plan.problems(data):
-        add(message)
     expected = matrix.get(data["id"])
     actual = [str(gates.get(gate)) for gate in GATE_VALUES]
     if expected is None:

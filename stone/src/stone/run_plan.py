@@ -67,25 +67,33 @@ def _walk(steps: list[Any], roles: list[str], gates: dict[str, Any], found: list
             found.append(f"A run step must have one of {list(KINDS)}: {step!r}.")
             continue
         kind, value = keys[0], step[keys[0]]
-        extra = set(step) - {kind, "steps", "on_fail"}
-        if extra:
+        if (extra := set(step) - {kind, "steps", "on_fail"}):
             found.append(f"The run step {step!r} has an unknown key: {sorted(extra)}.")
-        if kind == "role":
-            if value not in roles:
-                found.append(f"The run role '{value}' is not in the roles of the profile.")
-            seen.append(value)
-        elif kind == "gate":
-            if value not in GATES or value not in gates:
-                found.append(f"The run gate '{value}' must be one of {list(GATES)} and in gates of the profile.")
-        elif kind == "checks":
-            if value != "G3":
-                found.append(f"The run checks step must be G3, not '{value}'.")
-            if step.get("on_fail") not in roles:
-                found.append("The checks step needs on_fail: a role of the profile.")
-        elif nested or value != EACH or not isinstance(step.get("steps"), list) or not step["steps"]:
-            found.append(f"An each step must be 'each: {EACH}' with a list of steps, and it cannot nest.")
+        if kind == "each":
+            _each(step, roles, gates, found, seen, nested)
         else:
-            _walk(step["steps"], roles, gates, found, seen, nested=True)
+            found.extend(_one(kind, value, step, roles, gates))
+            seen.extend([value] if kind == "role" else [])
+
+
+def _one(kind: str, value: Any, step: dict[str, Any], roles: list[str], gates: dict[str, Any]) -> list[str]:
+    """Return the problems of one `role`, `gate`, or `checks` step."""
+    if kind == "role":
+        return [] if value in roles else [f"The run role '{value}' is not in the roles of the profile."]
+    if kind == "gate":
+        ok = value in GATES and value in gates
+        return [] if ok else [f"The run gate '{value}' must be one of {list(GATES)} and in gates of the profile."]
+    found = [] if value == "G3" else [f"The run checks step must be G3, not '{value}'."]
+    return found + ([] if step.get("on_fail") in roles else ["The checks step needs on_fail: a role of the profile."])
+
+
+def _each(step: dict[str, Any], roles: list[str], gates: dict[str, Any], found: list[str],
+          seen: list[str], nested: bool) -> None:
+    inner = step.get("steps")
+    if nested or step["each"] != EACH or not isinstance(inner, list) or not inner:
+        found.append(f"An each step must be 'each: {EACH}' with a list of steps, and it cannot nest.")
+    else:
+        _walk(inner, roles, gates, found, seen, nested=True)
 
 
 def load_profile(framework: Path, name: str) -> dict[str, Any]:
@@ -151,15 +159,18 @@ def read_progress(path: Path) -> list[dict[str, Any]]:
     tasks = data.get("tasks") if isinstance(data, dict) else None
     if not isinstance(tasks, list) or not tasks:
         raise RunPlanError(f"{path}: 'tasks' must be a list with one task or more.")
-    ids: set[str] = set()
+    ids: list[str] = []
     for task in tasks:
-        ok = (isinstance(task, dict) and isinstance(task.get("id"), str) and task["id"] not in ids
-              and isinstance(task.get("description"), str) and isinstance(task.get("passes"), bool)
-              and isinstance(task.get("test_steps"), list))
-        if not ok:
+        if not _valid_task(task, ids):
             raise RunPlanError(f"{path}: each task needs a unique id, description, test_steps, and passes: {task!r}.")
-        ids.add(task["id"])
+        ids.append(task["id"])
     return tasks
+
+
+def _valid_task(task: Any, ids: list[str]) -> bool:
+    return (isinstance(task, dict) and isinstance(task.get("id"), str) and task["id"] not in ids
+            and isinstance(task.get("description"), str) and isinstance(task.get("passes"), bool)
+            and isinstance(task.get("test_steps"), list))
 
 
 def set_passes(path: Path, task: str, value: bool) -> None:

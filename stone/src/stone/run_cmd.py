@@ -66,7 +66,7 @@ def status(args: argparse.Namespace) -> int:
     try:
         progress = run_plan.progress_path(args.root, deliver.config_of(args.root), args.ticket)
         if not progress.is_file():
-            print(f"No run of {args.ticket} has started: {progress} has no file.")
+            print(f"No run of {args.ticket} has started.")
         for item in run_plan.read_progress(progress) if progress.is_file() else []:
             print(f"  task {item['id']}: passes {str(item['passes']).lower()}")
     except run_plan.RunPlanError as error:
