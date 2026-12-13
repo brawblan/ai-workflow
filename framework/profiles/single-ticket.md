@@ -1,7 +1,7 @@
 ---
 id: single-ticket
 name: Single ticket
-version: 0.2.0
+version: 0.3.0
 purpose: Deliver one small, clear change as one PR.
 triggers: [command, label:agent-ready]
 stages: [intake, shape, build, test, verify, review, deliver, learn]
@@ -18,6 +18,13 @@ checks: [K1, K2, K3, K6, K7, K9, K13, K14, K17, K18, K20, K21, K22, K23, K24, K2
 limits:
   pr_changed_lines: 600
 outputs: [pr]
+run:   # the order that `stone run` follows (D150)
+  - {gate: G1}
+  - {role: implementer}
+  - {role: tester}
+  - {checks: G3, on_fail: implementer}
+  - {role: reviewer}
+  - {gate: G4}
 ---
 
 # Single ticket

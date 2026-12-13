@@ -31,6 +31,23 @@ for the stage drivers of each mode, and [customization.md](../customization.md) 
 - "In a fresh session" applies only when an agent drives the stage.
 - The separation rule applies in all modes: the implementer never writes the tests.
 
+## The run key
+
+A profile can have a `run` key. It is the order that `stone run <profile> <ticket>` follows ([D150](../README.md#decisions)).
+The `roles` list is not the order: `debugging` lists the investigator first and runs the tester first. A profile with no
+`run` key is not runnable. Today `single-ticket` and `app-slice` have the key.
+
+| Step | Meaning |
+| --- | --- |
+| `{role: <role>}` | Start the role. The shaper and the planner are interactive: the runner stops and prints the command. |
+| `{gate: G1 \| G2 \| G4}` | Read the value in `gates`. `check`: run its program. `human`: pause for a person. `skip`: do nothing. |
+| `{checks: G3, on_fail: <role>}` | Run G3. If it fails, start the `on_fail` role with the output, then run G3 again. |
+| `{each: task, steps: [...]}` | Repeat the steps for each task of the progress file. They cannot nest. |
+
+`stone check` tests the key. Each `role` and `on_fail` must be in `roles`. Each `gate` must be G1, G2, or G4, and in `gates`.
+A profile that lists the implementer, the tester, or the reviewer must run it. G5 is never a step (P9).
+The plan is [stone-run.md](../../docs/plans/stone-run.md).
+
 ## Profile template
 
 Copy [`_template.md`](_template.md) to add a profile. A new profile MUST:

@@ -18,6 +18,8 @@ checks: [K1, K2, K3, K6, K7, K9, K13, K14, K17, K20, K22, K23, K24, K25, K26]
 limits:
   pr_changed_lines: 600
 outputs: [pr]                       # pr | report | labels | plan
+# run:                              # optional. The order that `stone run` follows (see README.md, "The run key").
+#   - {role: implementer}
 ---
 
 # <Name>

@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, packs, personas_check, results, specialists, specs,
+from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, packs, personas_check, results, run_plan, specialists, specs,
                    upgrade, verify)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
@@ -81,6 +81,7 @@ def check_profiles(framework: Path) -> list[Finding]:
             continue
         data, _ = split_frontmatter(path.read_text(encoding="utf-8"))
         findings.extend(_check_profile(path, data, stages, roles, check_ids, matrix))
+        findings.extend(Finding(str(path), 1, CHECK, message) for message in run_plan.problems(data))
     return findings
 
 

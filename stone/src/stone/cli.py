@@ -15,7 +15,7 @@ import yaml
 
 from stone import (__version__, approval_check, deliver, dependency_check, eval_matrix, eval_picks, evals,
                    evidence_check, framework_check, gate, hooks, host_check, independent_check, oracles_check,
-                   pr_create, ready_check, release, render, repo_rules, specialists, specs, state_check, upgrade,
+                   pr_create, ready_check, release, render, repo_rules, run_cmd, specialists, specs, state_check, upgrade,
                    usage, verify, workflow_check, writing_check)
 from stone.findings import report
 
@@ -68,6 +68,7 @@ def _add_more_commands(commands: argparse._SubParsersAction) -> None:
     host_check.add_parser(commands)
     release.add_parser(commands)
     deliver.add_parser(commands)
+    run_cmd.add_parser(commands)
     hooks.add_parser(commands)
     for name, text in (("pr-create", "Check the PR body, then open the PR with gh."),
                        ("pr-edit", "Check the PR body, then edit the PR with gh.")):
@@ -647,6 +648,8 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "check-host": host_check.main,
     "release": release.main,
     "deliver": deliver.main,
+    "run": run_cmd.run,
+    "run-status": run_cmd.status,
     "hook": hooks.main,
     "check-independent": lambda args: independent_check.run(args.body, args.base, args.mode, args.format),
     "check-states": lambda args: _check_states(args.body, None if args.all else args.base,
