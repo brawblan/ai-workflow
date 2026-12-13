@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, packs, personas_check, results, specialists, specs,
+from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, packs, personas_check, results, run_plan, specialists, specs,
                    upgrade, verify)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
@@ -115,6 +115,8 @@ def _check_profile(path: Path, data: dict[str, Any], stages: set[str], roles: se
             add(f"Gate {gate} has the value '{gates.get(gate)}'. Use one of {sorted(allowed)}.")
     if "build" in data["stages"] and "pr" in data["outputs"] and gates.get("G3") != "required":
         add("The profile builds code for a PR, but G3 is not 'required'. Set G3 to 'required'.")
+    for message in run_plan.problems(data):
+        add(message)
     expected = matrix.get(data["id"])
     actual = [str(gates.get(gate)) for gate in GATE_VALUES]
     if expected is None:
