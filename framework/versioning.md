@@ -72,6 +72,13 @@ installed `stone`.
    5. `stone check` warns about a pick past its review date, and about a pick whose model is not
       in `models`. A warning does not block the release.
 
+0a. For each minor release, run one smoke run of `stone run` for each adapter that has a `run.yaml`. It uses the real
+   harness and costs money, so CI does not run it (D152, D153).
+   1. Make a fixture repo with a ready ticket. Set the harness and the model profile of the adapter in its config, and run `stone render`.
+   2. Run `stone run single-ticket <ticket> --to implementer`. If the model pick of the profile is not available, add `--model implementer=<model>`.
+   3. Run `stone run-status <ticket>`. The step must be `done`, and `git log` must show a commit with `Role: implementer`.
+   4. If a flag of the `run.yaml` file fails, fix the file. Then remove its `[TO CONFIRM]` mark for that flag.
+
 1. On a branch from `dev`, run `python -m unittest discover -s stone/tests`, `stone check`, and
    `stone check-writing --diff origin/dev`.
 2. Run `stone release prep X.Y.Z --dry-run`, and read the list. Then run `stone release prep X.Y.Z`.

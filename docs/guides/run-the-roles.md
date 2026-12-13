@@ -65,8 +65,8 @@ claude --agent tester -p "Write the tests for issue #42 on branch fix/login-time
 ## Run all the roles with one command
 
 `stone run <profile> <ticket>` starts each headless role of a profile in order, each in a new
-process. It works for `single-ticket` and `app-slice`. The harness adapter gives the command of a
-role run (`run.yaml`).
+process. It works for `single-ticket` and `app-slice`, with the harnesses whose adapter has a
+`run.yaml` file: Claude Code and OpenCode.
 
 ```bash
 stone run single-ticket issue-42 --dry-run
@@ -77,6 +77,7 @@ stone run single-ticket issue-42 --from build
 - `--from` and `--to` take a role, a gate, or a stage. Use `--from build` to skip the shaper.
 - `--task <id>` runs one task of the progress file.
 - `--max-loops N` sets the most G3 runs for one task. The default is 3.
+- `--model <role>=<model>` uses another model for one role. The default is `defaults.role_models`.
 - `--resume` continues a stopped run. `--restart` starts again and keeps `passes`.
 
 After a role, the runner runs G3 (K6 and `stone verify`). If G3 fails, it starts the implementer
@@ -92,6 +93,17 @@ it restores a value that a role changed. It never commits, pushes, or passes a g
 
 The journal is in the git directory, so it is not tracked. Commit the work of each role yourself if
 `commits.by` is `human`. The runner does not support that setting yet.
+
+Limits of the OpenCode adapter:
+
+- OpenCode has no cost cap. The step cap of the role file and the time limit of `stone run` limit a run.
+- The role file holds the tools and the permissions, so run `stone render` first.
+- OpenCode reports a cost of 0 on the Go plan, and the journal shows no session id.
+- OpenCode has no flag that selects a role in its interface. Start the shaper and the planner there
+  yourself, and select the role in the interface.
+
+Each flag of a `run.yaml` file is `[TO CONFIRM]` until the smoke run of the release checklist. If a
+role does not start, read its log. The path is in the output of `stone run-status`.
 
 ## Keep the cost low
 

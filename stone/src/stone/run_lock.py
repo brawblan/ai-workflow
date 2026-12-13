@@ -1,4 +1,4 @@
-"""`stone run`: one run for each ticket. The lock is a file with the process id, next to the journal (D153)."""
+"""`stone run`: one run for each ticket. The lock is a file with the process id, next to the journal (D154)."""
 
 from __future__ import annotations
 

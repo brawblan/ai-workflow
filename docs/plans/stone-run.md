@@ -35,7 +35,7 @@ In scope:
 - One ticket, on this machine, in the current checkout.
 - A headless role run for each role that needs no person: the implementer, the tester, the reviewer,
   and the investigator.
-- G3 between the roles, through the code of `stone verify`. K6 runs too. K7 stays with `stone pr-create` (D153).
+- G3 between the roles, through the code of `stone verify`. K6 runs too. K7 stays with `stone pr-create` (D154).
 - The `passes` field of the progress file. The runner is the only writer.
 - A journal file, a stop, and a resume.
 
