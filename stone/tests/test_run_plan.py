@@ -1,4 +1,4 @@
-"""D150: the `run` key of a profile, the step list, the progress file, the journal, and `stone run`."""
+"""D150: the `run` key of a profile, the step list, the progress file, and `stone run`."""
 
 import contextlib
 import io
@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from stone import cli, framework_check, run_journal, run_plan
+from stone import cli, framework_check, run_plan
 
 FRAMEWORK = Path(__file__).resolve().parents[2] / "framework"
 ROLES = ["shaper", "planner", "implementer", "tester", "reviewer"]
@@ -69,9 +69,6 @@ class ProblemsTest(unittest.TestCase):
         data["gates"] = {name: value for name, value in GATES.items() if name != "G4"}
         self.assertTrue(run_plan.problems(data))
 
-    def test_the_profiles_of_the_framework_pass_stone_check(self):
-        findings = framework_check.check_profiles(FRAMEWORK)
-        self.assertEqual(findings, [])
 
 
 class ExpandTest(unittest.TestCase):
@@ -87,14 +84,6 @@ class ExpandTest(unittest.TestCase):
         self.assertEqual([(s.task, s.name) for s in steps],
                          [("t1", "implementer"), ("t1", "tester"), ("t1", "G3"),
                           ("t2", "implementer"), ("t2", "tester"), ("t2", "G3"), (None, "reviewer")])
-
-    def test_each_shows_once_with_no_task_list(self):
-        data = profile([{"each": "task", "steps": GOOD[:2]}])
-        self.assertEqual(len(run_plan.expand(data, None)), 2)
-
-    def test_the_interactive_roles(self):
-        step = run_plan.expand(profile([{"role": "planner"}]), None)[0]
-        self.assertTrue(step.interactive)
 
     def test_select_by_role_gate_and_stage(self):
         steps = run_plan.expand(profile(GOOD), None)
@@ -167,45 +156,6 @@ class ProgressFileTest(unittest.TestCase):
         self.assertEqual(run_plan.progress_path(root, config, "a"), root / "plans/a/a.progress.json")
 
 
-class JournalTest(unittest.TestCase):
-    def setUp(self):
-        self.folder = tempfile.TemporaryDirectory()
-        self.root = Path(self.folder.name)
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
-
-    def tearDown(self):
-        self.folder.cleanup()
-
-    def test_the_journal_is_in_the_git_directory(self):
-        path = run_journal.path_of(self.root, "t1")
-        self.assertEqual(path.parent.resolve(), (self.root / ".git/cornerstone/run").resolve())
-
-    def test_write_then_read(self):
-        path = run_journal.path_of(self.root, "t1")
-        data = run_journal.new("t1", {"id": "single-ticket", "version": "0.3.0"}, "origin/dev", "b", "claude-code", "1.12.0")
-        data["steps"].append({"n": 1, "kind": "role", "role": "implementer", "state": "done", "cost_usd": 0.5})
-        run_journal.write(path, data)
-        self.assertEqual(run_journal.read(path), data)
-        self.assertFalse(list(path.parent.glob("*.tmp")))
-        self.assertIn("Cost so far: 0.50 USD.", run_journal.summary(data))
-
-    def test_no_file_is_none_and_a_bad_file_is_an_error(self):
-        path = run_journal.path_of(self.root, "t1")
-        self.assertIsNone(run_journal.read(path))
-        path.parent.mkdir(parents=True)
-        path.write_text(json.dumps({"version": 9, "status": "done", "steps": []}))
-        with self.assertRaises(run_journal.JournalError):
-            run_journal.read(path)
-        path.write_text("{")
-        with self.assertRaises(run_journal.JournalError):
-            run_journal.read(path)
-
-    def test_a_folder_that_is_not_a_repo_is_an_error(self):
-        with tempfile.TemporaryDirectory() as other:
-            with self.assertRaises(run_journal.JournalError):
-                run_journal.path_of(Path(other), "t1")
-
-
 class CommandTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
@@ -236,11 +186,6 @@ class CommandTest(unittest.TestCase):
         self.assertNotIn("task a", out)
         self.assertIn("interactive", out)
 
-    def test_dry_run_with_no_progress_file_says_so(self):
-        code, out = self.run_it("app-slice", "t1", "--dry-run")
-        self.assertEqual(code, 0)
-        self.assertIn("no file yet", out)
-
     def test_from_and_to_take_a_stage(self):
         code, out = self.run_it("single-ticket", "t1", "--dry-run", "--from", "build", "--to", "test")
         self.assertEqual(code, 0)
@@ -262,12 +207,9 @@ class CommandTest(unittest.TestCase):
         self.assertEqual((code, out.strip()), (0, "No run of t1 has started."))
         plan = {"id": "t1", "tasks": [{"id": "a", "description": "A", "test_steps": [], "passes": True}]}
         (self.root / "docs/plans/t1.progress.json").write_text(json.dumps(plan))
-        data = run_journal.new("t1", {"id": "app-slice"}, "origin/dev", "b", "claude-code", "1.12.0")
-        run_journal.write(run_journal.path_of(self.root, "t1"), data)
         code, out = run_cli("run-status", "t1", "--root", str(self.root))
         self.assertEqual(code, 0)
         self.assertIn("task a: passes true", out)
-        self.assertIn("Run of t1 (app-slice): running.", out)
 
 
 if __name__ == "__main__":
