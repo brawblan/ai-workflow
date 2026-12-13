@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from stone import approvals, evidence_check, gate
+from stone import approvals, evidence_check, gate, independent_check
 
 CHECKS = Path(".cornerstone/checks")
 LIB = Path(".cornerstone/lib/path_match.py")
@@ -85,6 +85,10 @@ def reviewer_report(context: Context) -> Result:
     return True, "'Review findings' has text and no finding of severity high. Who reviewed is not tested"
 
 
+def tester_commit(context: Context) -> Result:
+    return independent_check.tester_commit(context.root, context.base)
+
+
 def confidence_high(context: Context) -> Result:
     text = _section(context.body, "confidence") or ""
     level = LEVEL.search(text)
@@ -127,7 +131,8 @@ def under_size_limit(context: Context) -> Result:
 
 
 TESTS: dict[str, Callable[[Context], Result]] = {
-    "checks_pass": checks_pass, "reviewer_report": reviewer_report, "confidence_high": confidence_high,
+    "checks_pass": checks_pass, "reviewer_report": reviewer_report, "tester_commit": tester_commit,
+    "confidence_high": confidence_high,
     "human_review": human_review, "no_protected_path": no_protected_path, "no_waiver": no_waiver,
     "under_size_limit": under_size_limit,
 }

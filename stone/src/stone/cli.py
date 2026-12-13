@@ -14,8 +14,9 @@ from typing import Any
 import yaml
 
 from stone import (__version__, approval_check, dependency_check, eval_matrix, eval_picks, evals, evidence_check,
-                   framework_check, gate, hooks, host_check, oracles_check, pr_create, ready_check, release, render,
-                   repo_rules, specialists, specs, state_check, upgrade, usage, verify, workflow_check, writing_check)
+                   framework_check, gate, hooks, host_check, independent_check, oracles_check, pr_create, ready_check,
+                   release, render, repo_rules, specialists, specs, state_check, upgrade, usage, verify,
+                   workflow_check, writing_check)
 from stone.findings import report
 
 
@@ -160,6 +161,25 @@ def _add_scoped_check(commands: Any, name: str, help_text: str, base_help: str, 
     command.add_argument("--format", choices=["text", "github"], default="text")
 
 
+def _add_pr_checks(commands: Any) -> None:
+    """Add the checks that read a PR: K24, K25, and K26."""
+    _add_scoped_check(commands, "check-workflows", "K24: report an unpinned tool in a CI workflow.",
+                      "Read the workflows that the PR changes.", "Read each tracked workflow.")
+    _add_scoped_check(commands, "check-states", "K25: report a state type that has no transition table.",
+                      "Read the source files that the PR changes.", "Read each tracked source file.")
+    _add_independent(commands)
+
+
+def _add_independent(commands: Any) -> None:
+    independent = commands.add_parser("check-independent",
+                                      help="K26: report a PR with no tester commit or no reviewer report.")
+    independent.add_argument("body", help="The PR body file. Use '-' to read standard input.")
+    independent.add_argument("--base", required=True, help="The base ref, for example origin/dev.")
+    independent.add_argument("--mode", choices=["warn", "block"], default="warn",
+                             help="warn: report only (1.x). block: fail on findings.")
+    independent.add_argument("--format", choices=["text", "github"], default="text")
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="stone", description="Cornerstone CLI.")
     parser.add_argument("--version", action="version", version=f"stone {__version__}")
@@ -264,10 +284,7 @@ def _parser() -> argparse.ArgumentParser:
                       help="warn: report only (1.x). block: fail on findings.")
     deps.add_argument("--format", choices=["text", "github"], default="text")
 
-    _add_scoped_check(commands, "check-workflows", "K24: report an unpinned tool in a CI workflow.",
-                      "Read the workflows that the PR changes.", "Read each tracked workflow.")
-    _add_scoped_check(commands, "check-states", "K25: report a state type that has no transition table.",
-                      "Read the source files that the PR changes.", "Read each tracked source file.")
+    _add_pr_checks(commands)
 
     ready = commands.add_parser("check-ready",
                                 help="K21: report a Definition of Ready field that is missing or "
@@ -629,6 +646,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "check-host": host_check.main,
     "release": release.main,
     "hook": hooks.main,
+    "check-independent": lambda args: independent_check.run(args.body, args.base, args.mode, args.format),
     "check-states": lambda args: _check_states(args.body, None if args.all else args.base,
                                                args.mode, args.format),
 }

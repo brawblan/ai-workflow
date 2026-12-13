@@ -216,6 +216,10 @@ components:
         name: K25 state machines
         when: {check: K25}
         template: workflows/steps/k25-states.yml
+      - id: k26
+        name: K26 independent evidence
+        when: {check: K26}
+        template: workflows/steps/k26-independent.yml
       - id: oracles
         name: Oracles
         needs: oracles                       # not rendered if the repo config has oracles: none (D130)
