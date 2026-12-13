@@ -1,4 +1,4 @@
-"""D151: the adapter file run.yaml, the role runner, the journal, and `stone run` with a fake harness."""
+"""D152: the adapter file run.yaml, the role runner, the journal, and `stone run` with a fake harness."""
 
 import contextlib
 import io
@@ -103,6 +103,7 @@ class RunTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "t"), self.git("config", "user.email", "t@x")
         (self.root / ".cornerstone").mkdir()
         (self.root / ".cornerstone/config.yaml").write_text("harness: fake\nbranches: {integration: main}\n")
         (self.root / "docs/plans").mkdir(parents=True)
