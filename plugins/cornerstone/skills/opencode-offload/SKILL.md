@@ -32,8 +32,9 @@ If you are not sure that the task is bounded, do not offload it.
 
 ## Before you start
 
-1. Run `opencode --version` and `opencode auth list`. If OpenCode is missing or not signed in, stop.
-   Ask the owner to sign in. Do not read or handle the credentials.
+1. Run `bash <skill-folder>/scripts/offload.sh --preflight`. It checks `opencode --version` and
+   `opencode auth list`. If OpenCode is missing or not signed in, stop. Ask the owner to sign in.
+   Do not read or handle the credentials. A normal run does this check first.
 2. Pick the model. The default is `opencode-go/claude-haiku-5-5`. It had the best pass rate for the
    cost in the repo's role evals for the implementer, tester, planner, and investigator. For a
    review, use `opencode-go/gpt-6-luna`. Run `opencode models` to see the current list. If the repo
@@ -62,9 +63,17 @@ If you are not sure that the task is bounded, do not offload it.
    removes the worktree.
 4. **Read the patch.** Read all of it. Check that it does the task and nothing else. If it is wrong,
    change the task and run again once. If it fails twice, do the task yourself.
-5. **Apply it.** In the real working tree, run `git apply --check <patch>`, then `git apply <patch>`.
-6. **Run the repo checks.** Use the commands in the repo `AGENTS.md`. OpenCode could not run them.
-7. **Ship it.** Follow the `ticket-delivery` skill. Use the repo commit trailers, for example
+5. **Apply it and run the repo checks.** OpenCode could not run the checks. Use the command in the
+   repo `AGENTS.md`.
+
+   ```bash
+   bash <skill-folder>/scripts/offload.sh --apply <patch> --check "<repo check command>"
+   ```
+
+   The script refuses a patch that changes a protected path. It runs `git apply --check`, then
+   `git apply`, then your check command. If a step fails, it stops and exits with a code that is not 0.
+   Without `--check`, run the repo checks yourself before you commit.
+6. **Ship it.** Follow the `ticket-delivery` skill. Use the repo commit trailers, for example
    `Role: implementer` and `Actor: agent`. In the PR body, say that OpenCode wrote the first draft,
    name the model, and give the token counts from the script output. Do not claim a cost that you did
    not measure.
