@@ -17,7 +17,7 @@ and a CLI that turns the rules into files for your repo.
   Deliver, and Learn. A shaper, a planner, an implementer, a tester, a reviewer, and an
   investigator do the work.
 - **Gates.** A human approves the ticket, the plan, and the change. Only CI passes the checks gate.
-- **A code index.** CodeGraph is a local index of the symbols and calls in a repo. An agent asks it where a symbol is, who calls it, and what a change affects, and reads fewer files. No eval of this repo has measured it yet ([evidence](docs/guides/code-index.md#result-first)). Guide: [Use the code index](docs/guides/code-index.md).
+- **A code index.** CodeGraph is a local index of the symbols and calls in a repo. An agent asks it where a symbol is, who calls it, and what a change affects, and reads fewer files. The eval of this repo found no cost saving on small repos ([evidence](docs/guides/code-index.md#result-first)). Guide: [Use the code index](docs/guides/code-index.md).
 - **Profiles.** Ten profiles set the plan form and the gates for each type of work, from a spike to
   a full project.
 - **A neutral core.** The core never names a tool. An adapter turns it into files for one harness.

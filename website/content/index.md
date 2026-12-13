@@ -32,7 +32,7 @@ The rest of your workflow stays the same.
 | [Hooks](framework/adapters/claude-code.md) | Local guards. For example, a hook stops the implementer when it tries to change a test. |
 | [Adapters and model profiles](framework/adapters/contract.md) | The only place for harness and model details. Claude Code is the full adapter. OpenCode supports eval runs. |
 | [`stone` CLI](stone/README.md) | Writes the roles, hooks, and CI checks into your repo. It also validates the framework and the writing. |
-| [Code index](docs/guides/code-index.md) | CodeGraph is a local index of the symbols and calls in a repo. An agent asks it where a symbol is, who calls it, and what a change affects, and reads fewer files. No eval of this repo has measured it yet ([evidence](docs/guides/code-index.md#result-first)). |
+| [Code index](docs/guides/code-index.md) | CodeGraph is a local index of the symbols and calls in a repo. An agent asks it where a symbol is, who calls it, and what a change affects, and reads fewer files. The eval of this repo found no cost saving on small repos ([evidence](docs/guides/code-index.md#result-first)). |
 | [Plugin skills](docs/guides/README.md) | `setup`, `project-setup`, `ticket-delivery`, and `ste-writing`, for use in the agent session. |
 | [Evals and lifecycle review](framework/lifecycle.md) | A test and a review date for each part, so that a part with no evidence leaves. |
 | [Research dossier](docs/research/dossier.md) | The cited evidence for each rule. |
