@@ -4,7 +4,7 @@ versions:
   - version: 1.12.0
     kind: minor
     released: null
-    summary: New command stone verify runs the checks of the repo in a clean worktree. It sets TZ and the Node version, runs a failed step once more, writes a log, and prints only the failing step and its last 40 lines. If every changed file is under docs/, it skips the unit suite (D142). New optional key verify sets the command, the Node version, the time zone, and the clean worktree. Without the key, the defaults apply. The section Local checks of docs/coordinator-rules.md tells each session to run stone verify.
+    summary: New command stone verify runs the checks of the repo in a clean worktree. It sets TZ and the Node version, runs a failed step once more, writes a log, and prints only the failing step and its last 40 lines. If every changed file is under docs/, it skips the unit suite (D142). New optional key verify sets the command, the Node version, the time zone, and the clean worktree. Without the key, the defaults apply. The section Local checks of docs/coordinator-rules.md tells each session to run stone verify. New generated file .cornerstone/hooks/pre-push runs stone verify before each push. New command stone hook install turns it on.
     config:
       added:
         - {key: verify, default: "command: commands.all_checks, node: \"24\", tz: UTC, clean_worktree: true", note: "A mapping with the optional fields command, node (a text, in quotes), tz, and clean_worktree. No key means the defaults. See stone verify (D142)."}
@@ -12,8 +12,10 @@ versions:
       removed: []
     files:
       - {path: docs/coordinator-rules.md, change: changed, note: "The section Local checks names stone verify, if the repo has commands.all_checks or verify.command (D142)."}
+      - {path: .cornerstone/hooks/pre-push, change: added, note: "Only with framework_version 1.12.0 or later. A shell script that runs stone verify. It has no effect until a person runs stone hook install (D142)."}
     steps:
       - "Run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
+      - "To run stone verify before each push, run stone hook install once on each machine. It sets core.hooksPath to .cornerstone/hooks."
       - "To change what stone verify does, set verify in .cornerstone/config.yaml. Commit the config change alone, with Role human."
   - version: 1.11.0
     kind: minor

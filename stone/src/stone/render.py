@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from stone import accessibility, approvals, ci_role, ci_setup, code_index, context_guard, coordinator_rules, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
+from stone import accessibility, approvals, ci_role, ci_setup, code_index, context_guard, coordinator_rules, form, framework_check, hooks, oracle_tool, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
 from stone.template_path import template_file
 
@@ -571,8 +571,15 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
 def file_components(registry_doc: dict[str, Any], config: dict[str, Any], profiles: list[dict[str, Any]],
                     framework: Path, root: Path | None) -> list[Component]:
     """Return the components that are not in the adapter list: the coordinator rules and the packs."""
-    return coordinator_components(config, profiles, registry_doc) + pack_components(
-        registry_doc, config, framework, root)
+    return (coordinator_components(config, profiles, registry_doc) + hook_components(config)
+            + pack_components(registry_doc, config, framework, root))
+
+
+def hook_components(config: dict[str, Any]) -> list[Component]:
+    """Return the git pre-push hook that runs `stone verify`, from framework_version 1.12.0 (D142)."""
+    if not framework_at_least(config["framework_version"], hooks.SINCE):
+        return []
+    return [Component(hooks.ID, "hook", hooks.PURPOSE, ["P6"], "", {hooks.PATH: hooks.script()})]
 
 
 def coordinator_components(config: dict[str, Any], profiles: list[dict[str, Any]],
@@ -1021,6 +1028,8 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
 
     tested = results.result_models(root)
     result = Result()
+    result.executable.update(path for component in components if component.id == hooks.ID
+                             for path in component.files)  # the git hook needs the run bit
     entries = [entry for entry in manifest.get("components", [])
                if entry.get("source") == "repo"
                and not entry["id"].startswith(specialists.ID_PREFIX)]  # from the config, below

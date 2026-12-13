@@ -14,7 +14,7 @@ from typing import Any
 import yaml
 
 from stone import (__version__, approval_check, dependency_check, eval_matrix, eval_picks, evals, evidence_check,
-                   framework_check, gate, oracles_check, pr_create, ready_check, render, repo_rules,
+                   framework_check, gate, hooks, oracles_check, pr_create, ready_check, render, repo_rules,
                    specialists, specs, state_check, upgrade, usage, verify, workflow_check, writing_check)
 from stone.findings import report
 
@@ -64,6 +64,7 @@ def _add_more_commands(commands: argparse._SubParsersAction) -> None:
     _add_check_oracles(commands)
     _add_usage(commands)
     verify.add_parser(commands)
+    hooks.add_parser(commands)
     for name, text in (("pr-create", "Check the PR body, then open the PR with gh."),
                        ("pr-edit", "Check the PR body, then edit the PR with gh.")):
         commands.add_parser(name, help=text, add_help=False)  # _parse sends these two to pr_create
@@ -623,6 +624,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "eval": _eval,
     "usage": _usage,
     "verify": verify.main,
+    "hook": hooks.main,
     "check-states": lambda args: _check_states(args.body, None if args.all else args.base,
                                                args.mode, args.format),
 }

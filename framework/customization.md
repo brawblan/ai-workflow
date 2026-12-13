@@ -421,6 +421,11 @@ verify:
   `verify.command`, for example `npm ci && npm test`.
 - The exit code is 0 if every step passes, 1 if a step fails, and 2 if the run cannot start.
 - The generated rules file `docs/coordinator-rules.md` tells each session to run `stone verify` before it pushes.
+- In `framework_version` 1.12.0 and later, render also writes the git hook `.cornerstone/hooks/pre-push`. The hook runs
+  `stone verify`. It does nothing until you run `stone hook install`. That command sets `core.hooksPath` to
+  `.cornerstone/hooks` in the git config of the repo. It stops if `core.hooksPath` names another folder, unless you
+  use `--force`. A push that only deletes a branch skips the hook. `git push --no-verify` skips it too. The rules file says
+  that only the person may allow `--no-verify`.
 
 ### Roles and approvals (`roles`, `approvals`)
 
