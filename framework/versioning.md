@@ -107,7 +107,7 @@ enforce these rules for each `v*` tag:
 | Update or move a tag | No person, also not the owner |
 | Delete a tag | No person, also not the owner |
 
-Set up the rules once, and read them back before each release. The host commands are in the
+Set up the rules once. `stone check-host` reads them back ([D144](README.md#decisions)), and `stone release tag` tests them again before each release. The host commands are in the
 adapter doc ([D94](README.md#decisions)). If a release is bad, do not move or delete its tag.
 Release a new patch version.
 
