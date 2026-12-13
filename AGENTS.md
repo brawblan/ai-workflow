@@ -8,30 +8,18 @@ Cornerstone, a tool-neutral framework for agent-assisted delivery with its `ston
 
 | Path | What it is |
 | --- | --- |
-| `plugins/cornerstone/skills/` | Skills in the open `SKILL.md` format. Generic: no repo-specific facts. |
-| `.claude-plugin/marketplace.json`, `plugins/cornerstone/.claude-plugin/plugin.json` | Plugin marketplace and plugin version |
 | `global/` | The owner's personal rules and settings. `install.sh` links them into `~/.claude`. |
-| `framework/` | Cornerstone: principles, modes, gates, checks, profiles, adapters, generator design |
 | `framework/adapters/` | The only place for harness, vendor, model, and spec-tool details (P12) |
 | `docs/research/dossier.md` | The cited evidence for the framework |
-| `docs/tips/` | How the owner works, and why |
-| `stone/` | The `stone` CLI (Python 3.11+, PyYAML only) and its tests |
-| `mkdocs.yml`, `website/` | The docs site, https://brawblan.github.io/ai-workflow/. `website/content/` mirrors the repo folders with symlinks. |
-| `.github/workflows/stone.yml` | CI: unit tests, `stone check`, and K17 |
+| `website/content/` | Symlinks that mirror the repo folders for the docs site (https://brawblan.github.io/ai-workflow/) |
 
-## Commands
+## Checks
 
-| Task | Command |
+| Change | Run before a push |
 | --- | --- |
-| Install the CLI | `pip install ./stone` |
-| Unit tests. Add `-q` to show only failures. The parallel runner is about 3 times faster | `python stone/tests/run_parallel.py` (or `python -m unittest discover -s stone/tests`) |
-| Validate the framework | `stone check` |
-| Writing check (K17) on your changes | `stone check-writing --diff origin/dev` |
-| Action pins, plugin version bump, event text in `env`, and commit message format (R1 to R4, D78, D97, D98) | `stone check-rules --base origin/dev` |
-| Validate the plugin | `claude plugin validate .` |
-| Preview the docs site | `pip install -r website/requirements.txt && mkdocs serve` |
-| Try a skill before you push | `claude --plugin-dir plugins/cornerstone` |
-| All checks before a push | `python stone/tests/run_parallel.py -q && stone check && stone check-writing --diff origin/dev && stone check-rules --base origin/dev` |
+| Any change | `python stone/tests/run_parallel.py -q && stone check && stone check-writing --diff origin/dev && stone check-rules --base origin/dev` |
+| Every changed file is under `docs/` | `stone check && stone check-writing --diff origin/dev && stone check-rules --base origin/dev`. Skip the unit tests. |
+| A skill | Also `claude plugin validate .` |
 
 ## Rules for every task
 
@@ -42,33 +30,16 @@ Cornerstone, a tool-neutral framework for agent-assisted delivery with its `ston
 - If the code and a doc disagree, stop and ask. Do not choose a side.
 - Before a destructive action (delete, force push, overwrite, tag move), show a WARNING and get
   approval.
-- Keep each PR under the size limit (P10). The limit is `limits.pr_changed_lines` in the profile, or
-  the default in [customization.md](framework/customization.md). If a PR is larger, split it, or
-  record a waiver in the PR body.
 
 ## Code index
 
-- If `codegraph` is on PATH, ask the code index before you search or read code. Then read only the lines that it gives.
-- Use `codegraph explore "<question>"`, `codegraph node <symbol or file>`, `codegraph callers <symbol>`, or `codegraph impact <symbol>`.
-- If it says that CodeGraph is not initialized, run `codegraph init --yes --local-only` once.
+If `codegraph` is on PATH, use `codegraph explore "<question>"` before you search or read code.
 
-## Framework changes
+## Framework and skills
 
-Before you change `framework/`, read [framework/contributing.md](framework/contributing.md). The core stays
-tool-neutral, and `stone check` fails on a vendor name in it.
-
-## Skills
-
+- Before you change `framework/`, read [framework/contributing.md](framework/contributing.md).
 - Keep skills generic. Repo facts go in the target repo's `AGENTS.md`.
-- If you change a skill, increase `version` in `plugins/cornerstone/.claude-plugin/plugin.json`.
-  R2 checks this.
-
-## Code
-
-- Python 3.11+, with type hints, clear function names, and idempotent operations.
-- Use `unittest` for tests. Do not add a dependency without a reason in the PR body.
-- In GitHub Actions, pin each action to a commit SHA and set minimum permissions.
-- Pass event text (for example a PR body) to a step through `env`, not inline in `run`.
+- Tests use `unittest`. The CLI uses PyYAML only.
 
 ## Branches and PRs
 
@@ -76,21 +47,20 @@ tool-neutral, and `stone check` fails on a vendor name in it.
   GitHub repo is still `main`.
 - Branch from `dev`. Name branches `feature/<slug>`, `fix/<slug>`, or `chore/<slug>`.
 - Open each PR into `dev`. Never push to `dev` or `main` directly. Never force-push a shared branch.
-- A release is a PR from `dev` into `main`, then a tag `vX.Y.Z` on the merge commit. The tag deploys
-  the docs site. Steps: [versioning.md](framework/versioning.md#release-checklist). A docs change
-  between releases: [versioning.md](framework/versioning.md#a-docs-change-between-releases).
-- Commit messages: `type(scope): summary` (for example `feat(stone): ...`, `docs(framework): ...`).
-  Explain why in the body.
-- Role trailers: a commit that changes a protected path (`.cornerstone/`, `.claude/`, `.github/workflows/`,
-  `stone/tests/`) gets `Role: human` and is a commit of its own. K6 fails
-  `Role: implementer` on these paths. Do not rewrite a pushed commit to fix a trailer. Put
-  `Role: generator` on a commit that holds only `stone render` or `stone upgrade` output.
-- PR body: use the nine sections of the `ticket-delivery` skill, each under its own heading. K14 tests the
-  last four. If a section does not apply, write `None` and the reason.
+- A release is a PR from `dev` into `main`, then a tag `vX.Y.Z` on the merge commit.
+  Steps: [versioning.md](framework/versioning.md#release-checklist). A docs change between
+  releases: [versioning.md](framework/versioning.md#a-docs-change-between-releases).
+- Explain why in the commit body.
+- Role trailers: a commit that changes a protected path (`.cornerstone/`, `.claude/`,
+  `.github/workflows/`, `stone/tests/`) gets `Role: human` and is a commit of its own. Do not
+  rewrite a pushed commit to fix a trailer. Put `Role: generator` on a commit that holds only
+  `stone render` or `stone upgrade` output.
+- PR body: use the nine sections of the `ticket-delivery` skill, each under its own heading. If a
+  section does not apply, write `None` and the reason.
 
 ## Writing
 
-- Human-facing text follows ASD-STE100 (K17 checks it). Scope: [framework/writing.md](framework/writing.md).
+- Human-facing text follows ASD-STE100. Scope: [framework/writing.md](framework/writing.md).
   Rules: [ste.md](plugins/cornerstone/skills/ste-writing/references/ste.md).
 - Do not rewrite old text only for style. To keep a correct word that K17 flags, add
   `<!-- ste-ignore -->` at the end of that line.
