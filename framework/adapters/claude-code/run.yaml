@@ -1,4 +1,4 @@
-# How `stone run` starts one headless role run in this harness (D151). stone fills $role, $model,
+# How `stone run` starts one headless role run in this harness (D152). stone fills $role, $model,
 # $budget, and $prompt. An item that is only $tools becomes the tool list of the role, from the `tools`
 # map of `tools_from`. Unlike eval.yaml, this run keeps the user-level rules. Each flag is [TO CONFIRM].
 parser: parsers/claude_code.py

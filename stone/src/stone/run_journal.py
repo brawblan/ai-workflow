@@ -1,4 +1,4 @@
-"""`stone run`: the journal, one record for each step that ran. It is in the git directory, so it is not tracked (D151)."""
+"""`stone run`: the journal, one record for each step that ran. It is in the git directory, so it is not tracked (D152)."""
 
 from __future__ import annotations
 

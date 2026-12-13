@@ -1,4 +1,4 @@
-"""`stone run`: read the adapter file `run.yaml`, the command of one headless role run (D151, P12)."""
+"""`stone run`: read the adapter file `run.yaml`, the command of one headless role run (D152, P12)."""
 
 from __future__ import annotations
 

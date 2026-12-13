@@ -1,4 +1,4 @@
-"""`stone run`: start one role in a fresh headless session and read its result (D151).
+"""`stone run`: start one role in a fresh headless session and read its result (D152).
 
 The command is the argument list that the adapter file gives (`run_adapter`). This module adds the
 prompt, the model, a minimal environment, a time limit, and the parse of the output.

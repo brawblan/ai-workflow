@@ -1,4 +1,4 @@
-"""`stone run` and `stone run-status`: the role runner (D150, D151). This part starts the headless roles."""
+"""`stone run` and `stone run-status`: the role runner (D150, D152). This part starts the headless roles."""
 
 from __future__ import annotations
 
@@ -208,7 +208,7 @@ def status(args: argparse.Namespace) -> int:
 
 def add_parser(commands: Any) -> None:
     """Add `run` and `run-status` to the subparsers of the CLI."""
-    runner = commands.add_parser("run", help="Start each role of a profile for one ticket (D150, D151).")
+    runner = commands.add_parser("run", help="Start each role of a profile for one ticket (D150, D152).")
     runner.add_argument("profile", help="A profile id with a run key, for example single-ticket.")
     runner.add_argument("ticket", help="The ticket id. It is the <id> of the plan files.")
     runner.add_argument("--from", dest="start", metavar="STEP", help="First step: a role, a gate, or a stage.")

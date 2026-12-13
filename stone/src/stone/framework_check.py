@@ -495,7 +495,7 @@ def ticket_problems(config: dict[str, Any]) -> list[str]:
 
 
 def check_run_files(framework: Path) -> list[Finding]:
-    """Each adapter `run.yaml` must have the right form, and the files that it names must exist (D151)."""
+    """Each adapter `run.yaml` must have the right form, and the files that it names must exist (D152)."""
     findings: list[Finding] = []
     for path in sorted((framework / "adapters").glob(f"*/{run_adapter.FILE}")):
         try:
