@@ -163,7 +163,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/implementer.md
-    hash: 336ef6506c822a81b5a82ac1773c22c9bffe8de2c30873cb15e5c087c0a7f0ee
+    hash: c76cd83eeb03cc0712d3441991765a1edf3381c0bca1aaa7ddd67e5d35ce2ae7
   - id: role.investigator
     kind: role
     purpose: Read, run, and report. Write only in the reports path, or anywhere on a spike branch.
