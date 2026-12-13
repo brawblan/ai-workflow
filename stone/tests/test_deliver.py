@@ -19,10 +19,12 @@ exit "${GH_EXIT:-0}"
 """
 
 
+IDENTITY = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
+
+
 def git(cwd, *args):
-    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
-           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
-    return subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
 
 
 def commit(cwd, name, text="x\n"):
@@ -40,6 +42,9 @@ def run(*argv):
 
 class DeliverCase(unittest.TestCase):
     def setUp(self):
+        identity = mock.patch.dict(os.environ, IDENTITY)  # the rebase in the code commits too, and CI has no git identity
+        identity.start()
+        self.addCleanup(identity.stop)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         base = Path(tmp.name).resolve()
