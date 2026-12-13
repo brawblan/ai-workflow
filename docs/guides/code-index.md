@@ -28,11 +28,16 @@ the index where a symbol is, who calls it, and what a change affects, and reads 
   and 0.1064 USD without it (difference -0.0036 USD, SE 0.0060). The outcome rate was 1.00 in both
   variants.
   [Result file](../../evals/results/20261213-140107-guidance.index-prebuilt-claude-sonnet-5-5.md).
+- A fourth run used a real private repo of about 1,100 files (TypeScript and Python) with its own
+  `AGENTS.md`. It had 5 caller and import questions, k = 4, and 40 runs. The agent ran `codegraph` in
+  0 of 20 runs with the rule, so the two variants behaved the same. The mean cost was 0.1103 USD
+  with the rule and 0.1095 USD without it (SE 0.0053). The pass rate was 0.95 in both variants.
+  The files of this run are not in the repo, because the repo is private.
 - In 2 of 3 runs of one task (X1) with the pre-built index, the agent took the method from the
   index. It did not read the class name. It then said that it could not name the class. The sample
   is small. But a short index answer can replace a check.
 - The tasks were small. Without the rule, the agent found the answer in 1 to 6 tool calls. The eval
-  does not test a long session, a repo of 5000 files or more, or a real repo. Neither the cold start nor the pre-built index gave a saving.
+  does not test a long session or a repo of 5000 files or more. Neither the cold start nor the pre-built index gave a saving.
 - CodeGraph reports a mean cost saving of about 35 percent on 7 open-source repos. Its authors made
   that measure. It is not ours.
 - The same authors report that its answers leave about 80 percent more context in the window at the
