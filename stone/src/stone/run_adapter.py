@@ -20,21 +20,19 @@ def path_of(framework: Path, harness: str) -> Path:
     return framework / "adapters" / harness / FILE
 
 
+SHAPES = ((("argv", "interactive"), lambda v: isinstance(v, list) and all(isinstance(i, str) for i in v), "a list of strings"),
+          (("env", "output", "output_where", "unsupported"), lambda v: isinstance(v, dict), "a mapping"),
+          (("parser", "tools_from"), lambda v: isinstance(v, str), "a file path string"))
+
+
 def problems(data: Any) -> list[str]:
     """Return what is wrong with the content of a `run.yaml`."""
     if not isinstance(data, dict):
         return ["The file must be a mapping."]
     found = [f"Unknown key '{key}'." for key in sorted(set(data) - KEYS)]
-    found += [f"'{key}' must be a list of strings." for key in ("argv", "interactive") if key in data and not _words(data[key])]
-    found += [f"'{key}' must be a mapping." for key in ("env", "output", "output_where", "unsupported")
-              if data.get(key) is not None and not isinstance(data[key], dict)]
-    found += [f"'{key}' must be a file path string." for key in ("parser", "tools_from")
-              if key in data and not isinstance(data[key], str)]
+    for keys, ok, what in SHAPES:
+        found += [f"'{key}' must be {what}." for key in keys if data.get(key) is not None and not ok(data[key])]
     return found + ([] if data.get("argv") else ["'argv' is required."])
-
-
-def _words(value: Any) -> bool:
-    return isinstance(value, list) and all(isinstance(item, str) for item in value)
 
 
 def load(framework: Path, harness: str) -> dict[str, Any]:
