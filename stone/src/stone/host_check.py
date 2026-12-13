@@ -100,13 +100,21 @@ def _tag_rulesets(run: Runner, repo: str) -> list[dict[str, Any]]:
     return found
 
 
+def _covers_tags(ruleset: dict[str, Any]) -> bool:
+    """Return True if the ruleset includes the `v*` tags."""
+    include = ((ruleset.get("conditions") or {}).get("ref_name") or {}).get("include") or []
+    return bool(TAG_COVERS & set(include))
+
+
+def _kinds(ruleset: dict[str, Any]) -> set[str]:
+    return {str(rule.get("type")) for rule in ruleset.get("rules") or []}
+
+
 def tag_checks(run: Runner, repo: str) -> list[Check]:
     """Return the checks of the `v*` tag rules (D94): fixed for everyone, and created by an admin only."""
-    rulesets = [item for item in _tag_rulesets(run, repo)
-                if TAG_COVERS & set(((item.get("conditions") or {}).get("ref_name") or {}).get("include") or [])]
-    types = [{rule.get("type") for rule in item.get("rules") or []} for item in rulesets]
-    fixed = any(FIXED_RULES <= kinds and not item.get("bypass_actors") for kinds, item in zip(types, rulesets))
-    create = any("creation" in kinds for kinds in types)
+    rulesets = [item for item in _tag_rulesets(run, repo) if _covers_tags(item)]
+    fixed = any(FIXED_RULES <= _kinds(item) and not item.get("bypass_actors") for item in rulesets)
+    create = any("creation" in _kinds(item) for item in rulesets)
     fix = f"The owner sets up the two tag rulesets once. The commands are in {ADAPTER_DOC}."
     return [Check("tag rule: no update or deletion of a `v*` tag, no bypass", fixed, fix),
             Check("tag rule: only an admin creates a `v*` tag", create, fix)]
