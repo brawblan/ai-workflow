@@ -1,4 +1,4 @@
-"""Setup leftovers: test the agent docs for text that `project-setup` step 6 must remove (D144).
+"""Setup leftovers: test the agent docs for text that `project-setup` step 6 must remove (D146).
 
 It reads `AGENTS.md`, `CLAUDE.md`, and the Markdown files of `constitution/`. Text in a code block
 or a code span is not read. Each finding is a warning.
