@@ -288,7 +288,7 @@ The runner reads the `gates` of the profile. It never passes a gate for a person
 To continue after a pause, the person starts the next step: `stone run <profile> <ticket> --from build`.
 The runner checks what the step needs, not who asked. For example, `--from build` needs a progress
 file with at least one task. The journal records no approval, because a record of approval from a
-command would look like evidence and prove nothing. See open question 1.
+command would look like evidence and prove nothing. See owner choice 1.
 
 ## Failure and resume
 
@@ -378,7 +378,7 @@ OpenCode may write the first draft of the S9a tests, the S9d adapter file, and t
 | Risk | Control |
 | --- | --- |
 | The `run` key and the prose of a profile disagree | `stone check` tests the roles. A golden test pins the order. The prose stays the human text. |
-| A headless role with `acceptEdits` and a shell can damage the checkout | The tool list limits the shell. The hook limits the paths. The run needs a clean tree and starts no role on a dirty one. Open question 2 offers a separate worktree. |
+| A headless role with `acceptEdits` and a shell can damage the checkout | The tool list limits the shell. The hook limits the paths. The run needs a clean tree and starts no role on a dirty one. Owner choice 2 defers a separate worktree. |
 | A role writes `passes: true` | The runner restores it and stops (rule 3). |
 | The journal is lost | The progress file and the git log hold the facts. A run starts again from them. |
 | A prompt injection in the ticket or a file | The role has no repo token, no push, and a limited shell. The runner passes paths only. P9 still holds: the person approves the PR. |
@@ -388,27 +388,18 @@ OpenCode may write the first draft of the S9a tests, the S9d adapter file, and t
 | A fixed flag changes in a new harness version | The flags are in `run.yaml`, marked `[TO CONFIRM]`. The release smoke run finds the change. |
 | Two runs on one ticket | The lock file. |
 
-## Open questions
+## Owner choices (2026-12-13)
 
-1. **How does a person pass G2 and G4 in a run?**
-   - A. The person starts the next step with `--from build`. The runner records no approval.
-     Recommended. It adds no claim that looks like evidence.
-   - B. The person runs `stone run ... --approved G2`. The journal records it. A script or an agent
-     can run the same command, so the record proves nothing.
-   - C. The runner reads the host: a PR approval or the `plan-approved` label. This needs a PR before
-     the build, which the local flow does not have.
-2. **Where does the run happen?**
-   - A. In the current checkout, with a clean tree. Recommended for phase 1: it is simple and it
-     matches `stone verify`.
-   - B. In a new worktree for each run. A role cannot dirty your checkout. It adds about 150 lines to
-     S9b and a clean-up rule.
-3. **How wide is the first release?**
-   - A. `single-ticket` and `app-slice` only (S9a to S9c). Recommended. The other profiles have a
-     test-first order, a conditional role, or a time box, and each needs a design choice.
-   - B. Also `debugging` and `refactor-migration` in the first release (S9e before the release).
-   - C. All ten profiles. Not recommended: 4 of them have no straight order.
+The owner accepted the recommended option of each question.
 
-A decision that I made without asking: K9 and K13 are not part of the runner (S9f). The runner runs
+1. A person passes G2 and G4 by starting the next step with `--from build`. The runner records no
+   approval. Rejected: a `--approved` record (it proves nothing), and a host read (the local flow has
+   no PR before the build).
+2. The run happens in the current checkout, with a clean tree. A separate worktree is a later flag.
+3. The first release has `single-ticket` and `app-slice` only (S9a to S9c). `debugging` and
+   `refactor-migration` follow in S9e.
+
+A decision of the plan author: K9 and K13 are not part of the runner (S9f). The runner runs
 whatever `commands.all_checks` holds. If a repo puts its complexity and secret tools there, G3 covers
 them. The CI workflow has no step for them yet. That is a render change, so it is a separate PR.
 
