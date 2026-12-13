@@ -74,7 +74,8 @@ K25_SINCE = (1, 8, 0)  # the first framework tag with `stone check-states` (D121
 PACKS_SINCE = (1, 8, 0)  # the first framework tag that renders the packs by default (D129)
 ACCESSIBILITY_SINCE = (1, 8, 0)  # the first framework tag that adds the accessibility plugin by default (D131)
 ORACLES_SINCE = (1, 8, 0)  # the first framework tag with the oracle step in the G3 workflow (D130)
-STEP_SINCE = {"k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE, "oracles": ORACLES_SINCE}
+K26_SINCE = (1, 12, 0)  # the first framework tag with `stone check-independent` (D149)
+STEP_SINCE = {"k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE, "k26": K26_SINCE, "oracles": ORACLES_SINCE}
 DEFAULT_PR_LINES = overrides.DEFAULT_PR_LINES  # D4, customization.md
 BLOCKS = ["all_checks_env", "step_env", "check_steps", "ci_setup", "code_index_rule", "gate_if", "marker_if", "marker_step", "pr_types"]  # placeholders that hold whole lines; render removes an empty one (D29)
 

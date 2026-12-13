@@ -58,7 +58,7 @@ The format of the Markdown and the comments is in [PROFILE-FORMAT.md](PROFILE-FO
 | Gate G3 (Checks pass) | Check group | `gates: G3` | Runs the checks in the `checks` list. |
 | Gate G4 (Change approved) | Approval node | `gates: G4` | Human approval after review. |
 | Gate G5 (Release approved) | Approval node | `gates: G5` | Human approval before deliver. |
-| Check K1 to K25 | Check node | `checks` list | Runs the same command that CI runs. |
+| Check K1 to K26 | Check node | `checks` list | Runs the same command that CI runs. |
 | Failure path "verify fails, then build" | Conditional edge | Flow step, or a comment | Returns to the build node. The loop limit is a label on the edge. |
 | Stage | Lane | `stages` list | Groups the nodes. |
 | Output: pr, plan, report, labels | Terminal node | `outputs` list | Shows the artifact the profile makes. |
