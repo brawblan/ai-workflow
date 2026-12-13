@@ -52,14 +52,13 @@ If you are not sure that the task is bounded, do not offload it.
 
 The skill is `opencode-offload`. It holds the procedure:
 
-1. Check `opencode --version` and `opencode auth list`. If OpenCode is missing or not signed in, stop.
+1. Run `offload.sh --preflight`. It checks `opencode --version` and `opencode auth list`. If OpenCode is missing or not signed in, stop.
 2. Write the task file outside the repo. Name each file to change. Say how to know that it is done.
 3. Choose the `--edit` globs. Give the fewest paths that the task needs.
 4. Run `offload.sh` with the task file and the globs.
 5. Read the whole patch. Check that it does the task and nothing else.
-6. Run `git apply --check <patch>`, then `git apply <patch>`.
-7. Run the repo checks from the repo `AGENTS.md`.
-8. Ship the change with the `ticket-delivery` skill.
+6. Run `offload.sh --apply <patch> --check "<repo check command>"`. It runs `git apply --check`, then `git apply`, then the repo checks.
+7. Ship the change with the `ticket-delivery` skill.
 
 ```mermaid
 flowchart LR
@@ -103,9 +102,7 @@ The script prints the patch path. Read the whole patch. Check these points:
 Then apply the patch and run the check. Replace `<patch>` with the path that the script prints:
 
 ```bash
-git apply --check <patch>
-git apply <patch>
-stone check-writing --diff origin/dev
+bash <skill-folder>/scripts/offload.sh --apply <patch> --check "stone check-writing --diff origin/dev"
 ```
 
 ## Gate rules
