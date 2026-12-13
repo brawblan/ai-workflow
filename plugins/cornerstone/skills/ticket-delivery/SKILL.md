@@ -45,14 +45,16 @@ with the ticket and the diff. Use the repo's role file if it has one (for exampl
 
 ## 3. Branch, commit, and sync
 
-- Run `git status --short`. If the tree is clean and the branch has no commits to ship, stop and ask
-  what goes into the PR.
-- If a file in `git status` does not relate to the work, flag it and ask before you include it.
-- Run `git fetch origin <base>`. Check how far the branch is behind `origin/<base>`
-  (`git rev-list --left-right --count origin/<base>...HEAD`).
-- Branch: name it `feature/<slug>`, `fix/<slug>`, or `chore/<slug>`, unless the repo uses another
-  convention. If the session is on an existing short-lived feature branch with uncommitted work,
-  ask whether to reuse it. Run `git checkout -b <branch-name>` before you commit.
+- **Command:** if `stone deliver --help` runs, run `stone deliver prepare [--branch <name>] [--rebase]`.
+  It fetches `<base>`, and it prints the branch, the behind and ahead counts, the `git status` list,
+  and the `Profile:` line for the PR body. `--branch` makes `feature/<slug>`, `fix/<slug>`, or
+  `chore/<slug>` (the repo may use another convention). `--rebase` rebases on `origin/<base>`. It
+  stops on a conflict, a pushed branch, or a tracked change that is not committed. If `stone` is not
+  installed, do the same steps with `git`.
+- If the tree is clean and the branch has no commits to ship, stop and ask what goes into the PR.
+- If a file in the `git status` list does not relate to the work, flag it and ask before you include
+  it. If the session is on an existing short-lived feature branch with uncommitted work, ask whether
+  to reuse it.
 - Commit: stage specific paths. Never run `git add -A` or `git add .`. Run the formatter or lint
   command that the repo docs name. Write a message that explains why, in the repo style.
 - If the repo uses role trailers (it has `.cornerstone/config.yaml`, or its docs say so), add
@@ -62,7 +64,7 @@ with the ticket and the diff. Use the repo's role file if it has one (for exampl
   commit: give the message.
 - End each commit message with the attribution line that the harness gives. If it gives none, use
   `Co-Authored-By: Claude <model name> <noreply@anthropic.com>`.
-- Sync: run `git rebase origin/<base>`. If a conflict is not obvious, stop and ask. Do not guess.
+- If `stone deliver prepare` reports a conflict, or the sync is not clear, stop and ask. Do not guess.
 
 ## 4. Run the checks
 
@@ -119,10 +121,9 @@ verified. Say that no COAs exist, so the PR has no COA evidence.
   run the command again. Do not call `gh pr create` by hand to skip a check. To change the body of an
   open PR, run `stone pr-edit <number> --body-file <file>`. If `stone` is not installed, test the body
   with the checks of the repo, then use `gh pr create`.
-- **Profile line:** if the repo has `.cornerstone/config.yaml`, put `Profile: <id>` at the top of
-  the PR body. Check K7 uses it to pick the size limit. If `profiles` has one id, use it. If it
-  has more, use the profile in the ticket or the plan. If neither names one, ask the user. Do not
-  guess. If the config has `adoption: opt-in`, this line (or the label `cornerstone`) turns the
+- **Profile line:** put the line that `stone deliver prepare` printed (`Profile: <id>`) at the top of
+  the PR body. If it says to ask, ask the user. Do not guess. Check K7 uses the line to pick the size
+  limit. If the config has `adoption: opt-in`, the line (or the label `cornerstone`) turns the
   Cornerstone checks on for the PR.
 - **Size:** if the repo has the K7 script (for example `.cornerstone/checks/change_size.py`), run
   `python <script> origin/<base> --body <file with the PR body>` before you open the PR. If the diff
@@ -152,10 +153,10 @@ verified. Say that no COAs exist, so the PR has no COA evidence.
 
 ## 8. Wrap up
 
-- Run `gh pr checks <number>` and report the result.
-- Fast-forward local `<base>` to `origin/<base>`
-  (`git checkout <base> && git pull --ff-only origin <base>`). Do this only if it is a clean
-  fast-forward. If local `<base>` has diverged, stop and flag it.
+- Run `stone deliver wrap [<number>]`. It prints `gh pr checks`, and it fast-forwards local `<base>`
+  to `origin/<base>`. Report the result. If it says that local `<base>` cannot fast-forward, stop and
+  flag it. Do not reset it. Without `stone`, run `gh pr checks <number>`, then
+  `git fetch origin <base>:<base>`.
 
 ## Response shape
 
