@@ -1,4 +1,4 @@
-"""Tests for the setup leftovers check (D144). Each test builds a small repo in a temp folder."""
+"""Tests for the setup leftovers check (D146). Each test builds a small repo in a temp folder."""
 
 from __future__ import annotations
 
