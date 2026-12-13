@@ -20,8 +20,19 @@ the index where a symbol is, who calls it, and what a change affects, and reads 
   (+0.0069 USD) is within 2 standard errors. The rule added about 0.7 turns for each task. The
   outcome rate was 1.00 with the rule and 0.94 without it (2 failed runs of 36, which is within the
   noise at k = 3). [Result file](../../evals/results/20261212-220935-guidance.index-claude-sonnet-5-5.md).
+- The `rule` variant built the index in each run, so its cost counted one extra turn. A second
+  eval (`guidance.index-prebuilt`) built the index before the run. Then the `rule` mean cost was
+  0.0928 USD against 0.0944 USD with no index (difference -0.0016 USD, SE 0.0051). The extra turn
+  was gone, and the cost was the same. A third run used 3 harder tasks: a call chain, the callers of
+  a function, and the callees of a method (30 runs, k = 5). The cost was 0.1029 USD with the rule
+  and 0.1064 USD without it (difference -0.0036 USD, SE 0.0060). The outcome rate was 1.00 in both
+  variants.
+  [Result file](../../evals/results/20261213-140107-guidance.index-prebuilt-claude-sonnet-5-5.md).
+- In 2 of 3 runs of one task (X1) with the pre-built index, the agent took the method from the
+  index. It did not read the class name. It then said that it could not name the class. The sample
+  is small. But a short index answer can replace a check.
 - The tasks were small. Without the rule, the agent found the answer in 1 to 6 tool calls. The eval
-  does not test a long session, a repo of 5000 files or more, or a real repo.
+  does not test a long session, a repo of 5000 files or more, or a real repo. Neither the cold start nor the pre-built index gave a saving.
 - CodeGraph reports a mean cost saving of about 35 percent on 7 open-source repos. Its authors made
   that measure. It is not ours.
 - The same authors report that its answers leave about 80 percent more context in the window at the
