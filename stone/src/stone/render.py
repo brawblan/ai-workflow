@@ -517,8 +517,7 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
               file=sys.stderr)
     # K22 reads the instruction files, so it renders only with the key on (D89).
     off |= {entry["id"] for entry in registry if entry.get("needs_instruction_files") and not protect}
-    off |= context_guard.off_ids(registry, config)  # D115
-    off |= command_guard.off_ids(registry, config)  # D145
+    off |= context_guard.off_ids(registry, config) | command_guard.off_ids(registry, config)  # D115, D145
     text = config.get("instruction_text") if isinstance(config.get("instruction_text"), dict) else {}
     model_values |= {"instruction_files_json": json.dumps(instruction_files),
                      "instruction_hosts_json": json.dumps(sorted(str(host).lower().rstrip(".")
@@ -660,16 +659,22 @@ def render_entry(harness: Path, entry: dict[str, Any], values: dict[str, str],
     owned: list[str] = []
     if entry.get("code_index_part"):
         content, owned = add_code_index(harness, entry["code_index_part"], content, config)
-    if entry.get("context_guard_part") and context_guard.limit(config):
-        content, added = add_part(harness, entry["context_guard_part"], content, config)
-        owned += added
-    if entry.get("command_guard_part") and command_guard.mode(config) != "none":
-        content, added = add_part(harness, entry["command_guard_part"], content, config)
-        owned += added
-    if (entry.get("accessibility_part") and not accessibility.off(config)
-            and framework_at_least(config["framework_version"], ACCESSIBILITY_SINCE)):
-        content, added = add_part(harness, entry["accessibility_part"], content, config)
-        owned += added
+    content, added = add_guard_parts(harness, entry, content, config)
+    return content, owned + added
+
+
+def add_guard_parts(harness: Path, entry: dict[str, Any], content: str,
+                    config: dict[str, Any]) -> tuple[str, list[str]]:
+    """Merge the optional settings parts of the guards and the plugin (D114, D131, D145)."""
+    owned: list[str] = []
+    wanted = (("context_guard_part", bool(context_guard.limit(config))),
+              ("command_guard_part", command_guard.mode(config) != "none"),
+              ("accessibility_part", not accessibility.off(config)
+               and framework_at_least(config["framework_version"], ACCESSIBILITY_SINCE)))
+    for key, on in wanted:
+        if entry.get(key) and on:
+            content, added = add_part(harness, entry[key], content, config)
+            owned += added
     return content, owned
 
 
