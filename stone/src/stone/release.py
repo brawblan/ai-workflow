@@ -1,7 +1,8 @@
 """`stone release`: the commands for the steps of the release checklist (D143).
 
 `prep` writes the release date and the version strings. `notes` writes the release notes from
-`upgrades.yaml`. Both work on the repo that holds `framework/upgrades.yaml`.
+`upgrades.yaml`. Both work on the repo that holds `framework/upgrades.yaml`. `tag` and `verify` are in
+`release_publish.py`.
 """
 
 from __future__ import annotations
@@ -156,6 +157,8 @@ def add_parser(commands: Any) -> None:
     notes_cli.add_argument("--output", type=Path, help="The file to write. Default: print the notes.")
     for cli in (prep_cli, notes_cli):
         cli.add_argument("--root", type=Path, default=Path("."), help="Repo root. Default: '.'.")
+    from stone import release_publish  # here, because release_publish imports this module
+    release_publish.add_parsers(sub)
 
 
 def _today(date: str | None) -> str:
@@ -169,6 +172,9 @@ def _today(date: str | None) -> str:
 
 def main(args: argparse.Namespace) -> int:
     try:
+        if args.release_command in ("tag", "verify"):
+            from stone import release_publish  # here, because release_publish imports this module
+            return release_publish.main(args)
         if args.release_command == "prep":
             return prep(args.root, args.version, _today(args.date), args.dry_run)
         return notes(args.root, args.version, args.output)
