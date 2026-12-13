@@ -305,7 +305,7 @@ gh api -X POST repos/brawblan/ai-workflow/rulesets --input - <<'EOF'
 EOF
 ```
 
-To check them, read them back. Both must show `enforcement: active` and the include `refs/tags/v*`:
+To check them, run `stone check-host`. It reads the rulesets and the branch rules and changes nothing (D144). To read them by hand, use the commands below. Both must show `enforcement: active` and the include `refs/tags/v*`:
 
 ```bash
 gh api repos/brawblan/ai-workflow/rulesets --jq '.[] | select(.target == "tag") | {id, name, enforcement}'
