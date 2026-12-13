@@ -72,6 +72,8 @@ The G3 workflow also runs a step for each check of this profile that has a comma
 | K5 acceptance tests | `test_acceptance` |
 | K8 architecture fitness | `architecture` |
 | K10 mutation score on the changed code | `mutation`, and `limits.mutation_score_changed_code` |
+| K9 complexity caps | `complexity` |
+| K13 secret scan | `secrets` |
 
 The K10 command gets the variables `BASE_REF` and `MUTATION_SCORE_MIN`. See
 [customization](../../framework/customization.md#commands-for-the-by-profile-checks). A failing
