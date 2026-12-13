@@ -34,6 +34,7 @@ NOT_CONFIGURABLE = {"g3": "G3 is checks only (gates.md rule 1).",
 EVIDENCE = {
     "checks_pass": "All checks of the PR pass (G3).",
     "reviewer_report": "A reviewer in a fresh session reported, and no finding has severity high.",
+    "tester_commit": "The PR has a commit with Role: tester, or the diff changes only documents (K26).",
     "confidence_high": "The PR body states confidence high.",
     "human_review": "A person reviewed the diff and approved it on the host (code owner review).",
     "no_protected_path": "The diff changes no protected path.",

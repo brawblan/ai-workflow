@@ -43,7 +43,7 @@ The words MUST, SHOULD, and MAY have the meanings in RFC 2119.
 - **Evidence:** B2, B3, B5, B9, B10, B15, E12, F6. Risk: B6.
 - **Enforce:** A protected-path check fails the build if an implementer commit changes a test or a
   check path. A commit with no role trailer counts as an implementer commit. Checks are read-only in the agent environment where the harness allows it. Mutation
-  score measures the tester.
+  score measures the tester. K26 warns in 1.x if a PR that changes code has no tester commit or no reviewer report.
 
 ## P3. Judgment goes into the inputs
 

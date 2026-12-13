@@ -26,7 +26,7 @@ The frontmatter sits between two `---` lines at the top of the file. It has thes
 | `plan_form` | string | `plan-artifact`, `decision-log`, or `none`. |
 | `mode` | string | `agent-centric`, `hybrid`, or `human-centric`. |
 | `gates` | map | Keys `G1` to `G5`. Values depend on the gate (see the table below). |
-| `checks` | list | Check IDs `K1` to `K25`. |
+| `checks` | list | Check IDs `K1` to `K26`. |
 | `limits` | map | Optional. `pr_changed_lines` is an integer. |
 | `outputs` | list | `pr`, `plan`, `report`, or `labels`. |
 
