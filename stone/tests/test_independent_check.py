@@ -76,7 +76,7 @@ class TesterCommitTest(RepoCase):
 
 
 class SplitTrailerTest(RepoCase):
-    """A blank line between trailers hides Role from git (D156, D158)."""
+    """A blank line between trailers hides Role from git (D156, D159)."""
 
     SPLIT = "{role}\n\nActor: agent\n\nCo-Authored-By: A <a@b>"
 
