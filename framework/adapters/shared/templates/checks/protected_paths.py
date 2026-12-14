@@ -30,14 +30,34 @@ BOT = "[bot]"  # the suffix of a bot account login and commit author name
 HEADING = re.compile(r"^ {0,3}(?:#{1,6}\s+(.*?)\s*#*|(?:\*\*|__)([^*_]+?)(?:\*\*|__)\s*:?)\s*$$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 EMPTY = {"", "none", "n/a", "na", "todo", "tbd", "-"}
+TRAILER_LINE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*:\s+\S")
 
 
 def git(*args: str) -> str:
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
+def split_roles(sha: str) -> list[str]:
+    """Return the Role values of the trailer lines at the end of the message, with blank lines between them.
+    git reads only the last paragraph as trailers, so a blank line before Actor or Co-Authored-By hides Role."""
+    roles = []
+    for line in reversed(git("log", "-1", "--format=%B", sha).rstrip().splitlines()):
+        if not line.strip():
+            continue
+        if not TRAILER_LINE.match(line):
+            break
+        if line.lower().startswith("role:"):
+            roles.insert(0, line.split(":", 1)[1].strip())  # message order: the last Role wins
+    return roles
+
+
 def role_of(sha: str) -> str:
     roles = git("log", "-1", "--format=%(trailers:key=Role,valueonly)", sha).split()
+    if not roles:
+        roles = split_roles(sha)
+        if roles:
+            print(f"K6: notice: commit {sha[:12]} has its trailers in more than one paragraph. "
+                  "git reads only the last one. Put Role, Actor, and Co-Authored-By in one block.")
     if not roles and TRAILERS == "notes":
         note = subprocess.run(["git", "notes", f"--ref={NOTES_REF}", "show", sha],
                               capture_output=True, text=True).stdout
