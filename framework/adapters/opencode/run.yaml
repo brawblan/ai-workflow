@@ -5,8 +5,8 @@
 # role at the time limit. Unlike eval.yaml, this run keeps the user-level rules and does not use
 # --archived, so the session stays in the session list. --standalone gives the run a private server.
 # --format json gives one JSON object on each line. --auto approves each permission that the role file
-# does not deny. Each flag is [TO CONFIRM] until the release smoke run. Flags tested with `--help` on
-# OpenCode 2.5.0, 2026-12-13.
+# does not deny. The release smoke run of 1.12.0 confirmed the headless flags
+# on OpenCode 2.5.0, 2026-12-13.
 parser: parsers/opencode.py
 argv: [opencode, --standalone, run, --agent, $role, --model, $model, --format, json, --auto, $prompt]
 env: {STONE_ROLE: $role}   # the protect-paths hook reads the role from this variable (D55)

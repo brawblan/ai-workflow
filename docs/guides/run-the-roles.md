@@ -102,8 +102,8 @@ Limits of the OpenCode adapter:
 - OpenCode has no flag that selects a role in its interface. Start the shaper and the planner there
   yourself, and select the role in the interface.
 
-Each flag of a `run.yaml` file is `[TO CONFIRM]` until the smoke run of the release checklist. If a
-role does not start, read its log. The path is in the output of `stone run-status`.
+The release smoke run of 1.12.0 confirmed the headless flags of both files (Claude Code 2.1.292, OpenCode 2.5.0).
+If a role does not start, read its log. The path is in the output of `stone run-status`.
 
 ## Keep the cost low
 
