@@ -91,7 +91,7 @@ class RunTest(unittest.TestCase):
         self.root.mkdir()
         fw = Path(self.folder.name) / "framework"
         (fw / "profiles").mkdir(parents=True)
-        [shutil.copy(REAL / f"profiles/{name}.md", fw / "profiles") for name in ("single-ticket", "app-slice")]
+        [shutil.copy(REAL / f"profiles/{name}.md", fw / "profiles") for name in ("single-ticket", "app-slice", "debugging", "refactor-migration")]
         (fw / "adapters/fake").mkdir(parents=True)
         script = Path(self.folder.name) / "fake.py"
         script.write_text(FAKE)
@@ -217,6 +217,34 @@ class RunTest(unittest.TestCase):
         code, out = self.start({}, "--to", "implementer")
         self.assertEqual(code, 3)
         self.assertIn("not ready", out)
+
+    # S9e: the expect step
+
+    def test_expect_fail_is_met_when_the_tester_test_fails(self):
+        code, _ = self.start({"tester": {"exit": 0, "commit": "b.py"}}, "--from", "tester", "--to", "expect:fail",
+                             profile="debugging")
+        self.assertEqual((code, self.journal()["steps"][-1]["result"]), (0, "met"))
+
+    def test_expect_fail_stops_the_run_when_the_checks_pass(self):
+        code, out = self.start({"tester": {"exit": 0, "commit": "ok"}}, "--from", "tester", "--to", "investigator",
+                               profile="debugging")
+        self.assertEqual((code, self.journal()["stop"]["reason"], self.journal()["steps"][-1]["result"]),
+                         (1, "failure", "unmet"))
+        self.assertIn("triage", out)
+
+    def test_expect_pass_stops_the_run_when_the_checks_fail(self):
+        code, out = self.start({"tester": {"exit": 0, "commit": "b.py"}}, "--from", "tester", "--to", "expect:pass",
+                               profile="refactor-migration")
+        self.assertEqual((code, self.journal()["stop"]["reason"]), (1, "failure"))
+        self.assertIn("old code", out)
+
+    def test_expect_pass_is_met_and_a_resume_skips_it(self):
+        modes = {"tester": {"exit": 0, "commit": "ok"}}
+        args = ("--from", "tester", "--to", "planner")
+        self.assertEqual(self.start(modes, *args, profile="refactor-migration")[0], 3)
+        code, out = self.start({"tester": {"exit": 1}}, *args, "--resume", profile="refactor-migration")
+        self.assertEqual(code, 3)
+        self.assertEqual(out.count("done before"), 2)
 
 
 if __name__ == "__main__":

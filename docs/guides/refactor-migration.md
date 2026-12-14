@@ -185,10 +185,19 @@ The exit criteria are:
 - The new K8 rules pass.
 - The mutation score of the changed code is at or above the limit.
 
+## Run it with one command
+
+Run `stone run refactor-migration <id>`. The runner pauses at G1. It starts the tester and runs the
+checks. The checks MUST pass on the old code. If they fail, the run stops.
+
+The planner is interactive, so the runner stops there and prints the command. After you approve the
+plan (G2), run `stone run refactor-migration <id> --from implementer`. For each task, the runner
+starts the implementer and runs G3. It sets `passes` only if G3 passes. See
+[Run the roles](run-the-roles.md#run-all-the-roles-with-one-command).
+
 ## Not built yet
 
-- `stone run` does not support this profile yet, because the tester goes first. You set `passes` and
-  start each role by hand. A fan-out command does not exist. The loop in step 8 is by hand.
+- A fan-out command does not exist. The loop in step 7 is by hand.
 - A role that writes the K8 rules into the repo. The planner can write only in `paths.plans`.
 - A mutation tool. The repo supplies the K10 command and the differential harness.
 - K9 and K13 have no step of their own in the G3 workflow.

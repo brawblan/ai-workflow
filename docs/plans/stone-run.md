@@ -24,7 +24,7 @@ Guides that this plan addresses:
 | --- | --- | --- |
 | [small-change](../guides/small-change.md) | A run script that starts each role in order | S9a to S9c |
 | [build-a-feature](../guides/build-a-feature.md) | A pipeline that sets `passes`. A run script. | S9a to S9c |
-| [refactor-migration](../guides/refactor-migration.md) | A pipeline that sets `passes`. A run script. | S9a to S9c, then S9e. Fan-out is not built. |
+| [refactor-migration](../guides/refactor-migration.md) | A pipeline that sets `passes`. A run script. | S9a to S9c, then S9e (done). Fan-out is not built. |
 | [dependency-upgrade](../guides/dependency-upgrade.md) | No role starts the implementer, tester, or reviewer | Later: this profile needs a `run` order. See "Profiles". |
 | [adapter-refresh](../guides/adapter-refresh.md) | No role starts the next role | Later: same reason. |
 
@@ -397,7 +397,7 @@ The owner accepted the recommended option of each question.
    no PR before the build).
 2. The run happens in the current checkout, with a clean tree. A separate worktree is a later flag.
 3. The first release has `single-ticket` and `app-slice` only (S9a to S9c). `debugging` and
-   `refactor-migration` follow in S9e.
+   `refactor-migration` follow in S9e (D155).
 
 A decision of the plan author: K9 and K13 are not part of the runner (S9f). The runner runs
 whatever `commands.all_checks` holds. If a repo puts its complexity and secret tools there, G3 covers

@@ -65,7 +65,7 @@ claude --agent tester -p "Write the tests for issue #42 on branch fix/login-time
 ## Run all the roles with one command
 
 `stone run <profile> <ticket>` starts each headless role of a profile in order, each in a new
-process. It works for `single-ticket` and `app-slice`, with the harnesses whose adapter has a
+process. It works for `single-ticket`, `app-slice`, `debugging`, and `refactor-migration`, with the harnesses whose adapter has a
 `run.yaml` file: Claude Code and OpenCode.
 
 ```bash

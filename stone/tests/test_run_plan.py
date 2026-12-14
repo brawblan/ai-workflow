@@ -54,10 +54,17 @@ class ProblemsTest(unittest.TestCase):
             "nested each": [{"each": "task", "steps": [{"each": "task", "steps": GOOD}]}],
             "each over something else": [{"each": "file", "steps": GOOD}],
             "unknown extra key": [{"role": "tester", "when": "x"}],
+            "expect value": GOOD + [{"expect": "maybe"}],
         }
         for name, steps in cases.items():
             with self.subTest(name):
                 self.assertTrue(run_plan.problems(profile(steps)), name)
+
+    def test_an_expect_step_passes_and_expands(self):
+        steps = [{"role": "tester"}, {"expect": "fail"}, {"role": "implementer"}, {"role": "reviewer"}]
+        self.assertEqual(run_plan.problems(profile(steps)), [])
+        built = run_plan.expand(profile(steps), None)
+        self.assertEqual([(s.kind, s.name) for s in built][:2], [("role", "tester"), ("expect", "fail")])
 
     def test_a_listed_role_must_run(self):
         found = run_plan.problems(profile([{"role": "implementer"}, {"role": "reviewer"}]))
@@ -176,6 +183,15 @@ class CommandTest(unittest.TestCase):
         self.assertIn("role implementer", out)
         self.assertIn("pause: a person decides", out)
 
+    def test_dry_run_of_debugging_and_refactor_migration(self):
+        code, out = self.run_it("debugging", "t1", "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertLess(out.index("role tester"), out.index("expect fail"))
+        self.assertLess(out.index("expect fail"), out.index("role investigator"))
+        code, out = self.run_it("refactor-migration", "t1", "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertLess(out.index("expect pass"), out.index("role planner"))
+
     def test_dry_run_expands_each_task(self):
         plan = {"id": "t1", "tasks": [{"id": "a", "description": "A", "test_steps": [], "passes": False},
                                        {"id": "b", "description": "B", "test_steps": [], "passes": False}]}
@@ -197,7 +213,7 @@ class CommandTest(unittest.TestCase):
         self.assertIn("run.yaml", out)
 
     def test_a_profile_with_no_key_and_an_unknown_profile_exit_2(self):
-        for name in ("debugging", "nope"):
+        for name in ("spike", "nope"):
             code, out = self.run_it(name, "t1", "--dry-run")
             self.assertEqual(code, 2, name)
             self.assertIn("stone run:", out)
