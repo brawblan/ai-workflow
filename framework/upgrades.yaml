@@ -21,6 +21,8 @@ versions:
 
       New command `stone run` starts the roles of a profile in order for one ticket (D150, D152). It runs G3, loops on a failure, sets `passes`, and resumes from a journal (D154, D155). Each profile with a `run` key lists its steps. Each harness adapter holds a `run.yaml` file with the flags of a role run (D152, D153). New command `stone run-status` prints the journal and the `passes` of each task. The release smoke run confirmed the headless flags of both adapters.
 
+      K6 now reads a `Role:` line from trailers that a blank line splits into more than one paragraph. It prints a notice about the layout (D156).
+
       The commands `check-host`, `deliver`, `run`, and `run-status` add no config key and no generated file.
     config:
       added:
@@ -31,6 +33,7 @@ versions:
       renamed: []
       removed: []
     files:
+      - {path: .cornerstone/checks/protected_paths.py, change: changed, note: "K6 reads a Role trailer that a blank line splits off from the last paragraph, and prints a notice (D156)."}
       - {path: docs/coordinator-rules.md, change: changed, note: "The section Local checks names stone verify, if the repo has commands.all_checks or verify.command (D142)."}
       - {path: .cornerstone/hooks/pre-push, change: added, note: "Only with framework_version 1.12.0 or later. A shell script that runs stone verify. It has no effect until a person runs stone hook install (D142)."}
       - {path: .cornerstone/hooks/command-guard.py, change: added, note: "Only with command_guard set to ask or deny (D145)."}
