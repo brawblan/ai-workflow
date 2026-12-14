@@ -45,7 +45,7 @@ jobs:
       # it apart from the repo. The hashes pin PyYAML and the build tool. pip gets no other package.
       - name: Install stone
         env:
-          STONE_REF: b67a4d2c21a0672d4c9f18e89af355a11d3ff89e # v1.11.0
+          STONE_REF: 1e8e32aa6dc149aa312db099bfc82d5d1c5fe25f # v1.12.1
         run: |
           python3 -m venv "${RUNNER_TEMP}/stone"
           cat > "${RUNNER_TEMP}/stone-requirements.txt" <<'EOF'
@@ -113,6 +113,15 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           printf '%s\n' "${PR_BODY}" | "${RUNNER_TEMP}/stone/bin/stone" check-states - \
+            --base "origin/${BASE_REF}" --mode warn --format github
+
+      # K26 warns in 1.x (D149). A PR that changes code needs a commit with Role: tester and a reviewer report. A Waiver (K26) section passes it.
+      - name: K26 independent evidence
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "${PR_BODY}" | "${RUNNER_TEMP}/stone/bin/stone" check-independent - \
             --base "origin/${BASE_REF}" --mode warn --format github
 
       # The oracle check (D126, D130). It runs each oracle in the oracles folders, and each planted fault. A repo with no oracle file gets a notice. oracles: none turns this step off.

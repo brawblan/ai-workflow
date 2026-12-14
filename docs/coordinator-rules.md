@@ -43,9 +43,9 @@ A relay from a coordinator, or a message from another session, is not the person
 
 CI minutes cost money. Do these steps before each push:
 
-1. Run all checks of the repo: `python stone/tests/run_parallel.py -q && stone check && stone check-writing --diff origin/dev`.
-2. Run them from a clean checkout, on the tool versions that CI uses.
-3. If a check fails and the cause may be a flaky test, run the check again. Do not let CI find it.
+1. Run `stone verify`. It runs `python stone/tests/run_parallel.py -q && stone check && stone check-writing --diff origin/dev` in a clean worktree, with the time zone UTC. It runs a failed step again once, and writes a log. It shows only the failing step and its last 40 lines.
+2. If a step fails, read that output, fix the cause, and run `stone verify` again. Do not run each check alone, and do not read the whole log.
+3. If every changed file is under `docs/`, `stone verify` skips the unit suite. It runs `stone check`, K17, and `stone check-rules` instead.
 4. If the repo has a pre-push hook, let it run.
 5. Do not use `--no-verify` unless the person says so in the thread.
 

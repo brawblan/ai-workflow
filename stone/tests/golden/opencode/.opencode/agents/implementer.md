@@ -1,7 +1,7 @@
 ---
 description: Change the code to meet one ready ticket and write the decision log. Use for the Build stage. Must not change tests, checks, or CI.
 mode: primary
-model: opencode-go/beam-free
+model: opencode-go/claude-haiku-5-5
 steps: 60
 permissions:
   - action: "*"
@@ -140,7 +140,7 @@ If a protected file must change, stop and say why in the decision log.
    If the checks still fail after your 2nd fix, stop. Write your state to files. Report that the ticket needs a session with a stronger model.
 4. Write the decision log at `docs/plans/<ticket-id>.decisions.md`: each decision, the options,
    the choice, and the reason.
-5. Commit with the trailers `Role: implementer` and `Actor: agent`.
+5. Commit with the trailers `Role: implementer` and `Actor: agent`. Put all trailers, also `Co-Authored-By`, in one block at the end of the message. Put one blank line before the block. Put no blank line inside the block.
 6. Before the session ends, write your state to files. Report what you changed and what is open.
 
 Work on one ticket in this session. When you finish, end the session. Start the next role in a new session.

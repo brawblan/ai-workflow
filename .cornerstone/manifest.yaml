@@ -1,4 +1,4 @@
-framework_version: 1.11.0
+framework_version: 1.12.1
 components:
   - id: check.k22
     kind: check
@@ -58,7 +58,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: 19880cac1c02716525ed45d718002bc435497100ae8065be38abf4aff223f6de
+    hash: 1a766fcb0442a71b9b95e56162f4ab2c3eecc7bf6a3633fc277354cc78617887
   - id: doc.coordinator-rules
     kind: doc
     purpose: "Rules for the sessions that a coordinator starts: the PR flow, the local checks, and who approves what."
@@ -73,7 +73,7 @@ components:
     review_by: "2027-06-07"
     files:
       - docs/coordinator-rules.md
-    hash: 1933da9a2d4ba817fcb21dff5c5f8e60331514a1ecb897f8f501e91981eacca3
+    hash: ff6595984ba4432897125ddedd981f3b6e0fa55f2fcd1cc6ecaa09c8f70ee4b3
   - id: hook.path-match
     kind: hook
     purpose: Match a path against paths.tests and paths.checks. The hook and K6 import it.
@@ -89,6 +89,20 @@ components:
     files:
       - .cornerstone/lib/path_match.py
     hash: f2f05f2a1c56c9e1a9534bff3111ee50c3836c43edd764af6d3975b8fbe92a65
+  - id: hook.pre-push
+    kind: hook
+    purpose: Run stone verify before each push. A person turns it on with stone hook install.
+    principle:
+      - P6
+    source: framework
+    owner: brawblan
+    eval: ""
+    models_tested: []
+    added: "2026-12-13"
+    review_by: "2027-06-13"
+    files:
+      - .cornerstone/hooks/pre-push
+    hash: 716b595d675de7dd70434617b419dd40843e5ccd78098672d232c07db93f66c0
   - id: hook.protect-paths
     kind: hook
     purpose: Block an edit to a path that the current role must not change.
@@ -143,7 +157,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/implementer.md
-    hash: 7fc6322564be069a45517271b899c479930e9c97845fab1a885fb5032c86fbbb
+    hash: 7a75e151d1ae281dce047fd9f36a73f2d6ae2a612719557d709c74cb9fcff282
   - id: role.reviewer
     kind: role
     purpose: Find defects and scope drift in a fresh session.

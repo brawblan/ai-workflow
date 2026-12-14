@@ -106,7 +106,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/agents/implementer.md
-    hash: 843a2617cbd8ddf8faa8add89a2f853e4af6d6272be8cc5cff970c74d98772e5
+    hash: e5d5755626b3109f1f927d615403566e47f2d5dfa8ffa1761f4b526cfed8ab54
   - id: role.investigator
     kind: role
     purpose: Read, run, and report. Write only in the reports path, or anywhere on a spike branch.
@@ -164,7 +164,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/agents/tester.md
-    hash: ebea76be777c30492f42eccb83c8ddbcf1c628b14c0d1541a25f607f7ef29511
+    hash: 770d0e12bf11f4e60a091ebd64aab61a99f55e0f935e51900df5e0772e6d0d12
   - id: trigger.label.debugging
     kind: ci-job
     purpose: Start the first role of the profile when a human adds the trigger label to an issue.

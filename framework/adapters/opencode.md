@@ -56,7 +56,7 @@ prompt. The frontmatter sets the model, the mode, the permissions, and the step 
 ---
 description: Write independent tests from the ticket and the diff.
 mode: primary
-model: opencode-go/beam-free
+model: opencode-go/claude-haiku-5-5
 steps: 60
 permissions:
   - action: "*"
@@ -166,7 +166,7 @@ Limits of the CI triggers:
 `without` variant names no role, and the runner removes the role file from the workspace.
 
 ```bash
-opencode --standalone run --agent tester --model opencode-go/beam-free --format json --auto \
+opencode --standalone run --agent tester --model opencode-go/claude-haiku-5-5 --format json --auto \
   --archived "Write tests for this ticket."
 ```
 
@@ -229,7 +229,8 @@ opencode --standalone run --agent implementer --model opencode-go/deepseek-v4.1-
 
 Tested on OpenCode 2.5.0, 2026-12-13: one implementer run on a fixture repo made two commits with
 `Role: implementer`, and the journal step was `done`. The model pick `opencode-go/beam-free` was not
-available, so the run used `--model implementer=opencode-go/deepseek-v4.1-flash`.
+available, so the run used `--model implementer=opencode-go/deepseek-v4.1-flash`. The profile
+`opencode-default` now gives a model that `opencode models` lists (D158).
 
 ## Facts to test
 
@@ -286,9 +287,10 @@ The baseline of a role is its role model in the model profile. A pick needs 3 tr
 each scenario. The picks change no role model.
 
 The quality pick uses the cost limit `quality_cost_ceiling`
-(D125), in USD for each passing run. The baseline `opencode-go/beam-free` costs 0, so a quality pick
-needs a ceiling. The profile sets none yet: the owner sets it after the matrix (#305) shows the
-costs. The candidate models come from
+(D125), in USD for each passing run. The earlier baseline `opencode-go/beam-free` cost 0, so a
+quality pick needed a ceiling. The model is gone from `opencode models`. The profile
+`opencode-default` now uses the quality picks of the matrix at a ceiling of 0.005 (D158), and still
+sets no `quality_cost_ceiling`. The candidate models come from
 [the OpenCode Go model research](../../docs/research/opencode-go-models.md).
 
 | Role | Economy pick | Quality pick | Date |

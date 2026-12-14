@@ -49,6 +49,51 @@ class CommitConfigTest(unittest.TestCase):
                       "`Role: implementer` and `Actor: human`.", implementer)
         self.assertIn("Keep the failing test.", self.text(".claude/agents/tester.md"))
 
+    SENTENCE = ("Put all trailers, also `Co-Authored-By`, in one block at the end of the message. "
+                "Put one blank line before the block. Put no blank line inside the block.")
+
+    def flat(self, path: str) -> str:
+        return " ".join(self.text(path).split())
+
+    def render_opencode(self, extra: str = "") -> None:
+        (self.root / ".cornerstone" / "config.yaml").write_text(
+            CONFIG.replace("harness: claude-code", "harness: opencode").replace(
+                "model_profile: claude-5", "model_profile: opencode-default") + extra, encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()):
+            render.render(self.root, FRAMEWORK, today=dt.date(2026, 10, 17))
+
+    def test_default_role_files_have_the_trailer_block_rule(self) -> None:
+        self.render()
+        for role in ("implementer", "tester"):
+            self.assertIn(self.SENTENCE, self.flat(f".claude/agents/{role}.md"))
+
+    def test_human_commit_has_the_trailer_block_rule(self) -> None:
+        self.render("commits: {by: human}\n")
+        for role in ("implementer", "tester"):
+            self.assertIn(self.SENTENCE, self.flat(f".claude/agents/{role}.md"))
+
+    def test_notes_and_none_have_no_trailer_block_rule(self) -> None:
+        for trailers in ("notes", "none"):
+            with self.subTest(trailers=trailers):
+                self.render(f"commits: {{trailers: {trailers}}}\n")
+                for role in ("implementer", "tester"):
+                    self.assertNotIn("in one block", self.flat(f".claude/agents/{role}.md"))
+
+    def test_opencode_role_files_have_the_trailer_block_rule(self) -> None:
+        self.render_opencode()
+        for role in ("implementer", "tester"):
+            self.assertIn(self.SENTENCE, self.flat(f".opencode/agents/{role}.md"))
+
+    def test_commit_values_trailer_block_rule_by_mode(self) -> None:
+        for by in ("agent", "human"):
+            for role in ("implementer", "tester"):
+                cfg = {"commits": {"by": by, "trailers": "commit"}}
+                self.assertIn(self.SENTENCE, render.commit_values(cfg, role)["commit_step"])
+        for by in ("agent", "human"):
+            for trailers in ("notes", "none"):
+                cfg = {"commits": {"by": by, "trailers": trailers}}
+                self.assertNotIn("in one block", render.commit_values(cfg, "tester")["commit_step"])
+
     def test_message_format_is_in_the_role_file(self) -> None:
         (self.root / "docs").mkdir()
         (self.root / "docs" / "commit-format.md").write_text("[scope] area: text\n")
