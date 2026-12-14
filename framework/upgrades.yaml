@@ -5,13 +5,17 @@ versions:
     kind: patch
     released: null
     summary: |
+      The OpenCode model profile opencode-default named the model opencode-go/beam-free. OpenCode no longer lists that model, so a run of a role failed unless the owner passed --model for each role. The profile now gives opencode-go/gpt-6-luna to the reviewer and opencode-go/claude-haiku-5-5 to the other roles (D158). The fix has no config change.
+
       K26 (`stone check-independent`) now reads a `Role:` line from trailers that a blank line splits into more than one paragraph (D159). Before, a commit with `Role: tester` in a paragraph of its own counted as a commit with no tester. The fix has no config change and no generated file.
     config:
       added: []
       renamed: []
       removed: []
-    files: []
-    steps: []
+    files:
+      - {path: .opencode/agents/shaper.md, change: changed, note: "Only with the harness opencode and the model profile opencode-default. The model line changes. The same change applies to planner.md, implementer.md, tester.md, reviewer.md, and investigator.md, and to the files with the suffix -ci (D158)."}
+    steps:
+      - "If this repo uses the harness opencode with the profile opencode-default, set framework_version to 1.12.2, run stone render, and commit the generated files alone with the trailers Role generator and Actor agent. If the repo has its own model profile, no step is needed."
   - version: 1.12.1
     kind: patch
     released: 2026-12-13

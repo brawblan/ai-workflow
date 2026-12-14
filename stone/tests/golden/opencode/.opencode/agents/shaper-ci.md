@@ -1,7 +1,7 @@
 ---
 description: Read-only CI copy of the role. Interview the ticket author until the ticket meets the Definition of Ready. Use when a ticket fails the G1 check. Does not write code.
 mode: primary
-model: opencode-go/beam-free
+model: opencode-go/claude-haiku-5-5
 steps: 30
 permissions:
   - action: '*'

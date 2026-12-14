@@ -1074,7 +1074,7 @@ class PeakEndToEndTest(unittest.TestCase):
         self.assertEqual(result.exit_code, 0, log)
         self.assertEqual(
             self.comment_lines(SCHEDULE)[2],
-            "# Peak check: the model opencode-go/beam-free has no peak window in the rates file.")
+            "# Peak check: the model opencode-go/claude-haiku-5-5 has no peak window in the rates file.")
         self.assertNotIn("peak window", log)
         self.assertNotIn("warning: profile", log)
 

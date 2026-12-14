@@ -1,14 +1,17 @@
 # Model profile: the default models for the OpenCode adapter.
 # Status is "proposed": no eval proves an idiom for this harness yet.
-# No eval covers opencode-go/beam-free yet. rates.yaml has no rates for it, so its cost shows "—".
-# Issue #305 adds the economy and quality picks. A human changes the role models at G4.
+# The picks are the quality picks of the model matrix (docs/research/premium-model-matrix.md,
+# 2026-11-18, ceiling 0.005 USD for each passing run). The earlier default opencode-go/beam-free
+# is no longer in `opencode models` (D158). It was a free model, and the free models are slow.
+# The shaper pick is a tie: claude-haiku-5-5 and beam-free both scored 0.93.
+# A human changes the role models at G4.
 
 id: opencode-default
 vendor: opencode-go
 harness: opencode
-models: [opencode-go/beam-free]
+models: [opencode-go/claude-haiku-5-5, opencode-go/gpt-6-luna]
 status: proposed
-reviewed: 2026-11-08
+reviewed: 2026-12-14
 sources:
   - url: https://opencode.ai/docs/models/
     read: 2026-11-08
@@ -17,12 +20,12 @@ sources:
 
 defaults:
   role_models:
-    shaper: opencode-go/beam-free
-    planner: opencode-go/beam-free
-    implementer: opencode-go/beam-free
-    tester: opencode-go/beam-free
-    reviewer: opencode-go/beam-free
-    investigator: opencode-go/beam-free
+    shaper: opencode-go/claude-haiku-5-5
+    planner: opencode-go/claude-haiku-5-5
+    implementer: opencode-go/claude-haiku-5-5
+    tester: opencode-go/claude-haiku-5-5
+    reviewer: opencode-go/gpt-6-luna
+    investigator: opencode-go/claude-haiku-5-5
   effort: {}
   instruction_file_max_lines: 300
 

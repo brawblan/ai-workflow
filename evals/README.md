@@ -144,7 +144,7 @@ own result file.
 
 ```bash
 stone eval role.tester --variant with --trials 3 \
-  --model claude-code:claude-opus-5-5 --model opencode:opencode-go/beam-free
+  --model claude-code:claude-opus-5-5 --model opencode:opencode-go/claude-haiku-5-5
 ```
 
 | Option | Effect |

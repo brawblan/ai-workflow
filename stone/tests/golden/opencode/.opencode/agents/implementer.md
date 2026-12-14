@@ -1,7 +1,7 @@
 ---
 description: Change the code to meet one ready ticket and write the decision log. Use for the Build stage. Must not change tests, checks, or CI.
 mode: primary
-model: opencode-go/beam-free
+model: opencode-go/claude-haiku-5-5
 steps: 60
 permissions:
   - action: "*"
