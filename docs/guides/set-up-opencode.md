@@ -163,8 +163,10 @@ and the paths that each role can change.
 ## Pick a model for each role
 
 `stone render` writes the `model` of each role file from `defaults.role_models` of the model
-profile. The profile `opencode-default` gives `opencode-go/beam-free` to every role. That model is
-the baseline.
+profile. The profile `opencode-default` gives `opencode-go/gpt-6-luna` to the reviewer and
+`opencode-go/claude-haiku-5-5` to every other role. These models are the baseline. They are paid
+models on the Go plan. The free models are slow, and the old default `opencode-go/beam-free` is no
+longer available.
 
 The picks come from the model matrix of [Compare models with evals](compare-models.md) (D120):
 
