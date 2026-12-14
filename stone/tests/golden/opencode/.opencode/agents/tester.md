@@ -1,7 +1,7 @@
 ---
 description: Write independent tests for each acceptance criterion from the ticket and the diff. Use after the implementer finishes. Must not change source code.
 mode: primary
-model: opencode-go/beam-free
+model: opencode-go/claude-haiku-5-5
 steps: 60
 permissions:
   - action: "*"
