@@ -13,7 +13,8 @@ KEY = "run"
 GATES = ("G1", "G2", "G4")  # G3 is a `checks` step. G5 is a destructive action: a person does it (P9).
 INTERACTIVE = ("shaper", "planner")  # roles that interview a person: the runner never starts them
 MUST_RUN = ("implementer", "tester", "reviewer")  # a profile that lists one of these must run it
-KINDS = ("role", "gate", "checks", "each")
+KINDS = ("role", "gate", "checks", "expect", "each")
+EXPECT = ("fail", "pass")
 STAGE_STEP = {"shape": "G1", "plan": "planner", "build": "implementer", "test": "tester",
               "verify": "G3", "review": "reviewer"}
 EACH = "task"
@@ -29,8 +30,8 @@ class Step:
     """One step of a run. `task` is set for a step inside an `each` group."""
 
     n: int
-    kind: str  # role, gate, or checks
-    name: str  # a role name, or a gate name
+    kind: str  # role, gate, checks, or expect
+    name: str  # a role name, a gate name, or `fail` or `pass` for an expect step
     task: str | None = None
     on_fail: str | None = None
 
@@ -77,7 +78,9 @@ def _walk(steps: list[Any], roles: list[str], gates: dict[str, Any], found: list
 
 
 def _one(kind: str, value: Any, step: dict[str, Any], roles: list[str], gates: dict[str, Any]) -> list[str]:
-    """Return the problems of one `role`, `gate`, or `checks` step."""
+    """Return the problems of one `role`, `gate`, `expect`, or `checks` step."""
+    if kind == "expect":
+        return [] if value in EXPECT else [f"The run expect step must be one of {list(EXPECT)}, not '{value}'."]
     if kind == "role":
         return [] if value in roles else [f"The run role '{value}' is not in the roles of the profile."]
     if kind == "gate":
@@ -119,7 +122,7 @@ def expand(profile: dict[str, Any], tasks: list[str] | None) -> list[Step]:
                 for name in (tasks if tasks is not None else [None]):
                     add(step["steps"], name)
                 continue
-            kind = next(key for key in ("role", "gate", "checks") if key in step)
+            kind = next(key for key in ("role", "gate", "checks", "expect") if key in step)
             out.append(Step(len(out) + 1, kind, step[kind] if kind != "checks" else "G3", task, step.get("on_fail")))
 
     add(profile[KEY], None)

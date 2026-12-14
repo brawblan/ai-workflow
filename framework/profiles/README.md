@@ -35,13 +35,14 @@ for the stage drivers of each mode, and [customization.md](../customization.md) 
 
 A profile can have a `run` key. It is the order that `stone run <profile> <ticket>` follows ([D150](../README.md#decisions)).
 The `roles` list is not the order: `debugging` lists the investigator first and runs the tester first. A profile with no
-`run` key is not runnable. Today `single-ticket` and `app-slice` have the key.
+`run` key is not runnable. Today `single-ticket`, `app-slice`, `debugging`, and `refactor-migration` have the key.
 
 | Step | Meaning |
 | --- | --- |
 | `{role: <role>}` | Start the role. The shaper and the planner are interactive: the runner stops and prints the command. |
 | `{gate: G1 \| G2 \| G4}` | Read the value in `gates`. `check`: run its program. `human`: pause for a person. `skip`: do nothing. |
 | `{checks: G3, on_fail: <role>}` | Run G3. If it fails, start the `on_fail` role with the output, then run G3 again. |
+| `{expect: fail \| pass}` | Run the checks of `stone verify` once, with no K6. If the result is not the one named, stop the run ([D155](../README.md#decisions)). |
 | `{each: task, steps: [...]}` | Repeat the steps for each task of the progress file. They cannot nest. |
 
 `stone check` tests the key. Each `role` and `on_fail` must be in `roles`. Each `gate` must be G1, G2, or G4, and in `gates`.

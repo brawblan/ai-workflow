@@ -8,7 +8,7 @@ before the fix. So the test comes from the bug report, not from the fix.
 | Profile | [debugging](../../framework/profiles/debugging.md) |
 | Default mode | hybrid |
 | Gates | G1 (a check on the bug fields), G3, G4 |
-| Status | Works today. The investigator finds the root cause. You start each role by hand. |
+| Status | Works today. The investigator finds the root cause. You start each role by hand, or run `stone run debugging <id>`. |
 
 If the report is not confirmed, sort it first with the
 [bug-triage](../../framework/profiles/bug-triage.md) profile.
@@ -23,6 +23,16 @@ flowchart LR
 ```
 
 Caption: each role is a new session.
+
+## Run it with one command
+
+Run `stone run debugging <id>`. The runner pauses at G1 if a bug field is missing. Then it starts the
+tester, and it runs the checks. The checks MUST fail. If they pass, the run stops, and the defect is
+not reproduced. Send the issue back to triage.
+
+Then the runner starts the investigator and the implementer. It runs G3, starts the reviewer, and
+pauses at G4. See
+[Run the roles](run-the-roles.md#run-all-the-roles-with-one-command).
 
 ## Today
 

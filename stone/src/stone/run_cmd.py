@@ -27,6 +27,8 @@ def describe(step: run_plan.Step, gates: dict[str, Any]) -> str:
         return f"{step.label()}: {GATE_TEXT.get(str(gates.get(step.name)), str(gates.get(step.name)))}"
     if step.kind == "checks":
         return f"{step.label()}: K6 and the checks of stone verify. If one fails, run {step.on_fail}."
+    if step.kind == "expect":
+        return f"{step.label()}: the checks of stone verify must {step.name}. If not, the run stops."
     if step.interactive:
         return f"{step.label()}: interactive. The runner stops and prints the command."
     return f"{step.label()}: headless role, fresh session"
@@ -129,25 +131,51 @@ def _high(report: str) -> bool:
                for line in report.splitlines())
 
 
-def _checks(ctx: Context, step: run_plan.Step, loop: int) -> tuple[bool, str]:
-    """Run K6 and the checks of `stone verify`. Return (passed, the output to show a role)."""
-    record = {"n": step.n, "kind": "checks", "gate": "G3", "task": step.task, "loop": loop, "state": "running",
-              "started": _now(), "head": run_exec.head(ctx.args.root)}
-    ctx.journal["steps"].append(record)
-    log = ctx.path.parent / ctx.args.ticket / f"{step.n}-G3-{loop}.log"
-    out = io.StringIO()
+def _k6(ctx: Context) -> list[gate.Step]:
+    """Return the K6 step, or no step if K6 is off or its script is not in the repo."""
     script = ctx.args.root / gate.CHECKS / "protected_paths.py"
     off = (ctx.config.get("commits") or {}).get("trailers") == "none" or not script.is_file()
-    k6 = [] if off else [gate.Step("K6 protected paths", [sys.executable, str(script), ctx.base])]
+    return [] if off else [gate.Step("K6 protected paths", [sys.executable, str(script), ctx.base])]
+
+
+def _result(step: run_plan.Step, passed: bool) -> str:
+    if step.kind == "expect":
+        return "met" if passed == (step.name == "pass") else "unmet"
+    return "pass" if passed else "fail"
+
+
+def _checks(ctx: Context, step: run_plan.Step, loop: int) -> tuple[bool, str]:
+    """Run K6 and the checks of `stone verify`. Return (passed, the output to show a role).
+
+    An `expect` step runs the same checks without K6, because the tester changes tests on purpose."""
+    record = {"n": step.n, "kind": step.kind, "gate": "G3", "task": step.task, "loop": loop, "state": "running",
+              "started": _now(), "head": run_exec.head(ctx.args.root)}
+    ctx.journal["steps"].append(record)
+    name = "expect" if step.kind == "expect" else "G3"
+    log = ctx.path.parent / ctx.args.ticket / f"{step.n}-{name}-{loop}.log"
+    out = io.StringIO()
+    k6 = [] if step.kind == "expect" else _k6(ctx)
     for item in k6:
         gate.run_step(ctx.args.root, item)
     with contextlib.redirect_stdout(out):
         code = verify.run(ctx.args.root, ctx.base, log, False)
     passed = code == 0 and all(item.passed for item in k6)
     text = "\n".join([f"{s.name}: FAIL\n{s.output}" for s in k6 if not s.passed] + [out.getvalue()])
-    record.update(state="done", ended=_now(), result="pass" if passed else "fail", log=str(log))
+    record.update(state="done", ended=_now(), result=_result(step, passed), log=str(log))
     _save(ctx, "running")
     return passed, text[-3000:]
+
+
+def _expect(ctx: Context, step: run_plan.Step) -> tuple[str, str] | None:
+    """Run the checks once. Stop the run if the result is not the one that the profile expects."""
+    passed, text = _checks(ctx, step, 1)
+    if passed == (step.name == "pass"):
+        return None
+    if step.name == "fail":
+        return "failure", ("The checks pass, so the test does not show the defect. Send the issue back to triage. "
+                           "The log is " + ctx.journal["steps"][-1]["log"])
+    last = text.splitlines()[-1] if text else ""
+    return "failure", f"The checks fail on the old code. The tests do not describe the current behavior. {last}"
 
 
 def _g3(ctx: Context, step: run_plan.Step, tasks: list[dict[str, Any]]) -> tuple[str, str] | None:
@@ -201,7 +229,8 @@ def _finished(ctx: Context, step: run_plan.Step) -> bool:
     last = mine[-1] if mine else {}
     if step.kind == "role":
         return last.get("state") == "done" and run_exec.is_ancestor(ctx.args.root, last.get("head_after", ""))
-    return step.kind == "checks" and last.get("result") == "pass" and last.get("head") == run_exec.head(ctx.args.root)
+    return (step.kind in ("checks", "expect") and last.get("result") in ("pass", "met")
+            and last.get("head") == run_exec.head(ctx.args.root))
 
 
 def _next(ctx: Context, step: run_plan.Step, progress: list[dict[str, Any]]) -> tuple[str, str] | None:
@@ -210,6 +239,8 @@ def _next(ctx: Context, step: run_plan.Step, progress: list[dict[str, Any]]) -> 
         return _gate(ctx, step)
     if (why := _pause(step)):
         return why
+    if step.kind == "expect":
+        return _expect(ctx, step)
     return _g3(ctx, step, progress) if step.kind == "checks" else _step(ctx, step, progress)
 
 
