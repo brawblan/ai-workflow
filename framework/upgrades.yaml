@@ -4,17 +4,17 @@ versions:
   - version: 1.12.2
     kind: patch
     released: null
-    summary: The OpenCode model profile opencode-default named the model opencode-go/beam-free. OpenCode no longer lists that model, so a run of a role failed unless the owner passed --model for each role. The profile now gives opencode-go/gpt-6-luna to the reviewer and opencode-go/claude-haiku-5-5 to the other roles (D158). The role files of the implementer and the tester now tell the agent to put `Role`, `Actor`, and `Co-Authored-By` in one block at the end of the commit message (D159). The Claude implementer wrote them as separate paragraphs in the smoke run of 1.12.0, and git then read no `Role` trailer. The fix has no config change.
+    summary: The OpenCode model profile opencode-default named the model opencode-go/beam-free. OpenCode no longer lists that model, so a run of a role failed unless the owner passed --model for each role. The profile now gives opencode-go/gpt-6-luna to the reviewer and opencode-go/claude-haiku-5-5 to the other roles (D158). The role files of the implementer and the tester now tell the agent to put `Role`, `Actor`, and `Co-Authored-By` in one block at the end of the commit message (D160). The Claude implementer wrote them as separate paragraphs in the smoke run of 1.12.0, and git then read no `Role` trailer. The fix has no config change.
     config:
       added: []
       renamed: []
       removed: []
     files:
       - {path: .opencode/agents/shaper.md, change: changed, note: "Only with the harness opencode and the model profile opencode-default. The model line changes. The same change applies to planner.md, implementer.md, tester.md, reviewer.md, and investigator.md, and to the files with the suffix -ci (D158)."}
-      - {path: .claude/agents/implementer.md, change: changed, note: "The commit step says to keep all trailers in one block (D159). Only with the Claude Code adapter."}
-      - {path: .claude/agents/tester.md, change: changed, note: "The commit step says to keep all trailers in one block (D159). Only with the Claude Code adapter."}
-      - {path: .opencode/agents/implementer.md, change: changed, note: "The commit step says to keep all trailers in one block (D159). Only with the OpenCode adapter."}
-      - {path: .opencode/agents/tester.md, change: changed, note: "The commit step says to keep all trailers in one block (D159). Only with the OpenCode adapter."}
+      - {path: .claude/agents/implementer.md, change: changed, note: "The commit step says to keep all trailers in one block (D160). Only with the Claude Code adapter."}
+      - {path: .claude/agents/tester.md, change: changed, note: "The commit step says to keep all trailers in one block (D160). Only with the Claude Code adapter."}
+      - {path: .opencode/agents/implementer.md, change: changed, note: "The commit step says to keep all trailers in one block (D160). Only with the OpenCode adapter."}
+      - {path: .opencode/agents/tester.md, change: changed, note: "The commit step says to keep all trailers in one block (D160). Only with the OpenCode adapter."}
     steps:
       - "Set framework_version to 1.12.2, run stone render, and commit the generated files alone with the trailers Role generator and Actor agent."
   - version: 1.12.1
