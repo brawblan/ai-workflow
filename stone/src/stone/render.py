@@ -414,7 +414,7 @@ def commit_settings(config: dict[str, Any]) -> dict[str, str]:
 
 
 def commit_values(config: dict[str, Any], role: str) -> dict[str, str]:
-    """Return the commit step of a role (#121). The default is the text from before the config."""
+    """Return the commit step of a role (#121). The default tells the agent to keep all trailers in one block (D160)."""
     settings = commit_settings(config)
     by, trailers = settings["by"], settings["trailers"]
     actor = "agent" if by == "agent" else "human"

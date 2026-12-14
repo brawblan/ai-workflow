@@ -157,8 +157,9 @@ git commit -m "fix(auth): renew the token before it expires" \
 
 Keep all trailers in one block at the end of the message. Put one blank line before the block.
 Put no blank line inside the block, also not before `Co-Authored-By`. If a blank line splits the
-block, `git` reads only the last paragraph, and K6 sees no `Role:`. The role files of the
-implementer and the tester say this.
+block, `git` reads only the last paragraph, and a tool that uses `git` trailers sees no `Role:`.
+K6 prints a notice. With `commits.trailers: commit`, the role files of the implementer and the
+tester say this.
 
 A commit with no `Role:` trailer counts as an implementer commit. K6 fails if an implementer commit
 changes a test or a check.
