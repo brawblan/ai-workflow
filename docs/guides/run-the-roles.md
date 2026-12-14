@@ -62,30 +62,37 @@ To run a role with no human at the terminal, add `-p` and the prompt:
 claude --agent tester -p "Write the tests for issue #42 on branch fix/login-timeout."
 ```
 
-## Run the roles with `stone run`
+## Run all the roles with one command
 
-`stone run <profile> <ticket>` starts each headless role of a profile in a new session, in order. It
-works with the harnesses whose adapter has a `run.yaml` file: Claude Code and OpenCode. It does not
-push, open a PR, or pass a gate for you.
+`stone run <profile> <ticket>` starts each headless role of a profile in order, each in a new
+process. It works for `single-ticket` and `app-slice`, with the harnesses whose adapter has a
+`run.yaml` file: Claude Code and OpenCode.
 
 ```bash
 stone run single-ticket issue-42 --dry-run
-stone run single-ticket issue-42 --to tester
+stone run single-ticket issue-42 --from build
 ```
 
-| Step | What `stone run` does |
+- `--dry-run` prints the steps and starts nothing.
+- `--from` and `--to` take a role, a gate, or a stage. Use `--from build` to skip the shaper.
+- `--task <id>` runs one task of the progress file.
+- `--max-loops N` sets the most G3 runs for one task. The default is 3.
+- `--model <role>=<model>` uses another model for one role. The default is `defaults.role_models`.
+- `--resume` continues a stopped run. `--restart` starts again and keeps `passes`.
+
+After a role, the runner runs G3 (K6 and `stone verify`). If G3 fails, it starts the implementer
+with the output, and runs G3 again. After `--max-loops` runs it stops. Only the runner sets `passes`:
+it restores a value that a role changed. It never commits, pushes, or passes a gate for you.
+
+| Exit code | Meaning |
 | --- | --- |
-| Gate G1, G2, G4 | Pauses with exit code 3 when a person must decide. |
-| Role implementer, tester, reviewer | Starts the role in a new process, with a prompt of paths and ids. |
-| Role shaper, planner | Pauses. Start these roles yourself, as in "Start a role". |
-| Step G3 | Pauses for now. Run `commands.all_checks`, as in "Run the checks". |
+| 0 | Each step is done. |
+| 1 | A step failed. `stone run-status <ticket>` says which. |
+| 2 | The run cannot start: a dirty tree, no `run.yaml`, or a lock. |
+| 3 | A person must act: a gate, or the shaper or the planner. Start the next step with `--from`. |
 
-After each role, the command checks that the role left no uncommitted file and did not change
-`passes`. If a check fails, the run stops. Run `stone run-status <ticket>` to see each step, its
-commits, its cost, and its log.
-
-Each role runs with the model of the `defaults.role_models` key of the model profile. To use another
-model for one role, add `--model <role>=<model>`.
+The journal is in the git directory, so it is not tracked. Commit the work of each role yourself if
+`commits.by` is `human`. The runner does not support that setting yet.
 
 Limits of the OpenCode adapter:
 

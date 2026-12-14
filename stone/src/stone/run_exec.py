@@ -31,6 +31,7 @@ class Result:
     """What one role run gave."""
 
     exit: int | None  # None: the time limit stopped it
+    report: str
     cost_usd: float
     turns: int
     session: str
@@ -47,7 +48,8 @@ def model_of(framework: Path, config: dict[str, Any], harness: str, role: str, o
     return str((models or {}).get(role) or "")
 
 
-def prompt(role: str, ticket: str, config: dict[str, Any], base: str, task: dict[str, Any] | None) -> str:
+def prompt(role: str, ticket: str, config: dict[str, Any], base: str, task: dict[str, Any] | None,
+           extra: str = "") -> str:
     """Return the prompt of a role. It gives paths and ids, not ticket text: the role reads the ticket itself."""
     paths = config.get("paths") or {}
     plans = str(paths.get("plans") or "docs/plans/").replace("{id}", ticket)
@@ -58,7 +60,7 @@ def prompt(role: str, ticket: str, config: dict[str, Any], base: str, task: dict
     if task:
         parts.append(f"Your task is {task['id']}: {task['description']} Test steps: {'; '.join(task['test_steps'])}")
     parts.append(ROLE_TEXT.get(role, "").format(base=base, plans=plans, ticket=ticket))
-    parts.append("Do this one job. Commit your work. Then end the session.")
+    parts += [extra, "Do this one job. Commit your work. Then end the session."]
     return " ".join(part for part in parts if part)
 
 
@@ -78,7 +80,7 @@ def run_role(framework: Path, harness: str, data: dict[str, Any], values: dict[s
     folder = framework / "adapters" / harness
     parser = evals.load_parser(run_adapter.path_of(framework, harness), folder, data)
     got = parser.parse(out, data.get("output") or {}, data.get("output_where"))
-    return Result(code, float(got.get("cost_usd") or 0), int(got.get("turns") or 0), str(got.get("session") or ""), log)
+    return Result(code, str(got.get("report") or ""), float(got.get("cost_usd") or 0), int(got.get("turns") or 0), str(got.get("session") or ""), log)
 
 
 def head(root: Path) -> str:
@@ -90,3 +92,9 @@ def dirty(root: Path) -> list[str]:
     """Return the changed and untracked files, one line each."""
     done = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True)
     return done.stdout.splitlines()
+
+
+def is_ancestor(root: Path, commit: str) -> bool:
+    """Return True if `commit` is in the history of HEAD."""
+    return bool(commit) and subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=root,
+                                           capture_output=True).returncode == 0
