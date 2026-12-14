@@ -37,6 +37,7 @@ HARNESS_FOLDER_ALLOWED = {"framework_check.py", "writing_check.py"}
 EVAL_OPTIONAL_KINDS = {"check", "doc", "pack", "specialist"}  # lifecycle.md: a check is its own test, so its eval can be "". A pack is third-party text, with no eval in this repo (D129).
 CHECK_ID_PREFIX = "check."  # D99: a check rendered as a CI job (check.k16) is still a check
 EVAL_OPTIONAL_IDS = {"ci-job.checks", "hook.pre-push"}  # D102: the job of the checks has no model in it. D157: the hook only runs stone verify
+CI_ROLE_ID_PREFIX = "role-ci."  # D161: the read-only CI copy of a role has no eval. The eval of the role covers it.
 
 
 def _first_column(rows: list[list[str]]) -> list[str]:
@@ -599,10 +600,10 @@ def _is_date(value: Any) -> bool:
 
 def _eval_optional(entry: dict[str, Any]) -> bool:
     """True if the component can have an empty eval: its kind, or its id, names a check (D43, D99),
-    or the id is the job of the checks (D102)."""
+    or the id is the job of the checks (D102), or the id is a CI copy of a role (D161)."""
     entry_id = str(entry.get("id", ""))
     return (entry.get("kind") in EVAL_OPTIONAL_KINDS or entry_id.startswith(CHECK_ID_PREFIX)
-            or entry_id in EVAL_OPTIONAL_IDS)
+            or entry_id in EVAL_OPTIONAL_IDS or entry_id.startswith(CI_ROLE_ID_PREFIX))
 
 
 def component_problems(entry: dict[str, Any], is_manifest: bool,
