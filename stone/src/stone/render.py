@@ -419,13 +419,15 @@ def commit_values(config: dict[str, Any], role: str) -> dict[str, str]:
     by, trailers = settings["by"], settings["trailers"]
     actor = "agent" if by == "agent" else "human"
     note = f'`git notes --ref=cornerstone add -m "Role: {role}" -m "Actor: {actor}" HEAD`'
+    block = (" Put all trailers, also `Co-Authored-By`, in one block at the end of the message. "
+             "Put one blank line before the block. Put no blank line inside the block.")
     if by == "agent":
-        text = {"commit": f"Commit with the trailers `Role: {role}` and `Actor: {actor}`.",
+        text = {"commit": f"Commit with the trailers `Role: {role}` and `Actor: {actor}`." + block,
                 "notes": f"Commit with no trailers. Then record the role with {note}.",
                 "none": "Commit with no trailers and no git notes."}[trailers]
     else:
         text = {"commit": "Do not commit. End with a proposed commit message that has the "
-                          f"trailers `Role: {role}` and `Actor: {actor}`.",
+                          f"trailers `Role: {role}` and `Actor: {actor}`." + block,
                 "notes": "Do not commit. End with a proposed commit message. Also give "
                          f"the command that records the role, for the human to run: {note}.",
                 "none": "Do not commit. End with a proposed commit message with no trailers."}[trailers]
