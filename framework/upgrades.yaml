@@ -1,6 +1,17 @@
 # The record of each release. `stone upgrade` reads it, and `stone check` validates it.
 # Newest first. Rules and the form: framework/versioning.md.
 versions:
+  - version: 1.12.1
+    kind: patch
+    released: 2026-12-13
+    summary: stone check failed with an error in each repo that rendered 1.12.0. The error said that the component hook.pre-push has no eval plan. The hook only runs stone verify, so it needs no eval. The check no longer reports it (D157). The fix has no config change and no generated file.
+    config:
+      added: []
+      renamed: []
+      removed: []
+    files: []
+    steps:
+      - "If this repo is on framework_version 1.12.0, set framework_version to 1.12.1 and run stone upgrade --apply. Commit the config change alone, with Role human."
   - version: 1.12.0
     kind: minor
     released: 2026-12-13
