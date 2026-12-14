@@ -1,4 +1,4 @@
-framework_version: 1.12.1
+framework_version: 1.12.2
 components:
   - id: check.k22
     kind: check
@@ -58,7 +58,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: 1a766fcb0442a71b9b95e56162f4ab2c3eecc7bf6a3633fc277354cc78617887
+    hash: 0bea3259bf71e6b7e32d562b3ed5e82486a638f6a7bb85996f7813ce1731846c
   - id: doc.coordinator-rules
     kind: doc
     purpose: "Rules for the sessions that a coordinator starts: the PR flow, the local checks, and who approves what."
@@ -157,7 +157,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/implementer.md
-    hash: 7a75e151d1ae281dce047fd9f36a73f2d6ae2a612719557d709c74cb9fcff282
+    hash: bf42524c31f3d8a8c1613a0e943998839c558886e7993b5f5aac45d669333822
   - id: role.reviewer
     kind: role
     purpose: Find defects and scope drift in a fresh session.
@@ -214,7 +214,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/tester.md
-    hash: 0c239dbfa960fb984b775b912d72a26328560ee1bf4f53c0a1beb0544991a215
+    hash: 1b06f0b7ed5b48eb695ee3f5b4790ce1d98093f46dde4b523b18f9642a9e230e
   - id: trigger.label.single-ticket
     kind: ci-job
     purpose: Start the first role of the profile when a human adds the trigger label to an issue.
