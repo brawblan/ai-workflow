@@ -47,7 +47,7 @@ def split_roles(sha: str) -> list[str]:
         if not TRAILER_LINE.match(line):
             break
         if line.lower().startswith("role:"):
-            roles.append(line.split(":", 1)[1].strip())
+            roles.insert(0, line.split(":", 1)[1].strip())  # message order: the last Role wins
     return roles
 
 

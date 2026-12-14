@@ -29,7 +29,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .cornerstone/checks/protected_paths.py
-    hash: e41a572aeb514de38bb34b1a6fdcd32e350f2766c407a46985704318b18161e1
+    hash: 4a1c5eb92d1e1d9876511ed3cbc6b81fc42f015a56a44bb5ba14a589249c9cf2
   - id: check.k7
     kind: check
     purpose: K7. Fail if the diff is over the size limit of the PR profile and has no waiver.
