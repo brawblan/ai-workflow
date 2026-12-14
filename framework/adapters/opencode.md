@@ -44,6 +44,7 @@ the control on a protected path. The permission rules in the role files are a se
 | CI trigger | Workflows `.github/workflows/cornerstone-<profile>-<trigger>.yml` for the label, `ci:issue-opened`, and schedule triggers. Each runs `opencode run --agent <role>-ci` | YAML (GitHub Actions) | partial | Run the role by hand. There is no `ci:dependency-pr` trigger. A role that needs the shell does not run in CI. |
 | Render the role files and the settings | `stone render` writes `.opencode/agents/<role>.md` and merges `opencode.json` | Markdown, JSON | full | none. |
 | Context guard hook (D115) | none | not applicable | none | Watch the context size by hand. Start a new session after a PR. |
+| Command guard hook (D145) | none | not applicable | none | The rules of the instruction files, and the branch rules of the host, are the controls. |
 | Token report (`stone usage`, D114) | [opencode/usage.yaml](opencode/usage.yaml): the session database `~/.local/share/opencode/opencode.db`, read-only, with the parser `sessions` function (D122) | YAML, SQLite | full | `stone usage` reads the input, output (with reasoning), and cache tokens of each call. The cost is an estimate from `rates.yaml` with the peak rules of D116, because OpenCode reports a cost of 0 on the Go plan. A PATH argument names another database file. |
 
 ## Role files
@@ -207,6 +208,28 @@ Limits of this eval run:
 - A guidance eval needs `run.guidance`, and a trigger eval needs `run.trigger`. This adapter has
   neither command. The `unsupported` map in `eval.yaml` gives the reason, and `stone eval` prints
   it.
+
+## Role run (`stone run`)
+
+`stone run` starts one headless role in a new session ([D153](../README.md#decisions)). The adapter
+file is `opencode/run.yaml`. The command is:
+
+```bash
+opencode --standalone run --agent implementer --model opencode-go/deepseek-v4.1-flash --format json --auto "<prompt>"
+```
+
+| Item | Rule |
+| --- | --- |
+| Tools and permissions | The role file in `.opencode/agents/` holds them. The command has no `$tools`. |
+| Cost cap | None. The `steps` key of the role file caps the model steps. `stone run` stops the role at its time limit. |
+| User-level rules | Kept. The file has no `OPENCODE_DISABLE_CLAUDE_CODE`, and no `--archived`. |
+| Role for the hook | The variable `STONE_ROLE` (D55). |
+| Shaper and planner | No command. The interface has no flag that selects a role. `unsupported` says so. |
+| Cost and session in the journal | Cost is 0 on the Go plan (D116). The parser gives no session id. |
+
+Tested on OpenCode 2.5.0, 2026-12-13: one implementer run on a fixture repo made two commits with
+`Role: implementer`, and the journal step was `done`. The model pick `opencode-go/beam-free` was not
+available, so the run used `--model implementer=opencode-go/deepseek-v4.1-flash`.
 
 ## Facts to test
 

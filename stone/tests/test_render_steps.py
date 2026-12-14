@@ -46,6 +46,9 @@ K20_STEP = "K20 specialist findings"  # no command key: it renders only with a s
 K23_STEP = "K23 new dependencies"  # no command key; it renders from framework 1.5.0 (D90)
 K24_STEP = "K24 unpinned tools"  # no command key; it renders from framework 1.5.0 (D93)
 K25_STEP = "K25 state machines"  # no command key; it renders from framework 1.8.0 (D121)
+K26_STEP = "K26 independent evidence"  # no command key; it renders from framework 1.12.0 (D149)
+K9_STEP = "K9 complexity caps"  # a command key; it renders from framework 1.12.0 (D151)
+K13_STEP = "K13 secret scan"  # a command key; it renders from framework 1.12.0 (D151)
 ORACLES_STEP = "Oracles"  # no command key; it renders from framework 1.8.0 (D130)
 STEP_NAMES = {name for name, _ in STEPS.values()} | {K20_STEP}
 LIMIT = "limits.mutation_score_changed_code"
@@ -495,7 +498,8 @@ class K23GateTest(FrameworkCopy):
     def test_k23_step_renders_from_1_5_0(self) -> None:
         for version in ("1.5.0", "1.10.0", "2.0.0"):
             with self.subTest(version=version):
-                tail = [self.STEP, K24_STEP] + ([K25_STEP, ORACLES_STEP] if version != "1.5.0" else [])
+                tail = [self.STEP, K24_STEP] + ([K25_STEP, K26_STEP, ORACLES_STEP] if version == "2.0.0" else
+                                                   [K25_STEP, ORACLES_STEP] if version != "1.5.0" else [])
                 self.assertEqual(self.names_with(version)[-len(tail):], tail)
                 step = self.step(self.STEP)
                 self.assertIn("check-dependencies", step["run"])
@@ -590,16 +594,45 @@ class K25GateTest(FrameworkCopy):
         self.assertEqual(render.K25_SINCE, (1, 8, 0))
 
 
+# K26 renders only from framework 1.12.0, the first tag with `stone check-independent` (D149).
+
+class K26GateTest(FrameworkCopy):
+    names_with = K23GateTest.names_with
+
+    def test_k26_step_renders_from_1_12_0_with_the_command(self) -> None:
+        self.add_profile("with-k26", ["K4", "K5", "K6", "K14", "K26"])
+        for version in ("1.12.0", "2.0.0"):
+            with self.subTest(version=version):
+                self.assertIn(K26_STEP, self.names_with(version, ["with-k26"]))
+                run = " ".join(self.step(K26_STEP)["run"].replace("\\\n", " ").split())
+                self.assertIn("check-independent", run)
+                self.assertIn("--mode warn", run)
+
+    def test_k26_step_does_not_render_below_1_12_0_or_for_a_bad_version(self) -> None:
+        self.add_profile("with-k26", ["K4", "K5", "K6", "K14", "K26"])
+        for version in ("1.11.0", "1.8.0", "0.8.0", "banana", "1.x"):
+            with self.subTest(version=version):
+                self.assertNotIn(K26_STEP, self.names_with(version, ["with-k26"]))
+
+    def test_k26_step_does_not_render_for_a_profile_without_k26(self) -> None:
+        self.add_profile("no-k26", ["K4", "K5", "K6", "K14", "K25"])
+        self.assertNotIn(K26_STEP, self.names_with("1.12.0", ["no-k26"]))
+
+    def test_k26_gate_version_is_1_12_0(self) -> None:
+        self.assertEqual(render.K26_SINCE, (1, 12, 0))
+
+
 # AC7: valid YAML, the order of components.yaml, and warn mode.
 
 class AllStepsTest(FrameworkCopy):
     def setUp(self) -> None:
         super().setUp()
         self.add_profile("every-check",
-                         ["K4", "K5", "K6", "K8", "K10", "K11", "K12", "K14", "K20", "K23", "K24", "K25"])
-        self.configure(["every-check"], CHECK_COMMANDS, {"mutation_score_changed_code": 0.6})
-        config = self.root / ".cornerstone" / "config.yaml"  # K23 needs 1.5.0 (D90), K25 needs 1.8.0 (D121)
-        config.write_text(config.read_text(encoding="utf-8").replace("0.8.0", "1.8.0"),
+                         ["K4", "K5", "K6", "K8", "K9", "K10", "K11", "K12", "K13", "K14", "K20", "K23", "K24", "K25", "K26"])
+        commands = {**CHECK_COMMANDS, "complexity": "radon cc -n C src/", "secrets": "gitleaks detect"}
+        self.configure(["every-check"], commands, {"mutation_score_changed_code": 0.6})
+        config = self.root / ".cornerstone" / "config.yaml"  # K23 needs 1.5.0 (D90), K25 needs 1.8.0 (D121), K26, K9, and K13 need 1.12.0 (D149, D151)
+        config.write_text(config.read_text(encoding="utf-8").replace("0.8.0", "1.12.0"),
                           encoding="utf-8")
         with (self.root / ".cornerstone" / "config.yaml").open("a", encoding="utf-8") as config:
             config.write("specialists:\n  - id: security\n    run: /security-review\n")
@@ -616,7 +649,7 @@ class AllStepsTest(FrameworkCopy):
             self.assertIsInstance(step, dict)
 
     def test_ac7_steps_have_the_order_of_components_yaml(self) -> None:
-        names = [name for name in self.step_names() if name in STEP_NAMES | {K23_STEP, K24_STEP, K25_STEP, ORACLES_STEP}]
+        names = [name for name in self.step_names() if name in STEP_NAMES | {K23_STEP, K24_STEP, K25_STEP, K26_STEP, K9_STEP, K13_STEP, ORACLES_STEP}]
         self.assertEqual(names, registry_step_names())
 
     def test_ac7_k20_is_the_first_optional_step(self) -> None:

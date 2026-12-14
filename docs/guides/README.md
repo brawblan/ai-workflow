@@ -17,6 +17,7 @@ the trigger workflows of each profile. Each guide has two parts:
 | I have a repo with no agent framework | [Add Cornerstone to a repo](add-to-a-repo.md) | single-ticket | agent-centric | Works today |
 | I use OpenCode, not Claude Code | [Set up Cornerstone with OpenCode](set-up-opencode.md) | single-ticket | agent-centric | Works today |
 | I want OpenCode to draft small tasks to save Claude usage | [Offload small tasks to OpenCode](offload-to-opencode.md) | (setup) | agent-centric | Works today |
+| I want to run the checks of the repo before I push, the same way each time | [Verify before you push](verify-before-push.md) | (local) | any | Works today |
 | I use Spec Kit, OpenSpec, BMAD, or rule files | [Migrate to Cornerstone](migrate.md) | (setup) | — | Partial |
 | I want to make one small, clear change | [Make a small change](small-change.md) | single-ticket | agent-centric | Works today |
 | I have a confirmed bug | [Fix a bug](fix-a-bug.md) | debugging | hybrid | Works today |

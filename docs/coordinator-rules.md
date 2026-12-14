@@ -51,8 +51,8 @@ CI minutes cost money. Do these steps before each push:
 
 ## Test the PR body
 
-The G3 workflow reads the PR body when a PR opens, gets a new commit, or is reopened. An edit of the body alone does not start it again.
-A failed body check then needs a new commit, or a close and a reopen. Test the body before you open the PR.
+The G3 workflow reads the PR body when a PR opens, gets a new commit, is reopened, or is edited.
+A failed body check then needs a new commit, or an edit of the body. Test the body before you open the PR, to save a run.
 
 Write the body to a file. Then run these commands from the repo root:
 

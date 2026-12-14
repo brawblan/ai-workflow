@@ -18,6 +18,7 @@ build/
 # stone eval: transcripts and run records
 .cornerstone/eval-runs/
 evals/index-guidance/fixtures/
+evals/index-prebuilt/fixtures/
 
 # CodeGraph: the local code index (D135)
 .codegraph/

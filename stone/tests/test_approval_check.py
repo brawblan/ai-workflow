@@ -132,6 +132,15 @@ class RepoItemTest(Case):
         self.change("spec-tests/test_a.py")
         self.assertTrue(self.row("no_protected_path").startswith("FAIL"))
 
+    def test_tester_commit(self) -> None:
+        self.configure("approvals:\n  g4: {approver: agent, evidence: [tester_commit]}\n")
+        self.change("src/a.py")
+        self.assertTrue(self.row("tester_commit").startswith("FAIL"))
+        (self.root / "t.txt").write_text("x\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "test: add\n\nRole: tester\nActor: agent")
+        self.assertTrue(self.row("tester_commit").startswith("ok"))
+
     def test_under_size_limit_ignores_a_waiver(self) -> None:
         self.change("src/a.py", 5000)
         waiver = body(extra="## Waiver (P10)\n\nToo big, accepted.\n")

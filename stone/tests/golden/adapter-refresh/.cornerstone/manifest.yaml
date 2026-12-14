@@ -14,7 +14,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .cornerstone/checks/protected_paths.py
-    hash: eb1d422100d1db01fcfe39dccb55989fb9201adadf0e28e4b9769ac531ad5866
+    hash: 3bc15c6da25a707d0406bef185146a87982d548a1fa447c0fc58061d867bfcfc
   - id: check.k7
     kind: check
     purpose: K7. Fail if the diff is over the size limit of the PR profile and has no waiver.
@@ -106,7 +106,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/agents/implementer.md
-    hash: 32e18ab6a952e209678c8267487236c794f0353af4078dc130700a6ac4a195c5
+    hash: 843a2617cbd8ddf8faa8add89a2f853e4af6d6272be8cc5cff970c74d98772e5
   - id: role.investigator
     kind: role
     purpose: Read, run, and report. Write only in the reports path, or anywhere on a spike branch.

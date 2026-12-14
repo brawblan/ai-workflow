@@ -1,4 +1,4 @@
-framework_version: 1.10.0
+framework_version: 1.11.0
 components:
   - id: check.k22
     kind: check
@@ -29,7 +29,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .cornerstone/checks/protected_paths.py
-    hash: f35e9db0ff42b011b8d8fa3f5c8792ad0f90dc1b23efe1e8cf4680eda5691f5b
+    hash: 56715612b82a80868094f0d135545e59f9ccf3bc2d8f7c79a128bd01026d1a94
   - id: check.k7
     kind: check
     purpose: K7. Fail if the diff is over the size limit of the PR profile and has no waiver.
@@ -58,7 +58,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: f68cd262e2c69360430cf5d154a6b404e8d8fd0ce2a84c26e0218fe2854d24c9
+    hash: 19880cac1c02716525ed45d718002bc435497100ae8065be38abf4aff223f6de
   - id: doc.coordinator-rules
     kind: doc
     purpose: "Rules for the sessions that a coordinator starts: the PR flow, the local checks, and who approves what."
@@ -73,7 +73,7 @@ components:
     review_by: "2027-06-07"
     files:
       - docs/coordinator-rules.md
-    hash: eac65f620f3280af66f3728679bb0c4ff403ebe9c33bf2d4da1b360c21d62dd2
+    hash: 1933da9a2d4ba817fcb21dff5c5f8e60331514a1ecb897f8f501e91981eacca3
   - id: hook.path-match
     kind: hook
     purpose: Match a path against paths.tests and paths.checks. The hook and K6 import it.
@@ -143,7 +143,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/implementer.md
-    hash: 903d0721a89c67bd65b4eaaeb0b91643ce2ad97aeb29ff553a8630d3bdce08fa
+    hash: 7fc6322564be069a45517271b899c479930e9c97845fab1a885fb5032c86fbbb
   - id: role.reviewer
     kind: role
     purpose: Find defects and scope drift in a fresh session.
@@ -162,7 +162,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/reviewer.md
-    hash: 998380c8d3ac3ddbebbb433b98d73141f608f625aff2ac7ad0ca9fa83fd9356d
+    hash: 95c84af027b86eb800c199283597b33ac4fb881300aa117ef7512f9b1f83447a
   - id: role.shaper
     kind: role
     purpose: Interview the human until the ticket meets the Definition of Ready.
@@ -200,7 +200,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/tester.md
-    hash: 8497d902c703621dd7f62a1dc9e47570be406f8555120915a1b310d2110c74ca
+    hash: 0c239dbfa960fb984b775b912d72a26328560ee1bf4f53c0a1beb0544991a215
   - id: trigger.label.single-ticket
     kind: ci-job
     purpose: Start the first role of the profile when a human adds the trigger label to an issue.

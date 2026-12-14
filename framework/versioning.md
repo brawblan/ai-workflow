@@ -72,23 +72,31 @@ installed `stone`.
    5. `stone check` warns about a pick past its review date, and about a pick whose model is not
       in `models`. A warning does not block the release.
 
+0a. For each minor release, run one smoke run of `stone run` for each adapter that has a `run.yaml`. It uses the real
+   harness and costs money, so CI does not run it (D152, D153).
+   1. Make a fixture repo with a ready ticket. Set the harness and the model profile of the adapter in its config, and run `stone render`.
+   2. Run `stone run single-ticket <ticket> --to implementer`. If the model pick of the profile is not available, add `--model implementer=<model>`.
+   3. Run `stone run-status <ticket>`. The step must be `done`, and `git log` must show a commit with `Role: implementer`.
+   4. If a flag of the `run.yaml` file fails, fix the file. Then remove its `[TO CONFIRM]` mark for that flag.
+
 1. On a branch from `dev`, run `python -m unittest discover -s stone/tests`, `stone check`, and
    `stone check-writing --diff origin/dev`.
-2. In `upgrades.yaml`, set `released` of the newest entry to the date of the release.
-3. Set the same version in `stone/pyproject.toml` and in `stone/src/stone/__init__.py`. Also set it in the line `Version X.Y.Z.` of `README.md` and of
-   `website/content/index.md`. A unit test compares them.
+2. Run `stone release prep X.Y.Z --dry-run`, and read the list. Then run `stone release prep X.Y.Z`.
+   It sets `released` of the newest entry of `upgrades.yaml`. It also sets the version in
+   `stone/pyproject.toml`, `stone/src/stone/__init__.py`, `README.md`, and `website/content/index.md`.
+   A unit test compares them (D143).
+3. Run `stone release notes X.Y.Z`, and read the notes. Step 7 uses them.
 4. If a skill changed, raise the version in the `plugin.json` file of the plugin.
 5. Merge the changes of steps 2 to 4 into `dev` with a PR. Then open a release PR from `dev` into `main`. Wait for the checks
    `stone`, `checks`, and `build`.
 6. The owner merges the release PR with a merge commit. Do not squash it: `dev` and `main` must keep
    the same history.
-7. Check that the tag rules are active (see "Protect the release tags" below). Then tag the merge
-   commit `vX.Y.Z`, and push the tag. The tag starts the `pages` workflow, which
-   deploys the docs site. A push to `dev` or `main` does not deploy it. Copy the summary, the config
-   changes, and the steps of the entry into the notes of the release.
-   When you publish the release, the `zipapp` workflow attaches `stone.pyz` and `stone.pyz.sha256`.
-   After it runs, download the two files and test the checksum. From the repo root, run
-   `python3 <download folder>/stone.pyz check`.
+7. Run `stone release tag X.Y.Z`. It tests the tag rules, the merge commit, and the version on
+   `main`. If all tests pass, it prints the commands for the tag and the release. Run them on your
+   computer, or add `--run`. The tag starts the `pages` workflow, which deploys the docs site. A push
+   to `dev` or `main` does not deploy it. When you publish the release, the `zipapp` workflow attaches
+   `stone.pyz` and `stone.pyz.sha256`.
+   After the workflows run, run `stone release verify X.Y.Z`. It tests the two runs, the two files, and the checksum.
 8. Now move this repo to the new version. Run `stone upgrade --apply`. It sets `framework_version`
    and `framework_commit` in `.cornerstone/config.yaml`, and renders. Commit the config change
    alone, with `Role: human`. Then commit the generated files alone. Open this PR into `dev`. Do
@@ -106,7 +114,7 @@ enforce these rules for each `v*` tag:
 | Update or move a tag | No person, also not the owner |
 | Delete a tag | No person, also not the owner |
 
-Set up the rules once, and read them back before each release. The host commands are in the
+Set up the rules once. `stone check-host` reads them back ([D144](README.md#decisions)), and `stone release tag` tests them again before each release. The host commands are in the
 adapter doc ([D94](README.md#decisions)). If a release is bad, do not move or delete its tag.
 Release a new patch version.
 

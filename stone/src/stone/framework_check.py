@@ -9,8 +9,8 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, accessibility, approvals, ci_setup, code_index, context_guard, coordinator_rules, eval_picks, eval_rates, overrides, packs, personas_check, results, specialists, specs,
-                   upgrade)
+from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, packs, personas_check, results, run_adapter, run_plan, specialists, specs,
+                   upgrade, verify)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
 from stone.template_path import template_file
@@ -81,6 +81,7 @@ def check_profiles(framework: Path) -> list[Finding]:
             continue
         data, _ = split_frontmatter(path.read_text(encoding="utf-8"))
         findings.extend(_check_profile(path, data, stages, roles, check_ids, matrix))
+        findings.extend(Finding(str(path), 1, CHECK, message) for message in run_plan.problems(data))
     return findings
 
 
@@ -493,6 +494,21 @@ def ticket_problems(config: dict[str, Any]) -> list[str]:
     return problems
 
 
+def check_run_files(framework: Path) -> list[Finding]:
+    """Each adapter `run.yaml` must have the right form, and the files that it names must exist (D152)."""
+    findings: list[Finding] = []
+    for path in sorted((framework / "adapters").glob(f"*/{run_adapter.FILE}")):
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            found = run_adapter.problems(data)
+        except yaml.YAMLError as error:
+            data, found = {}, [f"The YAML is not valid: {error}"]
+        found += [f"'{key}' names {data[key]}, which is not a file in the adapter." for key in ("parser", "tools_from")
+                  if isinstance(data, dict) and isinstance(data.get(key), str) and not (path.parent / data[key]).is_file()]
+        findings.extend(Finding(str(path), 1, CHECK, message) for message in found)
+    return findings
+
+
 def check_config(root: Path, framework: Path) -> list[Finding]:
     path = root / ".cornerstone" / "config.yaml"
     if not path.exists():
@@ -541,9 +557,10 @@ def check_config(root: Path, framework: Path) -> list[Finding]:
                     + commit_problems(root, config)
                     + ticket_problems(config) + ci_env_problems(config) + specialists.problems(config)
                     + ci_setup.problems(config) + code_index.problems(config)
-                    + context_guard.problems(config) + packs.problems(config)
+                    + context_guard.problems(config) + command_guard.problems(config) + packs.problems(config)
                     + accessibility.problems(config) + coordinator_rules.problems(config)
-                    + approvals.problems(config) + approvals.codeowners_problems(root, config)):
+                    + approvals.problems(config) + approvals.codeowners_problems(root, config)
+                    + verify.problems(config)):
         add(problem)
     for waiver in config.get("waivers", []):
         if waiver.get("gate") in {"G3", "G5"}:
@@ -748,5 +765,5 @@ def run(root: Path, framework: Path | None = None, links: str = "default") -> li
             + check_components(root, framework)
             + check_upgrades(root, framework) + check_eval_rates(root, framework)
             + check_model_profiles(root, framework) + check_model_picks(root, framework)
-            + check_version(root)
+            + check_run_files(framework) + check_version(root) + leftovers_check.run(root)
             + personas_check.run(root) + specs.check(root))

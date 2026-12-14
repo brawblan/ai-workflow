@@ -1,7 +1,7 @@
 ---
 id: refactor-migration
 name: Refactor or migration
-version: 0.1.0
+version: 0.2.0
 purpose: Change the structure of the code, or move it to a new library or platform, with no change in behavior.
 triggers: [command]
 stages: [intake, shape, plan, build, test, verify, review, deliver, learn]
@@ -14,10 +14,22 @@ gates:
   G3: required
   G4: human
   G5: if-needed
-checks: [K1, K2, K3, K6, K7, K8, K9, K10, K12, K13, K14, K17, K20, K22, K23, K24, K25]
+checks: [K1, K2, K3, K6, K7, K8, K9, K10, K12, K13, K14, K17, K20, K22, K23, K24, K25, K26]
 limits:
   pr_changed_lines: 600
 outputs: [plan, pr]
+run:   # the order that `stone run` follows (D155)
+  - {gate: G1}
+  - {role: tester}
+  - {expect: pass}
+  - {role: planner}         # interactive: the runner stops and prints the command.
+  - {gate: G2}
+  - each: task
+    steps:
+      - {role: implementer}
+      - {checks: G3, on_fail: implementer}
+  - {role: reviewer}
+  - {gate: G4}
 ---
 
 # Refactor or migration

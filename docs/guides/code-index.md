@@ -14,7 +14,30 @@ the index where a symbol is, who calls it, and what a change affects, and reads 
 
 ## Result first
 
-- No eval of this repo has measured CodeGraph yet. The plan is in D135.
+- The eval `guidance.index` ran CodeGraph 1.6.7 on 2026-12-12 (D135). It used `claude-sonnet-5-5`,
+  k = 3, 12 tasks on two fixture repos (228 and 624 files), and 72 runs. The index did not lower
+  the cost. The mean cost was 0.0944 USD with no rule and 0.1012 USD with the rule. The difference
+  (+0.0069 USD) is within 2 standard errors. The rule added about 0.7 turns for each task. The
+  outcome rate was 1.00 with the rule and 0.94 without it (2 failed runs of 36, which is within the
+  noise at k = 3). [Result file](../../evals/results/20261212-220935-guidance.index-claude-sonnet-5-5.md).
+- The `rule` variant built the index in each run, so its cost counted one extra turn. A second
+  eval (`guidance.index-prebuilt`) built the index before the run. Then the `rule` mean cost was
+  0.0928 USD against 0.0944 USD with no index (difference -0.0016 USD, SE 0.0051). The extra turn
+  was gone, and the cost was the same. A third run used 3 harder tasks: a call chain, the callers of
+  a function, and the callees of a method (30 runs, k = 5). The cost was 0.1029 USD with the rule
+  and 0.1064 USD without it (difference -0.0036 USD, SE 0.0060). The outcome rate was 1.00 in both
+  variants.
+  [Result file](../../evals/results/20261213-140107-guidance.index-prebuilt-claude-sonnet-5-5.md).
+- A fourth run used a real private repo of about 1,100 files (TypeScript and Python) with its own
+  `AGENTS.md`. It had 5 caller and import questions, k = 4, and 40 runs. The agent ran `codegraph` in
+  0 of 20 runs with the rule, so the two variants behaved the same. The mean cost was 0.1103 USD
+  with the rule and 0.1095 USD without it (SE 0.0053). The pass rate was 0.95 in both variants.
+  The files of this run are not in the repo, because the repo is private.
+- In 2 of 3 runs of one task (X1) with the pre-built index, the agent took the method from the
+  index. It did not read the class name. It then said that it could not name the class. The sample
+  is small. But a short index answer can replace a check.
+- The tasks were small. Without the rule, the agent found the answer in 1 to 6 tool calls. The eval
+  does not test a long session or a repo of 5000 files or more. Neither the cold start nor the pre-built index gave a saving.
 - CodeGraph reports a mean cost saving of about 35 percent on 7 open-source repos. Its authors made
   that measure. It is not ours.
 - The same authors report that its answers leave about 80 percent more context in the window at the
@@ -100,7 +123,7 @@ code_index:
 
 | Limit | What it means |
 | --- | --- |
-| No measure of this repo | The cost claim is the claim of the authors of CodeGraph. Run the eval `guidance.index` (D135) before you trust it. |
+| No saving measured | The eval of 2026-12-12 found no cost saving on small fixture repos (D135). The claim of the authors of CodeGraph is untested on a large repo, a long session, or a real repo. |
 | One maintainer | The package has one maintainer on npm. Pin the version, and check a new one before you upgrade. |
 | Context stays in the window | One dense answer replaces many small ones. A long session can end with more context. |
 | The first sync needs `init` | The hook runs `codegraph sync`. Run `codegraph init --yes --local-only` once in each repo. |

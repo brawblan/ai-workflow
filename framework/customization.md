@@ -53,6 +53,8 @@ commands:                          # exactly as a person types them
   architecture: <command>         # K8 step
   property: <command>             # K11 step
   differential: <command>         # K12 step
+  complexity: <command>           # K9 step (from framework_version 1.12.0)
+  secrets: <command>              # K13 step (from framework_version 1.12.0)
   mutation: <command>             # K10 step. It gets BASE_REF and MUTATION_SCORE_MIN.
   all_checks: <command>
   open_pr: <command>               # optional. The command that opens a PR. It runs the PR body checks first.
@@ -85,9 +87,15 @@ ci:                                # optional. Settings of the G3 job (#163, #16
       - {uses: "owner/repo@<40-character sha>", with: {key: value}}
       - {run: ./scripts/ci/prepare.sh}
 oracles: [tests/oracles/]          # optional. The folders of the oracle files. The default is tests/oracles/. none turns the check off (see below).
+command_guard: none               # optional. ask or deny adds the Bash command guard hook (see below)
 accessibility_plugin: default      # optional. default adds the accessibility plugin of the adapter. none turns it off (see below).
 coordinator_rules: default         # optional. default writes docs/coordinator-rules.md from 1.10.0. none turns it off (see below).
 offload: {executor: <name>, skill: <skill>}   # optional, opt-in. Adds the offload section to the coordinator rules. none, or no key, adds nothing (see below).
+verify:                            # optional. Settings of `stone verify` (see below). No key means the defaults.
+  command: "npm run check"         # default: commands.all_checks
+  node: "24"                       # default: "24". The Node version of the run.
+  tz: UTC                          # default: UTC. The TZ of the run.
+  clean_worktree: true             # default: true. false runs in the checkout.
 tickets:                           # optional. Where the ticket lives (#137)
   source: github                   # github (default), or file
   path: docs/tickets/{id}.txt      # with source: file. {id} is the ticket ID.
@@ -173,6 +181,13 @@ writes a warning.
 | K10 | `mutation` | `scripts/mutation-score.sh` |
 | K11 | `property` | `pytest tests/property` |
 | K12 | `differential` | `pytest tests/differential` |
+| K9 | `complexity` | `ruff check --select C901 .` |
+| K13 | `secrets` | `gitleaks detect --no-banner` |
+
+K9 and K13 are baseline checks, and each profile that changes code lists them. So the G3 workflow
+renders the K9 and K13 steps from `framework_version` 1.12.0, and `stone render` warns if the config
+has no `complexity` or `secrets` command. An older `framework_version` gets no step and no warning.
+The repo chooses the tool. The framework names none (D100, D151).
 
 The K10 step gives two environment variables to the command. The command MUST read them. Most
 mutation tools do not read them, so wrap the tool in a repo script:
@@ -386,6 +401,42 @@ offload:
 - The key adds no check and no permission. It makes the rule explicit (P6). The review, the checks, and the CI
   stay the controls.
 
+### Local verify (`verify`)
+
+`stone verify` runs the checks of the repo on your machine ([D142](README.md#decisions)). It is a command, so it
+needs no key. The optional `verify` key changes its settings. Without the key, the defaults apply.
+
+```yaml
+verify:
+  command: "npm ci && npm test"   # the command of the run. Default: commands.all_checks
+  node: "24"                      # the Node version. Default: "24". Put it in quotes.
+  tz: UTC                         # the TZ variable of the run. Default: UTC
+  clean_worktree: true            # run in a new worktree of HEAD. Default: true
+```
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `command` | `commands.all_checks` | The command to run. `stone verify` splits it at each top-level `&&` and runs each part as a step. |
+| `node` | `"24"` | The run puts this Node version first in `PATH`. It looks in `PATH`, then in `$NVM_DIR/versions/node`. If the key is set and the version is missing, the run stops. If the key is not set, the run continues with the Node on `PATH` and prints a note. |
+| `tz` | `UTC` | The value of `TZ` for each step. A test that depends on the local time zone fails the same way as in CI. |
+| `clean_worktree` | `true` | The run checks out `HEAD` in a new worktree, runs there, and removes it. Uncommitted files are not tested. `false`, or `--in-place`, runs in your checkout. |
+
+- A failed step runs once more. If the second run passes, the report says that the step was flaky. If it fails again, the
+  run stops. It prints only that step and its last 40 lines. The full output of each run goes to a log file. The report
+  prints the path.
+- If every file that the branch changes is under `docs/`, the run skips the unit suite. It runs `stone check`, K17
+  (`stone check-writing --diff <base> --mode block`), and `stone check-rules --base <base>`. The base is
+  `origin/<branches.integration>`. Use `--base` to change it.
+- The run does not install packages. A clean worktree has no `node_modules`. If the checks need an install, put it in
+  `verify.command`, for example `npm ci && npm test`.
+- The exit code is 0 if every step passes, 1 if a step fails, and 2 if the run cannot start.
+- The generated rules file `docs/coordinator-rules.md` tells each session to run `stone verify` before it pushes.
+- In `framework_version` 1.12.0 and later, render also writes the git hook `.cornerstone/hooks/pre-push`. The hook runs
+  `stone verify`. It does nothing until you run `stone hook install`. That command sets `core.hooksPath` to
+  `.cornerstone/hooks` in the git config of the repo. It stops if `core.hooksPath` names another folder, unless you
+  use `--force`. A push that only deletes a branch skips the hook. `git push --no-verify` skips it too. The rules file says
+  that only the person may allow `--no-verify`.
+
 ### Roles and approvals (`roles`, `approvals`)
 
 In `framework_version` 1.11.0 and later, the repo config can document each role and set who passes each step
@@ -412,7 +463,8 @@ the step has a floor of `evidence`. A repo can add evidence and cannot remove th
 | `waivers` | `checks_pass`, `reviewer_report`, `confidence_high` |
 
 - `reviewer_report`: a reviewer in a fresh session reported, with no finding of severity high. `human_review`: a person
-  approved the diff on the host. The other kinds read the checks, the diff, and the PR body.
+  approved the diff on the host. `tester_commit`: the PR has a commit with `Role: tester` (K26). It is in no floor. Add it to
+  a step with `evidence`. The other kinds read the checks, the diff, and the PR body.
 - `approvals.enforce` is `loose` (default) or `strict`. With `strict`, K6 lets a commit change a protected path only if its
   `Role:` trailer names a role with that path class in `may_change`. A role that is not in the table may change nothing.
   A role with `actor: human` needs `Actor: human` on the commit, and a role with `actor: agent` needs `Actor: agent`.
@@ -423,7 +475,7 @@ the step has a floor of `evidence`. A repo can add evidence and cannot remove th
   `[ ]` ranges of the instruction file globs, so write those names by hand. Turn on "Require review from Code Owners"
   in the branch protection.
 - `stone approval <step>` tests the evidence of a step that an agent may pass. It tests `no_protected_path`, `no_waiver`,
-  `under_size_limit`, `confidence_high`, and `reviewer_report` from the diff and the PR body (`--body-file`). It tests
+  `under_size_limit`, `confidence_high`, `reviewer_report`, and `tester_commit` from the diff and the PR body (`--body-file`). It tests
   `checks_pass` and `human_review` through `gh` (`--pr`). It exits with 1 if one item fails, or if the approver of the step is a
   person. It cannot tell who wrote the reviewer report, so a person checks that the reviewer ran in a fresh session.
 - G3 and G5 are not configurable. The approver is never the role or the session that made the work
@@ -479,6 +531,40 @@ code_index:
     - If `my-index` is on PATH, ask it before you search or read code.
     - Use `my-index query "<words>"`.
   build: my-index update .
+```
+
+### Command guard (`command_guard`)
+
+The instruction files give five git rules, for example "do not use `git add -A`" and "do not
+force-push". A rule in a file does not stop a session that breaks it. Set `command_guard` to add a
+hook that reads each `Bash` command ([D145](README.md#decisions)).
+
+| Value | Effect |
+| --- | --- |
+| absent, or `none` | The default: no hook file and no settings entry |
+| `ask` | The hook asks the person before a push to a protected branch |
+| `deny` | The hook blocks a push to a protected branch |
+
+With `ask` or `deny`, the hook does the following for each command. A command is split at `&&`, `||`,
+`;`, and `|`, and a leading `VAR=value`, `sudo`, or `env` is skipped.
+
+| Command | Decision |
+| --- | --- |
+| `git add -A`, `git add --all` | deny |
+| `git push` to `branches.integration` or `branches.main`, also with `HEAD`, `--all`, or no branch on one of them | the value of `command_guard` |
+| `git push --force`, `-f`, `--force-with-lease`, or a refspec that starts with `+` | ask |
+| `--no-verify` on a git command, `git commit -n` | ask |
+| `gh pr merge --auto` | ask |
+
+- The hook reads the command text only. It does not see a command that a shell builds at run time.
+  The branch rules of the host and the G3 workflow stay the controls. `stone check-host` is planned
+  to read the host rules.
+- The hook never fails the session. If it cannot read the command, it does nothing.
+- The adapter gives the form of the hook (P12). An adapter with no hook before a command gets no guard.
+- Start with `ask`. Move to `deny` after you see that no valid command gets blocked.
+
+```yaml
+command_guard: ask
 ```
 
 ### Context guard (`limits.session_context_tokens`)

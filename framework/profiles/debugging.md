@@ -1,7 +1,7 @@
 ---
 id: debugging
 name: Debugging
-version: 0.2.1
+version: 0.3.0
 purpose: Find the root cause of one confirmed defect, prove it with a failing test, and fix it.
 triggers: [command, label:agent-ready]
 stages: [intake, shape, build, test, verify, review, deliver, learn]
@@ -14,10 +14,19 @@ gates:
   G3: required
   G4: human
   G5: if-needed
-checks: [K1, K2, K3, K6, K7, K9, K12, K13, K14, K17, K18, K20, K21, K22, K23, K24, K25]
+checks: [K1, K2, K3, K6, K7, K9, K12, K13, K14, K17, K18, K20, K21, K22, K23, K24, K25, K26]
 limits:
   pr_changed_lines: 200
 outputs: [pr]
+run:   # the order that `stone run` follows (D155)
+  - {gate: G1}
+  - {role: tester}
+  - {expect: fail}
+  - {role: investigator}
+  - {role: implementer}
+  - {checks: G3, on_fail: implementer}
+  - {role: reviewer}
+  - {gate: G4}
 ---
 
 # Debugging

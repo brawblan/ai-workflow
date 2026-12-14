@@ -108,7 +108,7 @@ def expected_components() -> list[dict]:
     profile = profile_frontmatter()
     plain = [component for component in adapter_components()
              if "trigger" not in component and profile_needs(component, profile)
-             and component["id"] != "hook.context-guard"]  # off by default (D128)
+             and component["id"] not in ("hook.context-guard", "hook.command-guard")]  # off by default (D128, D145)
     return plain + trigger_components(profile)
 
 

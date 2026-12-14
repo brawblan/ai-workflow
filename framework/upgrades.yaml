@@ -1,6 +1,49 @@
 # The record of each release. `stone upgrade` reads it, and `stone check` validates it.
 # Newest first. Rules and the form: framework/versioning.md.
 versions:
+  - version: 1.12.0
+    kind: minor
+    released: 2026-12-13
+    summary: |
+      New command `stone verify` runs the checks of the repo in a clean worktree. It sets TZ and the Node version, runs a failed step once more, and writes a log. It prints only the failing step and its last 40 lines. If every changed file is under `docs/`, it skips the unit suite (D142). New optional key `verify` sets the command, the Node version, the time zone, and the clean worktree. Without the key, the defaults apply.
+
+      New generated file `.cornerstone/hooks/pre-push` runs `stone verify` before each push. New command `stone hook install` turns it on. The section Local checks of `docs/coordinator-rules.md` tells each session to run `stone verify`.
+
+      New command group `stone release` has four commands (D143). `prep` sets the released date and the version strings. `notes` writes the release notes from this file. `tag` tests the merged release PR and the tag rules, and prints the commands for the tag and the release. `verify` tests the workflow runs, the release files, and the checksum.
+
+      New optional key `command_guard` (D145). With `ask` or `deny`, `stone render` writes a hook that reads each Bash command. It denies `git add -A`. It asks before a force push, `--no-verify`, and `gh pr merge --auto`. It asks or denies a push to `dev` or `main`. Without the key, nothing changes.
+
+      New command `stone check-independent` (K26) tests a PR that changes code (D149). It warns if the PR has no commit with `Role: tester`. It also warns if the PR body has no text under Review findings. It is a warning in 1.x. New optional evidence item `tester_commit` for `stone approval`. New optional keys `commands.complexity` and `commands.secrets` add the K9 and K13 steps to the G3 workflow (D151).
+
+      New command `stone check-host` reads the git host settings through `gh` (D144). The settings are the branch rules, the required checks, the tag rules, and the CODEOWNERS file. It prints the fix for each missing setting. It is a warning unless you set `--strict`. `stone check` now reports the leftovers of `project-setup` as warnings (D146).
+
+      New commands `stone deliver prepare` and `stone deliver wrap` do the git steps before and after a PR (D148). The skill `opencode-offload` has two new modes, `--preflight` and `--apply` (D147).
+
+      New command `stone run` starts the roles of a profile in order for one ticket (D150, D152). It runs G3, loops on a failure, sets `passes`, and resumes from a journal (D154, D155). Each profile with a `run` key lists its steps. Each harness adapter holds a `run.yaml` file with the flags of a role run (D152, D153). New command `stone run-status` prints the journal and the `passes` of each task. The release smoke run confirmed the headless flags of both adapters.
+
+      K6 now reads a `Role:` line from trailers that a blank line splits into more than one paragraph. It prints a notice about the layout (D156).
+
+      The commands `check-host`, `deliver`, `run`, and `run-status` add no config key and no generated file.
+    config:
+      added:
+        - {key: command_guard, default: none, note: "none, ask, or deny. ask or deny adds the Bash command guard hook. The value sets what a push to a protected branch gets (D145)."}
+        - {key: commands.complexity, default: none, note: "The K9 step in the G3 workflow. Render adds the step only from framework_version 1.12.0, and warns if a profile lists K9 and the key has no value (D151)."}
+        - {key: commands.secrets, default: none, note: "The K13 step in the G3 workflow, with the same rule as commands.complexity (D151)."}
+        - {key: verify, default: "command: commands.all_checks, node: \"24\", tz: UTC, clean_worktree: true", note: "A mapping with the optional fields command, node (a text, in quotes), tz, and clean_worktree. No key means the defaults. See stone verify (D142)."}
+      renamed: []
+      removed: []
+    files:
+      - {path: .cornerstone/checks/protected_paths.py, change: changed, note: "K6 reads a Role trailer that a blank line splits off from the last paragraph, and prints a notice (D156)."}
+      - {path: docs/coordinator-rules.md, change: changed, note: "The section Local checks names stone verify, if the repo has commands.all_checks or verify.command (D142)."}
+      - {path: .cornerstone/hooks/pre-push, change: added, note: "Only with framework_version 1.12.0 or later. A shell script that runs stone verify. It has no effect until a person runs stone hook install (D142)."}
+      - {path: .cornerstone/hooks/command-guard.py, change: added, note: "Only with command_guard set to ask or deny (D145)."}
+      - {path: .claude/settings.json, change: changed, note: "A PreToolUse entry for Bash, only with command_guard set to ask or deny (D145)."}
+      - {path: .github/workflows/cornerstone-checks.yml, change: changed, note: "A K26 step, as a warning, for each profile with K26 (D149). A K9 step and a K13 step, if the config has commands.complexity or commands.secrets (D151)."}
+    steps:
+      - "Run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
+      - "To run stone verify before each push, run stone hook install once on each machine. It sets core.hooksPath to .cornerstone/hooks."
+      - "To change what stone verify does, set verify in .cornerstone/config.yaml. Commit the config change alone, with Role human."
+      - "To run K9 and K13 in the G3 workflow, set commands.complexity and commands.secrets in .cornerstone/config.yaml. Set framework_version to 1.12.0, and run stone render. Without the commands, render warns and adds no step."
   - version: 1.11.0
     kind: minor
     released: 2026-12-11

@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from stone import accessibility, approvals, ci_role, ci_setup, code_index, context_guard, coordinator_rules, form, framework_check, oracle_tool, overrides, packs, results, specialists, specs, triggers
+from stone import accessibility, approvals, ci_role, ci_setup, code_index, command_guard, context_guard, coordinator_rules, form, framework_check, hooks, oracle_tool, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
 from stone.template_path import template_file
 
@@ -74,7 +74,9 @@ K25_SINCE = (1, 8, 0)  # the first framework tag with `stone check-states` (D121
 PACKS_SINCE = (1, 8, 0)  # the first framework tag that renders the packs by default (D129)
 ACCESSIBILITY_SINCE = (1, 8, 0)  # the first framework tag that adds the accessibility plugin by default (D131)
 ORACLES_SINCE = (1, 8, 0)  # the first framework tag with the oracle step in the G3 workflow (D130)
-STEP_SINCE = {"k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE, "oracles": ORACLES_SINCE}
+K26_SINCE = (1, 12, 0)  # the first framework tag with `stone check-independent` (D149)
+K9_K13_SINCE = (1, 12, 0)  # the first framework tag with the K9 and K13 command steps (D151)
+STEP_SINCE = {"k9": K9_K13_SINCE, "k13": K9_K13_SINCE, "k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE, "k26": K26_SINCE, "oracles": ORACLES_SINCE}
 DEFAULT_PR_LINES = overrides.DEFAULT_PR_LINES  # D4, customization.md
 BLOCKS = ["all_checks_env", "step_env", "check_steps", "ci_setup", "code_index_rule", "gate_if", "marker_if", "marker_step", "pr_types"]  # placeholders that hold whole lines; render removes an empty one (D29)
 
@@ -279,7 +281,9 @@ def template_values(config: dict[str, Any], model: str,
     # The framework tag. The G3 workflow installs stone from framework_commit, else from the tag (D92).
     version = str(config.get("framework_version", ""))
     values = {"model": model, "framework_version": version, "stone_ref": stone_ref(config),
-              "limit_session_context_tokens": str(context_guard.limit(config))}  # D115
+              "limit_session_context_tokens": str(context_guard.limit(config)),  # D115
+              "command_guard_branches_json": json.dumps(command_guard.branches(config)),  # D145
+              "command_guard_push_json": json.dumps(command_guard.mode(config))}
     for key, value in (config.get("commands") or {}).items():
         if value is not None and str(value).strip():  # an empty command has no value
             values[f"command_{key}"] = str(value)
@@ -464,7 +468,7 @@ def _adapter_status(registry_doc: dict[str, Any], harness_name: str,
 def check_config(config: dict[str, Any], harness: Path) -> None:
     """Raise RenderError for the first problem of the config values that render reads."""
     problems = (framework_check.path_pattern_problems(config, harness) + code_index.problems(config)
-                + context_guard.problems(config))
+                + context_guard.problems(config) + command_guard.problems(config))
     if problems:
         raise RenderError(f"{CONFIG}: {problems[0]}")
 
@@ -515,7 +519,7 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
               file=sys.stderr)
     # K22 reads the instruction files, so it renders only with the key on (D89).
     off |= {entry["id"] for entry in registry if entry.get("needs_instruction_files") and not protect}
-    off |= context_guard.off_ids(registry, config)  # D115
+    off |= context_guard.off_ids(registry, config) | command_guard.off_ids(registry, config)  # D115, D145
     text = config.get("instruction_text") if isinstance(config.get("instruction_text"), dict) else {}
     model_values |= {"instruction_files_json": json.dumps(instruction_files),
                      "instruction_hosts_json": json.dumps(sorted(str(host).lower().rstrip(".")
@@ -571,8 +575,15 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
 def file_components(registry_doc: dict[str, Any], config: dict[str, Any], profiles: list[dict[str, Any]],
                     framework: Path, root: Path | None) -> list[Component]:
     """Return the components that are not in the adapter list: the coordinator rules and the packs."""
-    return coordinator_components(config, profiles, registry_doc) + pack_components(
-        registry_doc, config, framework, root)
+    return (coordinator_components(config, profiles, registry_doc) + hook_components(config)
+            + pack_components(registry_doc, config, framework, root))
+
+
+def hook_components(config: dict[str, Any]) -> list[Component]:
+    """Return the git pre-push hook that runs `stone verify`, from framework_version 1.12.0 (D142)."""
+    if not framework_at_least(config["framework_version"], hooks.SINCE):
+        return []
+    return [Component(hooks.ID, "hook", hooks.PURPOSE, ["P6"], "", {hooks.PATH: hooks.script()})]
 
 
 def coordinator_components(config: dict[str, Any], profiles: list[dict[str, Any]],
@@ -650,13 +661,22 @@ def render_entry(harness: Path, entry: dict[str, Any], values: dict[str, str],
     owned: list[str] = []
     if entry.get("code_index_part"):
         content, owned = add_code_index(harness, entry["code_index_part"], content, config)
-    if entry.get("context_guard_part") and context_guard.limit(config):
-        content, added = add_part(harness, entry["context_guard_part"], content, config)
-        owned += added
-    if (entry.get("accessibility_part") and not accessibility.off(config)
-            and framework_at_least(config["framework_version"], ACCESSIBILITY_SINCE)):
-        content, added = add_part(harness, entry["accessibility_part"], content, config)
-        owned += added
+    content, added = add_guard_parts(harness, entry, content, config)
+    return content, owned + added
+
+
+def add_guard_parts(harness: Path, entry: dict[str, Any], content: str,
+                    config: dict[str, Any]) -> tuple[str, list[str]]:
+    """Merge the optional settings parts of the guards and the plugin (D114, D131, D145)."""
+    owned: list[str] = []
+    wanted = (("context_guard_part", bool(context_guard.limit(config))),
+              ("command_guard_part", command_guard.mode(config) != "none"),
+              ("accessibility_part", not accessibility.off(config)
+               and framework_at_least(config["framework_version"], ACCESSIBILITY_SINCE)))
+    for key, on in wanted:
+        if entry.get(key) and on:
+            content, added = add_part(harness, entry[key], content, config)
+            owned += added
     return content, owned
 
 
@@ -1151,8 +1171,8 @@ def _write(root: Path, files: dict[str, str], executable: frozenset[str] = froze
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
-            if path in executable:
-                target.chmod(0o755)  # a pack script with a shebang line keeps its run bit
+            if path in executable or path == hooks.PATH:
+                target.chmod(0o755)  # a pack script with a shebang line keeps its run bit. The git hook needs it.
         except OSError as error:
             raise RenderError(f"Cannot write {path}: {error}. Files written: {written}. "
                               "Run render again to complete the work.") from None
