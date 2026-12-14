@@ -4,7 +4,10 @@ versions:
   - version: 1.12.2
     kind: patch
     released: null
-    summary: The OpenCode model profile opencode-default named the model opencode-go/beam-free. OpenCode no longer lists that model, so a run of a role failed unless the owner passed --model for each role. The profile now gives opencode-go/gpt-6-luna to the reviewer and opencode-go/claude-haiku-5-5 to the other roles (D158). The fix has no config change.
+    summary: |
+      The OpenCode model profile opencode-default named the model opencode-go/beam-free. OpenCode no longer lists that model, so a run of a role failed unless the owner passed --model for each role. The profile now gives opencode-go/gpt-6-luna to the reviewer and opencode-go/claude-haiku-5-5 to the other roles (D158). The fix has no config change.
+
+      K26 (`stone check-independent`) now reads a `Role:` line from trailers that a blank line splits into more than one paragraph (D159). Before, a commit with `Role: tester` in a paragraph of its own counted as a commit with no tester. The fix has no config change and no generated file.
     config:
       added: []
       renamed: []
