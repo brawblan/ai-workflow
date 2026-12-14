@@ -1,7 +1,7 @@
 ---
 description: Review a diff against its ticket in a fresh session. Report defects and scope drift. Use after the checks pass. Changes no file.
 mode: primary
-model: opencode-go/beam-free
+model: opencode-go/gpt-6-luna
 steps: 60
 permissions:
   - action: "*"

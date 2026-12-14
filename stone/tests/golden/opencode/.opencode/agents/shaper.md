@@ -1,7 +1,7 @@
 ---
 description: Interview the ticket author until the ticket meets the Definition of Ready. Use when a ticket fails the G1 check. Does not write code.
 mode: primary
-model: opencode-go/beam-free
+model: opencode-go/claude-haiku-5-5
 steps: 60
 permissions: [{"action": "*", "resource": "*", "effect": "deny"}, {"action": "read", "resource": "*", "effect": "allow"}, {"action": "grep", "resource": "*", "effect": "allow"}, {"action": "glob", "resource": "*", "effect": "allow"}, {"action": "shell", "resource": "*", "effect": "allow"}]
 ---

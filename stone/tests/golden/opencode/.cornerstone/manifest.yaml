@@ -133,7 +133,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/investigator-ci.md
-    hash: eba60d62bdc5998e4b17cd3ac5f0b0cdf6f1615183f8fb84233dfff5a90c6cfc
+    hash: 6bd79ce244370beb4e82c4cb78c2fba823395e79a3ee6c7ae033ff98cfb6348a
   - id: role-ci.shaper
     kind: role
     purpose: Run the shaper in a CI job with read, grep, and glob only (D119).
@@ -148,7 +148,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/shaper-ci.md
-    hash: 14a3dcb7322fcd21c2efe48d4b6d14e79bb616ca31e906c5edb897e41e8129ba
+    hash: cf7d8b2a886361804edcf97a94cab1b7a8f1cb6ec62c803afbc5b935864a9136
   - id: role.implementer
     kind: role
     purpose: Change the code to meet the ticket. Write the decision log.
@@ -163,7 +163,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/implementer.md
-    hash: c76cd83eeb03cc0712d3441991765a1edf3381c0bca1aaa7ddd67e5d35ce2ae7
+    hash: 42a6fd040a6a248b4fb35514a4dd634e9e056187d92d6bbd3aa4dfeffbe50d27
   - id: role.investigator
     kind: role
     purpose: Read, run, and report. Write only in the reports path, or anywhere on a spike branch.
@@ -178,7 +178,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/investigator.md
-    hash: 059ca575f30f69129fb7be5fe2c0fb9bc67c267821e2b6399d3aecedf25e921d
+    hash: 92b3720f645f2084ed6c2f907ff62ba20aa0de62009821c501190f25f732ca4f
   - id: role.planner
     kind: role
     purpose: Write the plan artifact and the progress file. A human approves them at G2.
@@ -193,7 +193,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/planner.md
-    hash: 1cf32c64c840f5b54a209b3d002284bbc0a986577fed5b67a5158ee2fe0fe3a1
+    hash: d3d31c222c8de24e1df766ec8431f9e810bb9f990b38ce042ea52bee2e65320d
   - id: role.reviewer
     kind: role
     purpose: Find defects and scope drift in a fresh session.
@@ -208,7 +208,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/reviewer.md
-    hash: a8b11fa959a13dda51d307ac2034bdccc296ef27715e7f7d99f205319e9a6043
+    hash: 514194dc94f5294f07fe16c0ed5e3bed1bd7fa46d3dd907b25beb2179a865d83
   - id: role.shaper
     kind: role
     purpose: Interview the human until the ticket meets the Definition of Ready.
@@ -222,7 +222,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/shaper.md
-    hash: e9de095386277ee8fcb495905502735757e8ec1c69763b53e260c76aaa4fabb8
+    hash: b8f6b575ad26ef2135bf888855128f2a805518263b75210d11c47fb2d3a96863
   - id: role.tester
     kind: role
     purpose: Write independent tests from the ticket and the diff.
@@ -236,7 +236,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/tester.md
-    hash: 9149b5b86164608c5bfbe4d7864d22b29fa30582d90a8d590d12ea726b06d2ae
+    hash: 5d0167e67e88dd7b21a9de81648672ef25ae2102aaf725c98982377269daef70
   - id: trigger.issue-opened.bug-triage
     kind: ci-job
     purpose: Start the first role of the profile on each new issue. Post its report on the issue.
@@ -281,4 +281,4 @@ components:
     review_by: "2027-04-18"
     files:
       - .github/workflows/cornerstone-bug-triage-schedule.yml
-    hash: d59038c130af32669257b900182a4c33c482db7ce54fa6b42984b243734a606b
+    hash: 80ea69b04f5ec3633c2d4a2a7536c9bb63f64a280a14424cc9f72589aeb63c6e

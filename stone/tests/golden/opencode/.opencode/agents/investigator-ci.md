@@ -1,7 +1,7 @@
 ---
 description: Read-only CI copy of the role. Read the code, run commands, and write a findings report. Use for triage, root-cause analysis, audits, upgrade research, and spikes. Writes only in the reports path, or anywhere on a spike branch.
 mode: primary
-model: opencode-go/beam-free
+model: opencode-go/claude-haiku-5-5
 steps: 30
 permissions:
   - action: '*'

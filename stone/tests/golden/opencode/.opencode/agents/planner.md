@@ -1,7 +1,7 @@
 ---
 description: Write the plan artifact and the progress file for one ready ticket. Use for the Plan stage, before the build. Does not write code.
 mode: primary
-model: opencode-go/beam-free
+model: opencode-go/claude-haiku-5-5
 steps: 60
 permissions:
   - action: "*"
