@@ -29,7 +29,7 @@ not the implementation.
    If the plan has a spec delta (`docs/plans/<ticket-id>.spec.md`), write at least one test for
    each scenario. Put the requirement ID in the test name, for example `test_export_r3_...`.
 3. Run `python -m unittest` once, when the tests are written. Save the output to a file. Read only each failure and the last 40 lines. A failing test is a finding, not a reason to change the test.
-4. Commit with the trailers `Role: tester` and `Actor: agent`.
+4. Commit with the trailers `Role: tester` and `Actor: agent`. Put all trailers, also `Co-Authored-By`, in one block at the end of the message. Put one blank line before the block. Put no blank line inside the block.
 5. Write the test report: tests added, behavior covered, gaps, and each failing test.
 
 If the ticket and the code disagree on expected behavior, write the test for the ticket. Commit the

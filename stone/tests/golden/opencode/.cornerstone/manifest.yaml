@@ -163,7 +163,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/implementer.md
-    hash: 42a6fd040a6a248b4fb35514a4dd634e9e056187d92d6bbd3aa4dfeffbe50d27
+    hash: 388dba979cda66f65b9e2ffc938df57c117764d57260689fc82f02dadf300020
   - id: role.investigator
     kind: role
     purpose: Read, run, and report. Write only in the reports path, or anywhere on a spike branch.
@@ -236,7 +236,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/tester.md
-    hash: 5d0167e67e88dd7b21a9de81648672ef25ae2102aaf725c98982377269daef70
+    hash: 06d7353dbded42599d48cd983a5d5eea466b9f546749ba5f1b542061dec317c4
   - id: trigger.issue-opened.bug-triage
     kind: ci-job
     purpose: Start the first role of the profile on each new issue. Post its report on the issue.
