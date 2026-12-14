@@ -9,7 +9,7 @@ versions:
 
       K26 (`stone check-independent`) now reads a `Role:` line from trailers that a blank line splits into more than one paragraph (D159). Before, a commit with `Role: tester` in a paragraph of its own counted as a commit with no tester. The fix has no config change and no generated file.
 
-      The role files of the implementer and the tester now tell the agent to put `Role`, `Actor`, and `Co-Authored-By` in one block at the end of the commit message (D160). The Claude implementer wrote them as separate paragraphs in the smoke run of 1.12.0, and git then read no `Role` trailer. The fix has no config change.
+      The role files of the implementer and the tester now tell the agent to keep all trailers in one block (D160). The block is at the end of the commit message. The trailers are `Role`, `Actor`, and `Co-Authored-By`. The Claude implementer wrote them as separate paragraphs in the smoke run of 1.12.0, and git then read no `Role` trailer. The fix has no config change.
 
       `stone check` failed in each OpenCode repo that rendered the profile single-ticket, with the error that the component role-ci.shaper has no eval plan. The CI copy of a role has no eval of its own, and the eval of the role covers it. The check no longer reports it (D161). The fix has no config change and no generated file.
     config:
@@ -23,7 +23,7 @@ versions:
       - {path: .opencode/agents/implementer.md, change: changed, note: "The commit step says to keep all trailers in one block (D160). Only with the OpenCode adapter."}
       - {path: .opencode/agents/tester.md, change: changed, note: "The commit step says to keep all trailers in one block (D160). Only with the OpenCode adapter."}
     steps:
-      - "Set framework_version to 1.12.2, run stone render, and commit the generated files alone with the trailers Role generator and Actor agent."
+      - "Set framework_version to 1.12.2, and run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
   - version: 1.12.1
     kind: patch
     released: 2026-12-13
