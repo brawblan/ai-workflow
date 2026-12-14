@@ -36,7 +36,7 @@ HARNESS_FOLDER = ".claude/"
 HARNESS_FOLDER_ALLOWED = {"framework_check.py", "writing_check.py"}
 EVAL_OPTIONAL_KINDS = {"check", "doc", "pack", "specialist"}  # lifecycle.md: a check is its own test, so its eval can be "". A pack is third-party text, with no eval in this repo (D129).
 CHECK_ID_PREFIX = "check."  # D99: a check rendered as a CI job (check.k16) is still a check
-EVAL_OPTIONAL_IDS = {"ci-job.checks"}  # D102: the job of the checks has no model in it
+EVAL_OPTIONAL_IDS = {"ci-job.checks", "hook.pre-push"}  # D102: the job of the checks has no model in it. D157: the hook only runs stone verify
 
 
 def _first_column(rows: list[list[str]]) -> list[str]:
