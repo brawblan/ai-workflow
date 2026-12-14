@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -16,6 +17,8 @@ CHECK = "K26"
 WAIVER = "waiver (k26)"
 DOC_SUFFIX = (".md", ".mdx", ".rst", ".txt")
 NO_TRAILERS = ("none", "notes")  # `commits.trailers` values: the commits carry no Role trailer
+TRAILER_LINE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*:\s+\S")  # same test as K6 (D156)
+FIELD, COMMIT = "\x00", "\x01"  # separators in the `git log` output of `roles`
 
 
 def _git(root: Path, *args: str) -> str:
@@ -34,10 +37,31 @@ def changed_files(root: Path, base: str) -> list[str]:
     return [line for line in _git(root, "diff", "--name-only", f"{base}...HEAD").splitlines() if line]
 
 
+def split_roles(message: str) -> list[str]:
+    """Return the Role values of the trailer lines at the end of a message, with blank lines between them.
+    git reads only the last paragraph as trailers, so a blank line before Actor or Co-Authored-By hides Role (D156)."""
+    found = []
+    for line in reversed(message.rstrip().splitlines()):
+        if not line.strip():
+            continue
+        if not TRAILER_LINE.match(line):
+            break
+        if line.lower().startswith("role:"):
+            found.append(line.split(":", 1)[1].strip())
+    return found
+
+
 def roles(root: Path, base: str) -> set[str]:
-    """Return the Role trailer values (lower case) of the commits in the PR."""
-    out = _git(root, "log", "--no-merges", "--format=%(trailers:key=Role,valueonly)", f"{base}..HEAD")
-    return {line.strip().lower() for line in out.splitlines() if line.strip()}
+    """Return the Role trailer values (lower case) of the commits in the PR.
+    If git finds no Role in a commit, read the trailer-like lines at the end of its message (D158)."""
+    fmt = "%x01%(trailers:key=Role,valueonly)%x00%B"  # git writes the separators; argv cannot hold a NUL
+    out = _git(root, "log", "--no-merges", f"--format={fmt}", f"{base}..HEAD")
+    found = set()
+    for record in out.split(COMMIT)[1:]:
+        trailers, _, message = record.partition(FIELD)
+        values = trailers.split() or split_roles(message)
+        found.update(value.strip().lower() for value in values if value.strip())
+    return found
 
 
 def needs_tester(root: Path, base: str) -> bool:

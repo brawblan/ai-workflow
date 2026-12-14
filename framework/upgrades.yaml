@@ -1,6 +1,17 @@
 # The record of each release. `stone upgrade` reads it, and `stone check` validates it.
 # Newest first. Rules and the form: framework/versioning.md.
 versions:
+  - version: 1.12.2
+    kind: patch
+    released: null
+    summary: |
+      K26 (`stone check-independent`) now reads a `Role:` line from trailers that a blank line splits into more than one paragraph (D158). Before, a commit with `Role: tester` in a paragraph of its own counted as a commit with no tester. The fix has no config change and no generated file.
+    config:
+      added: []
+      renamed: []
+      removed: []
+    files: []
+    steps: []
   - version: 1.12.1
     kind: patch
     released: 2026-12-13
