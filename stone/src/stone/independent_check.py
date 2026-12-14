@@ -53,13 +53,13 @@ def split_roles(message: str) -> list[str]:
 
 def roles(root: Path, base: str) -> set[str]:
     """Return the Role trailer values (lower case) of the commits in the PR.
-    If git finds no Role in a commit, read the trailer-like lines at the end of its message (D158)."""
+    If git finds no Role in a commit, read the trailer-like lines at the end of its message (D159)."""
     fmt = "%x01%(trailers:key=Role,valueonly)%x00%B"  # git writes the separators; argv cannot hold a NUL
     out = _git(root, "log", "--no-merges", f"--format={fmt}", f"{base}..HEAD")
     found = set()
     for record in out.split(COMMIT)[1:]:
         trailers, _, message = record.partition(FIELD)
-        values = trailers.split() or split_roles(message)
+        values = trailers.splitlines() or split_roles(message)[:1]  # the last Role line wins, as in K6
         found.update(value.strip().lower() for value in values if value.strip())
     return found
 

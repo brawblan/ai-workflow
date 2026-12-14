@@ -5,7 +5,7 @@ versions:
     kind: patch
     released: null
     summary: |
-      K26 (`stone check-independent`) now reads a `Role:` line from trailers that a blank line splits into more than one paragraph (D158). Before, a commit with `Role: tester` in a paragraph of its own counted as a commit with no tester. The fix has no config change and no generated file.
+      K26 (`stone check-independent`) now reads a `Role:` line from trailers that a blank line splits into more than one paragraph (D159). Before, a commit with `Role: tester` in a paragraph of its own counted as a commit with no tester. The fix has no config change and no generated file.
     config:
       added: []
       renamed: []
