@@ -75,6 +75,47 @@ class TesterCommitTest(RepoCase):
                 self.assertEqual(self.check(config={"commits": {"trailers": value}}), [])
 
 
+class SplitTrailerTest(RepoCase):
+    """A blank line between trailers hides Role from git (D156, D158)."""
+
+    SPLIT = "{role}\n\nActor: agent\n\nCo-Authored-By: A <a@b>"
+
+    def test_a_split_tester_role_counts_as_a_tester_commit(self) -> None:
+        self.commit({"src/app.py": "x = 1\n"}, "feat: add\n\nRole: implementer\nActor: agent")
+        self.commit({"tests/test_app.py": "pass\n"}, "test: add\n\n" + self.SPLIT.format(role="Role: tester"))
+        self.assertEqual(self.check(), [])
+
+    def test_a_split_implementer_role_still_has_the_finding(self) -> None:
+        self.commit({"src/app.py": "x = 1\n"}, "feat: add\n\n" + self.SPLIT.format(role="Role: implementer"))
+        self.assertEqual([f.check for f in self.check()], ["K26"])
+
+    def test_prose_in_the_last_paragraph_stops_the_fallback(self) -> None:
+        self.commit({"src/app.py": "x = 1\n"}, "subject\n\nRole: tester\n\nThis is a normal sentence.")
+        self.assertEqual([f.check for f in self.check()], ["K26"])
+
+    def test_a_contiguous_block_still_counts(self) -> None:
+        self.commit({"src/app.py": "x = 1\n"}, "test: add\n\nRole: tester\nActor: agent\nCo-Authored-By: A <a@b>")
+        self.assertEqual(self.check(), [])
+
+
+class SplitRolesTest(unittest.TestCase):
+    def test_an_empty_message_has_no_role(self) -> None:
+        self.assertEqual(independent_check.split_roles(""), [])
+
+    def test_a_message_with_no_trailers_has_no_role(self) -> None:
+        self.assertEqual(independent_check.split_roles("feat: add\n\nA plain body."), [])
+
+    def test_roles_come_back_from_the_end(self) -> None:
+        message = "feat: x\n\nRole: first\n\nRole: second\n\nActor: agent"
+        self.assertEqual(independent_check.split_roles(message), ["second", "first"])
+
+    def test_the_key_is_case_insensitive(self) -> None:
+        self.assertEqual(independent_check.split_roles("s\n\nrole: tester\n\nACTOR: agent"), ["tester"])
+
+    def test_a_role_above_prose_is_ignored(self) -> None:
+        self.assertEqual(independent_check.split_roles("s\n\nRole: tester\n\nSome prose."), [])
+
+
 class ReviewerReportTest(RepoCase):
     def setUp(self) -> None:
         super().setUp()
