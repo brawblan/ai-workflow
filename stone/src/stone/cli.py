@@ -14,7 +14,7 @@ from typing import Any
 import yaml
 
 from stone import (__version__, approval_check, deliver, dependency_check, eval_matrix, eval_picks, evals,
-                   evidence_check, framework_check, gate, hooks, host_check, independent_check, oracles_check, tests_check,
+                   evidence_check, framework_check, gate, hooks, host_check, independent_check, oracle_guard, oracles_check, tests_check,
                    pr_create, ready_check, release, render, repo_rules, run_cmd, specialists, specs, state_check, upgrade,
                    usage, verify, workflow_check, writing_check)
 from stone.findings import report
@@ -45,13 +45,16 @@ def _add_check_oracles(commands: argparse._SubParsersAction) -> None:
     oracles.add_argument("--root", type=Path, default=Path("."), help="Repo root. Default: '.'.")
     oracles.add_argument("--cases", type=int, default=oracles_check.DEFAULT_CASES,
                          help=f"Cases for each oracle. Default: {oracles_check.DEFAULT_CASES}.")
+    oracles.add_argument("--base", help="Also fail if the branch changes an oracle of this base ref and no commit "
+                                        "records the yes of a person in an Oracle-change trailer.")
 
 
 def _check_oracles(args: argparse.Namespace) -> int:
     if args.cases < 1:
         print("check-oracles: --cases must be 1 or more.")
         return 2
-    lines = oracles_check.run(args.root, args.cases)
+    guard = oracle_guard.run(args.root, args.base) if args.base else []
+    lines = guard + oracles_check.run(args.root, args.cases)
     for line in lines:
         print(line.text)
     failed = sum(1 for line in lines if line.failed)

@@ -315,6 +315,10 @@ on generated cases, and then applies each planted fault ([checks.md](checks.md#c
 | a list of folders | The check runs the oracle files of each folder. A folder that does not exist fails the check. |
 | `none` | The next render removes the step, and `stone check-oracles` gives a notice. |
 
+- `stone check-oracles --base <ref>` also guards the oracles that the base has. It fails a branch that edits, deletes,
+  or moves one, or that drops its folder from the key. A person must say yes first. Then a commit of the branch
+  records the yes: `Oracle-change: <path> <the words of the person>`, one line for each path. A new oracle needs no yes.
+  The guard cannot prove who wrote the line. It makes the change visible, so that no session weakens an oracle by accident.
 - An oracle file imports the code that it judges. Set `PYTHONPATH` in `ci.env` if the code is not on the
   path of the workflow job.
 - No profile requires an oracle. The check passes when the repo has no oracle file.
