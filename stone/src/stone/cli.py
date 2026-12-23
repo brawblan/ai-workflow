@@ -53,8 +53,9 @@ def _check_oracles(args: argparse.Namespace) -> int:
     if args.cases < 1:
         print("check-oracles: --cases must be 1 or more.")
         return 2
-    guard = oracle_guard.run(args.root, args.base) if args.base else []
-    lines = guard + oracles_check.run(args.root, args.cases)
+    lines = oracle_guard.run(args.root, args.base) if args.base else []
+    if not any(line.failed for line in lines):  # an oracle file is code: do not run a changed one with no yes
+        lines += oracles_check.run(args.root, args.cases)
     for line in lines:
         print(line.text)
     failed = sum(1 for line in lines if line.failed)

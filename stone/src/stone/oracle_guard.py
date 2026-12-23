@@ -14,15 +14,14 @@ from __future__ import annotations
 
 import re
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
 
-from stone.oracles_check import CONFIG, CONFIG_KEY, DEFAULT_FOLDER, OFF, Line
+from stone.oracles_check import CONFIG, CONFIG_KEY, DEFAULT_FOLDER, OFF, Line, OracleError, oracle_value
 
 TRAILER = "Oracle-change"
-YES = re.compile(rf"^{TRAILER}:[ \t]+(?P<path>\S+)[ \t]+(?P<words>\S.*)$", re.MULTILINE)
 
 
 class GuardError(Exception):
@@ -30,66 +29,68 @@ class GuardError(Exception):
 
 
 def _git(root: Path, *args: str) -> str:
-    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True,
+                          errors="surrogateescape")
     if done.returncode != 0:
         raise GuardError(f"git {args[0]} failed: {done.stderr.strip()}")
     return done.stdout
 
 
-def _config_at(root: Path, commit: str) -> dict[str, Any]:
-    """The repo config at a commit, or an empty map if the commit has none."""
+def _value_at(root: Path, commit: str) -> Any:
+    """The value of the 'oracles' key at a commit, or None if the commit has no config or no key."""
     if not _git(root, "ls-tree", "--name-only", commit, "--", CONFIG.as_posix()).strip():
-        return {}
+        return None
     try:
         config = yaml.safe_load(_git(root, "show", f"{commit}:{CONFIG.as_posix()}"))
     except yaml.YAMLError as error:
         raise GuardError(f"{CONFIG} at {commit[:12]} is not valid YAML: {error}") from error
-    return config if isinstance(config, dict) else {}
+    return config.get(CONFIG_KEY) if isinstance(config, dict) else None
 
 
-def folders_of(config: dict[str, Any]) -> list[str]:
-    """The oracle folders of a config, each with a '/' at the end."""
-    value = config.get(CONFIG_KEY)
+def folders_of(value: Any) -> list[str]:
+    """The folders of a value of the 'oracles' key, each with one '/' at the end."""
     if value is None:
         return [DEFAULT_FOLDER]
     if value == OFF:
         return []
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
         raise GuardError(f"{CONFIG}: '{CONFIG_KEY}' must be none, or a list of folders.")
-    return [item.removeprefix("./").rstrip("/") + "/" for item in value]
+    return [f"{PurePosixPath(item)}/" for item in value]
 
 
-def touched(root: Path, base: str) -> dict[str, str]:
-    """Return {path: what the branch does to it} for each oracle that the base has."""
-    fork = _git(root, "merge-base", base, "HEAD").strip()
-    old_folders = folders_of(_config_at(root, fork))
-    new_folders = folders_of(_config_at(root, "HEAD"))
-    if not old_folders:
-        return {}
-    old_files = _git(root, "ls-tree", "-r", "-z", "--name-only", fork, "--", *old_folders)
+def touched(root: Path, fork: str) -> dict[str, str]:
+    """Return {path: what the branch does to it} for each oracle of the commit where the branch started.
+
+    The new state is the checkout, as for the runner. So an edit that is not committed fails too.
+    """
+    old_folders = folders_of(_value_at(root, fork))
+    new_folders = folders_of(oracle_value(root))
+    old_files = _git(root, "ls-tree", "-r", "-z", "--name-only", fork, "--", *old_folders) if old_folders else ""
     if not old_files:
         return {}
     found = {folder: "is no longer in the 'oracles' key" for folder in old_folders
              if folder not in new_folders and any(name.startswith(folder) for name in old_files.split("\0"))}
-    diff = _git(root, "diff", "--name-status", "--no-renames", "--diff-filter=a", "-z", fork, "HEAD", "--", *old_folders)
+    diff = _git(root, "diff", "--name-status", "--no-renames", "--diff-filter=a", "-z", fork, "--", *old_folders)
     fields = diff.split("\0")
     for status, path in zip(fields[::2], fields[1::2]):
         found[path] = "is deleted" if status == "D" else "is changed"
     return found
 
 
-def approved(root: Path, base: str) -> set[str]:
-    """The paths that a commit of the branch names in a trailer, with the words of the yes."""
-    return {match["path"] for match in YES.finditer(_git(root, "log", "--format=%B", f"{base}..HEAD"))}
+def has_yes(messages: str, path: str) -> bool:
+    """True if a commit message has the trailer for this path, with words after the path."""
+    return bool(re.search(rf"^{TRAILER}:[ \t]*{re.escape(path)}[ \t]+\S", messages, re.MULTILINE | re.IGNORECASE))
 
 
 def run(root: Path, base: str) -> list[Line]:
     """The lines of the guard. A comparison that cannot run is a failure."""
     try:
-        changes, yes = touched(root, base), approved(root, base)
-    except GuardError as error:
+        fork = _git(root, "merge-base", base, "HEAD").strip()
+        changes = touched(root, fork)
+        messages = _git(root, "log", "--format=%B", f"{base}..HEAD")
+    except (GuardError, OracleError) as error:
         return [Line(f"oracle guard: FAIL: {error}", True)]
-    lines = [Line(f"oracle guard: {path} {what}, with a recorded yes.", False) if path in yes else
+    lines = [Line(f"oracle guard: {path} {what}, with a recorded yes.", False) if has_yes(messages, path) else
              Line(f"oracle guard: FAIL: {path} {what}. Ask the person first. Say what the oracle no longer expects. "
                   f"After their yes, add the trailer '{TRAILER}: {path} <their words>' to a commit.", True)
              for path, what in sorted(changes.items())]
