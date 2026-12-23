@@ -26,7 +26,7 @@ If a protected file must change, stop and say why in the decision log.
 
 1. Read the ticket. Use only the ticket, the plan (if there is one), and the code.
 2. Make the smallest change that meets each acceptance criterion.
-3. Run `stone verify` once, when the change is done. It runs `python stone/tests/run_parallel.py -q && stone check && stone check-writing --diff origin/dev` in a clean worktree. Run it again after you fix a failing check. Do not run it after each edit. It prints only the failing step and its last 40 lines, and it writes the full log to a file. Read that output. Read the log only if the output is not enough.
+3. Run `stone verify` once, when the change is done. It runs `bash check.sh` in a clean worktree. Run it again after you fix a failing check. Do not run it after each edit. It prints only the failing step and its last 40 lines, and it writes the full log to a file. Read that output. Read the log only if the output is not enough.
    If the checks still fail after your 2nd fix, stop. Write your state to files. Report that the ticket needs a session with a stronger model.
 4. Write the decision log at `docs/plans/<ticket-id>.decisions.md`: each decision, the options,
    the choice, and the reason.
