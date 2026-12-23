@@ -79,7 +79,7 @@ def touched(root: Path, fork: str) -> dict[str, str]:
 
 def has_yes(messages: str, path: str) -> bool:
     """True if a commit message has the trailer for this path, with words after the path."""
-    return bool(re.search(rf"^{TRAILER}:[ \t]*{re.escape(path)}[ \t]+\S", messages, re.MULTILINE | re.IGNORECASE))
+    return bool(re.search(rf"^(?i:{TRAILER}):[ \t]*{re.escape(path)}[ \t]+\S", messages, re.MULTILINE))
 
 
 def run(root: Path, base: str) -> list[Line]:
