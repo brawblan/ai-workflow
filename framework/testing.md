@@ -11,8 +11,9 @@ opinion to build the suite of each project ([D163](README.md#decisions)).
 | Skill `test-strategy` | [SKILL.md](../packs/local/skills/test-strategy/SKILL.md) | Writes the strategy, the first tests, and the `verify` skill of the project |
 | Reviewer role | `stone render` | Asks in a fresh session if the tests would catch the bug |
 
-`stone render` copies the skill into a repo with the other [packs](../packs/README.md). The key
-`packs` turns it off.
+`stone render` copies the skill with the other [packs](../packs/README.md), in an adapter that has a
+skills folder. The key `packs` turns it off. An adapter with no skills folder gets the reviewer lines
+only.
 
 ## Flow
 
