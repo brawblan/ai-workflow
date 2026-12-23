@@ -11,6 +11,8 @@ APPROVALS_KEY = "approvals"
 PROTECTED_CLASSES = {"tests", "checks", "harness", "instructions", "specs", "all"}
 ACTORS = ("human", "agent", "any")
 ENFORCE = ("loose", "strict")
+SINCE = (1, 13, 0)  # the first framework tag with one yes: an agent passes the steps after the plan (D162)
+AGENT_STEPS = ("g4", "protected_paths", "waivers")  # the steps that an agent passes by default from SINCE
 # What a role may change. The first five classes are protected paths (K6). The rest are not.
 CLASSES = ("tests", "checks", "harness", "instructions", "specs", "source", "plans", "reports", "ticket")
 
@@ -40,6 +42,7 @@ EVIDENCE = {
     "no_protected_path": "The diff changes no protected path.",
     "no_waiver": "The PR body has no waiver heading.",
     "under_size_limit": "The diff is under the size limit (K7).",
+    "no_oracle_change": "The diff edits or deletes no existing oracle file, and the `oracles` key keeps each folder.",
 }
 # The least evidence for an agent approver. A repo can add to it, never remove from it.
 FLOOR = {
@@ -74,8 +77,36 @@ def roles(config: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return merged
 
 
+def one_yes(config: dict[str, Any]) -> bool:
+    """True from framework_version 1.13.0: the person says yes once, and an agent passes the later steps."""
+    try:
+        return tuple(int(part) for part in str(config.get("framework_version")).split(".")) >= SINCE
+    except ValueError:
+        return False
+
+
+def _approver(config: dict[str, Any], name: str) -> str:
+    default = "agent" if name in AGENT_STEPS and one_yes(config) else "profile" if name == "g1" else "human"
+    return _entry(config, name).get("approver") or default
+
+
+def _one_yes_floor(config: dict[str, Any], name: str) -> list[str]:
+    """Return the floor from 1.13.0. G4 keeps the guard of each step that stays with a person."""
+    floor = ["checks_pass", "reviewer_report"]
+    if name != "g4":
+        return floor
+    floor.append("no_oracle_change")
+    if _approver(config, "protected_paths") == "human":
+        floor.append("no_protected_path")
+    if _approver(config, "waivers") == "human":
+        floor += list(WAIVER_ITEMS)
+    return floor
+
+
 def _floor(config: dict[str, Any], name: str) -> list[str]:
     """Return the floor of the evidence of a step."""
+    if name in AGENT_STEPS and one_yes(config):
+        return _one_yes_floor(config, name)
     floor = list(FLOOR.get(name, ()))
     if name == "g4" and _entry(config, "waivers").get("approver") == "agent":
         floor = [item for item in floor if item not in WAIVER_ITEMS]  # the waivers step guards them
@@ -88,9 +119,9 @@ def _entry(config: dict[str, Any], name: str) -> dict[str, Any]:
 
 
 def step(config: dict[str, Any], name: str) -> dict[str, Any]:
-    """Return the approver and the evidence of a step. The default is a human, as before."""
+    """Return the approver and the evidence of a step. Before 1.13.0 the default is a human."""
     entry = _entry(config, name)
-    approver = entry.get("approver") or ("profile" if name == "g1" else "human")
+    approver = _approver(config, name)
     evidence = _floor(config, name) if approver == "agent" else []
     evidence += [item for item in entry.get("evidence") or [] if item not in evidence]
     return {"approver": approver, "evidence": evidence}
@@ -227,9 +258,14 @@ def _owned(file: Path) -> set[str]:
     return {rule[0].strip("/").removesuffix("/**").strip("/") for rule in rules if len(rule) > 1}  # a rule has an owner
 
 
+def _needs_codeowners(config: dict[str, Any]) -> bool:
+    """True if an agent may change a protected path and a person must review the PR on the host."""
+    return "protected_paths" in agent_steps(config) and "human_review" in step(config, "protected_paths")["evidence"]
+
+
 def codeowners_problems(root: Path, config: dict[str, Any]) -> list[str]:
     """With `protected_paths: agent`, a person must review the PR on the host: a CODEOWNERS rule is needed."""
-    if "protected_paths" not in agent_steps(config):
+    if not _needs_codeowners(config):
         return []
     found = next((root / name for name in CODEOWNERS_FILES if (root / name).is_file()), None)
     if found is None:
@@ -259,8 +295,9 @@ def steps_section(config: dict[str, Any]) -> list[str]:
         return []
     lines = ["## Steps that you may pass", "",
              "The person let an agent pass these steps. Pass a step only if each item of its evidence is true.",
-             "A step is never passed by the role or the session that made the work. "
-             "If one item is not true, ask the person.",
+             ("A reviewer in a different session judges the work. The session that built it runs the command and merges."
+              if one_yes(config) else "A step is never passed by the role or the session that made the work. "
+              "If one item is not true, ask the person."),
              "Run `stone approval <step> --body-file FILE --pr NUMBER`. It tests each item that a command can test.", ""]
     for name in names:
         lines.append(f"- {STEP_NAMES[name]}. Evidence:")

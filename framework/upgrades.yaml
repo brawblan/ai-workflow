@@ -1,6 +1,21 @@
 # The record of each release. `stone upgrade` reads it, and `stone check` validates it.
 # Newest first. Rules and the form: framework/versioning.md.
 versions:
+  - version: 1.13.0
+    kind: minor
+    released: null
+    summary: |
+      One yes, then ship (D162). The person says yes once to what gets built. From framework_version 1.13.0, an agent passes G4 by default, commits changes to protected paths, and writes waivers. The floor is the checks of the PR and a reviewer in a fresh session with no finding of severity high. A new oracle needs no yes. An edit or a delete of an existing oracle needs one (evidence no_oracle_change). The section Approvals of docs/coordinator-rules.md says so. The protected-path hook does not limit a session with no role. A release still needs one yes, and so does a destructive step. To keep a person at a step, set approvals.<step>.approver to human. versioning.md counts a changed default as major. The owner chose on 2026-12-23 to keep this release minor, and the exception is recorded in D162. A repo gets the new default only when it sets framework_version.
+    config:
+      added: []
+      renamed: []
+      removed: []
+    files:
+      - {path: docs/coordinator-rules.md, change: changed, note: "The new Approvals section, and the review and merge steps (D162)."}
+      - {path: .cornerstone/hooks/protect-paths.py, change: changed, note: "A session with no role has no limit, unless approvals.protected_paths is human (D162). Only with the Claude Code adapter."}
+    steps:
+      - "Before the upgrade, decide which gates you keep. For each one, set approvals.<step>.approver to human."
+      - "Set framework_version to 1.13.0, and run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
   - version: 1.12.2
     kind: patch
     released: 2026-12-14

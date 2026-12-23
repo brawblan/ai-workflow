@@ -76,7 +76,8 @@ Source: dossier B14, C3, C11.
 
 ## Rules for checks
 
-1. A check MUST be read-only for the implementer. Only a human changes a check. K6 enforces this for
+1. A check MUST be read-only for the implementer. A different role changes a check: a person, or from
+   1.13.0 an agent with the role `maintainer` ([one yes](gates.md#one-yes)). K6 enforces this for
    the implementer only: it fails an implementer commit that changes a protected path. No check
    sees the same change by the tester, the planner, the investigator, or the reviewer. For those
    roles, the file hook limits the file tools. The reviewer and gate G4 are the control (D39, D51).
