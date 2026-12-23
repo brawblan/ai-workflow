@@ -19,7 +19,7 @@ class RunStartError(Exception):
 
 
 GATE_TEXT = {"check": "a program checks it", "human": "pause: a person decides", "skip": "no action",
-             "agent": "no pause: an agent passes it after the PR checks and a review"}
+             "agent": "no pause: an agent passes it on the PR, before the merge"}
 
 
 def _gates(config: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:

@@ -9,7 +9,7 @@ waiver with a reason.
 | G1 | Ready | After Shape | human, or a check for low-risk profiles | The ticket meets the Definition of Ready. |
 | G2 | Plan approved | After Plan | human | A human approves the plan artifact. |
 | G3 | Checks pass | After Verify | checks only | All checks for the profile pass in CI. |
-| G4 | Change approved | After Review | human | A human approves the PR after the agent review. |
+| G4 | Change approved | After Review | human, or an agent from 1.13.0 ([one yes](#one-yes)) | The approver accepts the PR after the agent review. |
 | G5 | Release approved | Before Deliver, or before any destructive action | human | A human approves the release or the action. |
 
 ## Rules

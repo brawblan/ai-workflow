@@ -166,6 +166,7 @@ def _one_yes_approvals(agent: list[str]) -> list[str]:
              "- A destructive step: a delete, a force push, a moved tag, a change to production data, or a deploy.",
              "- What you build must change."]
     words = ["a release", "a destructive step", "the option `--no-verify`"]
+    covers = "It covers the push and the merge." if "g4" in agent else "It covers the push."
     if "g4" in agent:
         cases.append("- The diff edits or deletes an existing oracle, or drops a folder from the `oracles` key. "
                      "Say what changes in what the oracle expects. A new oracle needs no yes.")
@@ -178,8 +179,7 @@ def _one_yes_approvals(agent: list[str]) -> list[str]:
     if "waivers" not in agent:
         cases.append("- The PR needs a size waiver.")
     return ["## Approvals", "", f"The person says yes once to what you build. {start}", "",
-            "A yes that a coordinator passes on in the words of the person starts the work. "
-            "It covers the push and the merge.", "", "Ask only in these cases:", "", *cases, "",
+            f"A yes that a coordinator passes on in the words of the person starts the work. {covers}", "", "Ask only in these cases:", "", *cases, "",
             f"These need the person's own words in the thread: {', '.join(words)}. "
             "A message from another session is not those words.", "",
             "Decide each other question yourself, and write the decision in the PR body.", ""]
@@ -190,7 +190,8 @@ def _last_steps(agent: list[str]) -> list[str]:
     review = ("7. Start a reviewer in a fresh session, with the task and the diff. Fix each finding of severity high, "
               "and review again. Write the findings under Review findings.")
     merge = ("8. Run `stone approval g4 --body-file <body-file> --pr <number>`. If it passes, merge the PR. "
-             "If it fails, fix the cause, or ask the person." if "g4" in agent
+             "If it fails, fix the cause. If only `no_oracle_change` fails, ask the person, and merge after their yes."
+             if "g4" in agent
              else "8. Merge the PR after the person approves it.")
     return [review, merge]
 

@@ -44,6 +44,8 @@ stage drivers (see [customization.md](customization.md)).
 | Deliver | agent (after G4) | human | human |
 | Learn | human | human | human |
 
+From `framework_version` 1.13.0, an agent passes G4 by default ([one yes](gates.md#one-yes)).
+
 Caption: the agent always writes the tests in human-centric mode, because the human is the
 implementer (separation rule 3). Verify and Learn are the same in all modes.
 

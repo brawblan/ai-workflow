@@ -111,7 +111,7 @@ not mark a COA `met` from your own reading of the code.
 
 Run `stone approval g4 --body-file <file> --pr <number>` after the checks of the PR end. If it passes,
 merge the PR, and do not ask. If it says that a person passes G4, leave the PR open. If an item fails,
-fix the cause, or tell the user. Without `stone`, leave the PR open.
+fix the cause, or tell the user. If only `no_oracle_change` fails, ask, and merge after the user says yes. Without `stone`, leave the PR open.
 
 Run `stone deliver wrap [<number>]`, and report its result. If it says that local `<base>` cannot
 fast-forward, stop and flag it. Do not reset it. Then answer in this order: the COA table (or the

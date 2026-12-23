@@ -258,9 +258,14 @@ def _owned(file: Path) -> set[str]:
     return {rule[0].strip("/").removesuffix("/**").strip("/") for rule in rules if len(rule) > 1}  # a rule has an owner
 
 
+def _needs_codeowners(config: dict[str, Any]) -> bool:
+    """True if an agent may change a protected path and a person must review the PR on the host."""
+    return "protected_paths" in agent_steps(config) and "human_review" in step(config, "protected_paths")["evidence"]
+
+
 def codeowners_problems(root: Path, config: dict[str, Any]) -> list[str]:
     """With `protected_paths: agent`, a person must review the PR on the host: a CODEOWNERS rule is needed."""
-    if "protected_paths" not in agent_steps(config) or "human_review" not in step(config, "protected_paths")["evidence"]:
+    if not _needs_codeowners(config):
         return []
     found = next((root / name for name in CODEOWNERS_FILES if (root / name).is_file()), None)
     if found is None:
@@ -290,8 +295,9 @@ def steps_section(config: dict[str, Any]) -> list[str]:
         return []
     lines = ["## Steps that you may pass", "",
              "The person let an agent pass these steps. Pass a step only if each item of its evidence is true.",
-             "A step is never passed by the role or the session that made the work. "
-             "If one item is not true, ask the person.",
+             ("A reviewer in a different session judges the work. The session that built it runs the command and merges."
+              if one_yes(config) else "A step is never passed by the role or the session that made the work. "
+              "If one item is not true, ask the person."),
              "Run `stone approval <step> --body-file FILE --pr NUMBER`. It tests each item that a command can test.", ""]
     for name in names:
         lines.append(f"- {STEP_NAMES[name]}. Evidence:")

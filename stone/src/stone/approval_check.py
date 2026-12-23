@@ -10,7 +10,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
@@ -132,7 +132,10 @@ def _base_config(context: Context) -> dict[str, Any]:
 def _oracle_folders(value: Any) -> list[str]:
     if value is None:
         return [oracles_check.DEFAULT_FOLDER]
-    return [str(item).strip("/") + "/" for item in value] if isinstance(value, list) else []
+    if not isinstance(value, list):
+        return []
+    paths = [PurePosixPath(str(item)).as_posix().strip("/") for item in value]  # "./a/" is "a"
+    return ["" if path == "." else path + "/" for path in paths]
 
 
 def no_oracle_change(context: Context) -> Result:
