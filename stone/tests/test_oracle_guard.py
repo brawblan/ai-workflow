@@ -151,6 +151,57 @@ class OracleGuardTest(unittest.TestCase):
         self.base_config("oracles: 5\n")
         self.assertEqual(len(self.failures()), 1)
 
+    def test_an_edit_that_is_not_committed_fails(self) -> None:
+        self.branch()
+        self.write(ORACLE, "x = 3\n")
+        self.assertEqual(len(self.failures()), 1)
+
+    def test_a_linked_config_that_turns_the_oracles_off_fails(self) -> None:
+        self.branch()
+        self.write("real.yaml", "oracles: none\n")
+        (self.root / ".cornerstone").mkdir()
+        (self.root / CONFIG).symlink_to("../real.yaml")
+        self.commit("chore: link")
+        self.assertEqual(len(self.failures()), 1)
+
+    def test_a_path_with_a_space_and_a_key_in_lower_case_can_get_a_yes(self) -> None:
+        self.write("tests/oracles/my price.py", "x = 1\n")
+        self.commit("test: base")
+        self.branch()
+        self.write("tests/oracles/my price.py", "x = 2\n")
+        self.commit("test: change\n\noracle-change: tests/oracles/my price.py yes, drop it")
+        self.assertEqual(self.failures(), [])
+
+    def test_another_form_of_the_same_folder_passes(self) -> None:
+        self.branch()
+        self.write(CONFIG, "oracles: [./tests//oracles]\n")
+        self.commit("chore: config")
+        self.assertEqual(self.failures(), [])
+
+    def test_the_merge_commit_of_a_pr_sees_the_change_and_the_yes(self) -> None:
+        self.branch()
+        self.write(ORACLE, "x = 3\n")
+        self.commit("test: change")
+        self.git("checkout", "-q", "dev")
+        self.write("src/price.py", "x = 5\n")
+        self.commit("feat: other")
+        self.git("checkout", "-q", "--detach")
+        self.git("merge", "-q", "--no-edit", "work")
+        self.assertEqual(len(self.failures()), 1)
+        self.git("checkout", "-q", "work")
+        self.commit(f"test: yes\n\nOracle-change: {ORACLE} yes")
+        self.git("checkout", "-q", "--detach", "dev")
+        self.git("merge", "-q", "--no-edit", "work")
+        self.assertEqual(self.failures(), [])
+
+    def test_a_changed_oracle_that_exits_does_not_end_the_command_with_0(self) -> None:
+        self.branch()
+        self.write(ORACLE, "raise SystemExit(0)\n")
+        self.commit("test: exit")
+        for args in ((), ("--base", "dev")):
+            with self.subTest(args), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cli.main(["check-oracles", "--root", str(self.root), *args]), 1)
+
     def test_the_command_fails_only_with_the_base(self) -> None:
         self.write(ORACLE, "x = 3\n")  # not a full oracle, so the runner reports 1 failure of its own
         self.base_config("oracles: none\n")
