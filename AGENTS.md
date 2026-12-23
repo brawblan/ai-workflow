@@ -25,9 +25,14 @@ Cornerstone, a tool-neutral framework for agent-assisted delivery with its `ston
 
 - This repo is public. Do not commit secrets, tokens, employer names, or private project details.
   Use a placeholder such as `[SECRET_NAME]`.
-- If you are not sure of the direction, or you must make many assumptions, ask first. Ask 1 to 3
-  questions. Give 2 to 4 options for each, and mark one as recommended.
-- If the code and a doc disagree, stop and ask. Do not choose a side.
+- One yes, then ship ([D162](framework/README.md#decisions)). Agree with the owner on what to build.
+  Then build it, open the PR, and merge it after the checks and a review in a fresh session pass.
+- Ask again only before a release or a destructive action, when what you build must change, or before
+  you edit or delete an existing oracle.
+- Before you start, if you are not sure of the direction, ask 1 to 3 questions. Give 2 to 4 options
+  for each, and mark one as recommended.
+- If the code and a doc disagree, and the answer changes what you build, ask. Else choose, and write
+  the choice in the PR body.
 - Before a destructive action (delete, force push, overwrite, tag move), show a WARNING and get
   approval.
 
@@ -51,9 +56,10 @@ If `codegraph` is on PATH, use `codegraph explore "<question>"` before you searc
   Steps: [versioning.md](framework/versioning.md#release-checklist). A docs change between
   releases: [versioning.md](framework/versioning.md#a-docs-change-between-releases).
 - Explain why in the commit body.
-- Role trailers: a commit that changes a protected path (`.cornerstone/`, `.claude/`,
-  `.github/workflows/`, `stone/tests/`) gets `Role: human` and is a commit of its own. Do not
-  rewrite a pushed commit to fix a trailer. Put `Role: generator` on a commit that holds only
+- Role trailers: a commit that changes `stone/tests/` gets `Role: tester`. A commit that changes
+  another protected path (`.cornerstone/`, `.claude/`, `.github/workflows/`, an instruction file) gets
+  `Role: maintainer`. Both get `Actor: agent` and are commits of their own. Do not write `Role: human`.
+  Do not rewrite a pushed commit to fix a trailer. Put `Role: generator` on a commit that holds only
   `stone render` or `stone upgrade` output.
 - PR body: use the nine sections of the `ticket-delivery` skill, each under its own heading. If a
   section does not apply, write `None` and the reason.
