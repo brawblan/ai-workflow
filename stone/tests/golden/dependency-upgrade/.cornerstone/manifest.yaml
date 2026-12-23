@@ -136,7 +136,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .claude/agents/reviewer.md
-    hash: 05ea5153b690ee92f49b45c4114291bf44badaf32d2182e349b9a98afb7177fa
+    hash: 74fd67c2680aa0ea60de5df7760f0c68439de92840d0871f6868628d6b09f23f
   - id: role.tester
     kind: role
     purpose: Write independent tests from the ticket and the diff.
