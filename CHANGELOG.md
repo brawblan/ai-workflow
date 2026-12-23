@@ -2,6 +2,15 @@
 
 The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-workflow/releases).
 
+## 2.0.1 (not released)
+
+**Fixed**
+
+- The CI workflow runs the steps of `ci.steps` before it installs `stone`. A self-hosted runner with no Python venv
+  can now set it up there.
+- `stone verify` removes the `GIT_DIR` variables that git gives a hook. In a linked worktree, the pre-push hook sent
+  them to the check, so its git commands used the wrong repo.
+
 ## 2.0.0 (2026-12-23)
 
 A rebuild from the core. Each repo must change its config: follow the

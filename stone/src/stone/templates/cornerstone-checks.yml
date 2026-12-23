@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 0 # stone verify compares with the base branch
           persist-credentials: false
 
-      # The hashes pin PyYAML and the build tool. pip gets no other package.
+$setup_steps      # The hashes pin PyYAML and the build tool. pip gets no other package.
       - name: Install stone
         env:
           STONE_REF: $stone_ref
@@ -50,7 +50,7 @@ jobs:
           "$${RUNNER_TEMP}/stone/bin/pip" install --quiet --no-deps --no-build-isolation \
             "cornerstone-stone @ git+https://github.com/brawblan/ai-workflow@$${STONE_REF}#subdirectory=stone"
 
-$setup_steps      - name: Check
+      - name: Check
         env:
           BASE_REF: $${{ github.base_ref }}
 $check_env        run: |

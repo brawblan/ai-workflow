@@ -134,10 +134,11 @@ ci:
 """)
         job = flow["jobs"]["checks"]
         self.assertEqual(job["runs-on"], ["self-hosted", "linux"])
-        self.assertEqual(job["steps"][1]["env"]["STONE_REF"], sha)
-        self.assertEqual(job["steps"][2], {"name": "Node: set up", "uses": f"actions/setup-node@{sha}",
+        self.assertEqual(job["steps"][1], {"name": "Node: set up", "uses": f"actions/setup-node@{sha}",
                                            "with": {"node-version": 24, "cache": "npm"}})
-        self.assertEqual(job["steps"][3], {"run": 'echo one\necho "two" # three\n'})
+        self.assertEqual(job["steps"][2], {"run": 'echo one\necho "two" # three\n'})
+        # The steps set up the runner, so stone is installed after them: a runner can have no Python venv.
+        self.assertEqual(job["steps"][3]["env"]["STONE_REF"], sha)
         self.assertEqual(job["steps"][4]["env"], {"BASE_REF": "${{ github.base_ref }}", "WORKERS": "3",
                                                   "API_KEY": "${{ secrets.API_KEY }}"})
 

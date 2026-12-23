@@ -110,7 +110,7 @@ ci:                            # `none`: render writes no workflow
   runs_on: [self-hosted, linux] # default: ubuntu-latest
   env: {E2E_WORKERS: 3}
   secrets: [TEST_API_KEY]      # the names of the secrets that the check needs
-  steps:                       # the setup of the runner, before the check. Pin each action to a commit
+  steps:                       # the setup of the runner, before stone and the check. Pin each action to a commit
     - {name: Node, uses: "actions/setup-node@<commit>", with: {node-version: 24}}
 ```
 
