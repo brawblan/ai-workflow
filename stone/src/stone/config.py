@@ -19,6 +19,7 @@ NODE = re.compile(r"^\d+(\.\d+){0,2}$")
 LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 PINNED = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
+RESERVED = "BASE_REF"  # the workflow sets it for the check
 STEP_KEYS = ("name", "uses", "with", "run")
 
 
@@ -61,15 +62,16 @@ def _runs_on(value: Any) -> str:
 
 
 def _env(value: Any) -> str:
-    good = isinstance(value, dict) and all(
+    good = isinstance(value, dict) and RESERVED not in value and all(
         isinstance(key, str) and ENV_NAME.match(key) and isinstance(item, (str, int)) and "${{" not in str(item)
         for key, item in value.items())
-    return "" if good else "must be a map of variable names to plain texts. Put a secret in 'ci.secrets'"
+    return "" if good else "must be a map of variable names to plain texts. Put a secret in 'ci.secrets'. Render sets BASE_REF"
 
 
 def _secrets(value: Any) -> str:
-    good = isinstance(value, list) and all(isinstance(item, str) and ENV_NAME.match(item) for item in value)
-    return "" if good else "must be a list of secret names"
+    good = isinstance(value, list) and RESERVED not in value and all(
+        isinstance(item, str) and ENV_NAME.match(item) for item in value)
+    return "" if good else "must be a list of secret names, without BASE_REF"
 
 
 def _steps(value: Any) -> str:

@@ -37,6 +37,7 @@ class Plan:
     same: list[str] = field(default_factory=list)
     remove: list[str] = field(default_factory=list)
     changed: list[str] = field(default_factory=list)  # a person changed the file, so render leaves it
+    unused: list[str] = field(default_factory=list)  # the changed files that --force deletes, not replaces
     notes: list[str] = field(default_factory=list)
 
 
@@ -136,7 +137,11 @@ def plan(root: Path, config: dict[str, Any], force: bool = False) -> Plan:
     for path in sorted(set(old) - set(files)):
         disk = _text(root / path)
         if disk is not None:
-            (result.remove if force or old[path] == file_hash(disk) else result.changed).append(path)
+            if force or old[path] == file_hash(disk):
+                result.remove.append(path)
+            else:
+                result.changed.append(path)
+                result.unused.append(path)
     if "components" in manifest:
         settings, result.notes = retire.settings(root, manifest)
         result.write.update({path: text for path, text in settings.items() if text})
@@ -162,7 +167,10 @@ def _delete(root: Path, path: str) -> None:
 def render(root: Path, check: bool = False, force: bool = False) -> int:
     """Write the files. Return 2 if a person changed one. With `check`, write nothing, and return 1 if a file is old."""
     result = plan(root, load(root), force)
-    for label, paths in (("write", list(result.write)), ("remove", result.remove), ("changed by a person", result.changed)):
+    replaced = [path for path in result.changed if path not in result.unused]
+    for label, paths in (("write", list(result.write)), ("remove", result.remove),
+                         ("changed by a person, --force replaces it", replaced),
+                         ("changed by a person, --force deletes it", result.unused)):
         for path in sorted(paths):
             print(f"{label}: {path}")
     for note in result.notes:
@@ -178,5 +186,6 @@ def render(root: Path, check: bool = False, force: bool = False) -> int:
             (root / path).chmod(0o755)
     print(f"stone render: {len(result.write)} written, {len(result.remove)} removed, {len(result.same)} the same.")
     if result.changed:
-        print("Render left each file that a person changed. Move the change into your own file, or use --force.")
+        print("Render left each file that a person changed. To keep the change, move it to a file with "
+              "another name. Then use --force.")
     return 2 if result.changed else 0

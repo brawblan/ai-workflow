@@ -27,6 +27,7 @@ Replace `.cornerstone/config.yaml`. This table says where each old key goes:
 | `ci.branches` | Delete it. The workflow runs for each ready PR. |
 | `branches`, `paths.tests`, `oracles`, `testing` | The same keys |
 | `verify.clean_worktree`, `verify.node`, `verify.tz` | The same keys |
+| `framework_commit` | The same key. Set it to the commit of the new tag. With the old commit, CI installs the old `stone` and fails. |
 | Each other key | Delete it |
 
 If your tests ran in more than one CI job, `check` must run them all. Else keep your own job for a slow part, and make
@@ -38,7 +39,9 @@ The full list of keys is in the [overview](../../framework/README.md#the-config)
 
 1. Run `stone render --check`, and read the list.
 2. Run `stone render`. It removes the files that 1.x wrote. It keeps each file that a person changed, and it lists them.
-3. For each file in "changed by a person", keep your change in a file of your own. Then run `stone render --force`.
+3. Each file in "changed by a person" is one that you or an agent changed. Read the change (`git log -p <file>`). To keep
+   it, move it to a file with another name. Then run `stone render --force`, which replaces or deletes the files in that list.
+   Do this before you commit: an old workflow calls files that render removed.
 4. Run `stone hook install`.
 
 Render also takes its entries out of `.claude/settings.json`. It keeps your entries.

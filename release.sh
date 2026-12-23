@@ -40,8 +40,8 @@ PY
     git fetch --quiet --tags origin main dev
     commit="$(git rev-parse origin/main)"
     fail() { echo "STOP: $1" >&2; exit 1; }
-    git show "$commit:stone/src/stone/__init__.py" | grep -qxF "__version__ = \"$version\"" || fail "main does not have the version $version."
-    git show "$commit:CHANGELOG.md" | grep -q "^## $version ([0-9-]*)$" || fail "the changelog on main has no date for $version."
+    git show "$commit:stone/src/stone/__init__.py" | grep -cxF "__version__ = \"$version\"" >/dev/null || fail "main does not have the version $version."
+    git show "$commit:CHANGELOG.md" | grep -c "^## $version ([0-9-]*)$" >/dev/null || fail "the changelog on main has no date for $version."
     if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then fail "the tag v$version exists. Never move a tag."; fi
     git merge-base --is-ancestor "$commit^2" origin/dev 2>/dev/null || fail "the last commit of main is not a merge of dev."
     mkdir -p build

@@ -30,6 +30,7 @@ step() {
 
 # The fast steps come first, so that a small mistake fails in seconds.
 step "oracles" stone check-oracles --base "$base"
+step "required tests" stone check-tests --base "$base"
 step "stone check" stone check
 step "docs site" mkdocs build --strict --quiet
 if [ "$docs_only" = yes ]; then

@@ -18,7 +18,7 @@ The owner says yes to the release first. That yes covers each step.
 1. On a branch from `dev`, run `bash release.sh prep X.Y.Z`. It writes the version in 4 files and the date in the changelog.
 2. If a skill changed, raise the version in `plugins/cornerstone/.claude-plugin/plugin.json`.
 3. Merge the branch into `dev`. Then open a PR from `dev` into `main`, and merge it with a merge commit.
-4. Run `bash release.sh tag X.Y.Z`. It tests `main`, and it prints the commands for the tag and the release. Run them.
+4. Run `bash release.sh tag X.Y.Z`. It tests that `main` has the version, the date, and a merge of `dev`. It prints the commands for the tag and the release. Run them.
 5. The tag deploys the docs site. The release gets `stone.pyz` and its checksum from the `zipapp` workflow. Look at both.
 6. Set `framework_commit` in the repos that use the new version.
 
