@@ -125,6 +125,7 @@ nav:
           - Spike: framework/profiles/spike.md
           - Profile template: framework/profiles/_template.md
       - Lifecycle: framework/lifecycle.md
+      - Testing: framework/testing.md
       - Writing: framework/writing.md
       - Customization: framework/customization.md
       - Adapters:

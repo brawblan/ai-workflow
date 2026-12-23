@@ -208,7 +208,7 @@ components:
     review_by: "2027-04-18"
     files:
       - .opencode/agents/reviewer.md
-    hash: 514194dc94f5294f07fe16c0ed5e3bed1bd7fa46d3dd907b25beb2179a865d83
+    hash: 81a7db62160be245a510049a0332f99346628cfd34220cd36344ef55cc59337d
   - id: role.shaper
     kind: role
     purpose: Interview the human until the ticket meets the Definition of Ready.

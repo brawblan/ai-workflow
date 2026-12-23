@@ -59,10 +59,51 @@ def _needs_pr(context: Context) -> Result | None:
     return None if context.pr else (False, "give the PR with --pr, because this item reads the host")
 
 
+def _api(context: Context, path: str) -> Any:
+    out = subprocess.run(["gh", "api", f"repos/{{owner}}/{{repo}}/{path}"], cwd=context.root, check=True,
+                         capture_output=True, text=True).stdout
+    return json.loads(out)
+
+
+def _number(context: Context) -> str:
+    return str(context.pr).rstrip("/").rsplit("/", 1)[-1]
+
+
+def _bucket(run: dict[str, Any]) -> str:
+    if run.get("status") != "completed":
+        return "pending"
+    return {"success": "pass", "neutral": "pass", "skipped": "skipping"}.get(run.get("conclusion"), "fail")
+
+
+def _buckets(context: Context) -> list[str]:
+    """Return one result for each check. `gh pr` needs GraphQL, which some sessions refuse, so REST is next."""
+    try:
+        return [row["bucket"] for row in _gh(context, "checks", "--json", "bucket")]
+    except subprocess.CalledProcessError:
+        sha = _api(context, f"pulls/{_number(context)}")["head"]["sha"]
+        runs = _api(context, f"commits/{sha}/check-runs?per_page=100")
+        states = _api(context, f"commits/{sha}/status?per_page=100")["statuses"]
+        if runs["total_count"] > len(runs["check_runs"]):
+            return ["pending"]  # more than one page: do not pass on a part of the checks
+        return ([_bucket(run) for run in runs["check_runs"]]
+                + ["pass" if row["state"] == "success" else "fail" for row in states])
+
+
+def _reviews(context: Context) -> dict[str, Any]:
+    """Return the author and the reviews of the PR, in the form of `gh pr view`."""
+    try:
+        return _gh(context, "view", "--json", "reviews,author")
+    except subprocess.CalledProcessError:
+        path = f"pulls/{_number(context)}"
+        return {"author": {"login": _api(context, path)["user"]["login"]},
+                "reviews": [{"author": {"login": row["user"]["login"]}, "state": row["state"]}
+                            for row in _api(context, f"{path}/reviews?per_page=100")]}
+
+
 def checks_pass(context: Context) -> Result:
     if (missing := _needs_pr(context)):
         return missing
-    buckets = [row["bucket"] for row in _gh(context, "checks", "--json", "bucket")]
+    buckets = _buckets(context)
     bad = [name for name in buckets if name not in ("pass", "skipping")]
     return (not bad and bool(buckets), f"{len(buckets)} check(s), {len(bad)} not passed")
 
@@ -70,7 +111,7 @@ def checks_pass(context: Context) -> Result:
 def human_review(context: Context) -> Result:
     if (missing := _needs_pr(context)):
         return missing
-    view = _gh(context, "view", "--json", "reviews,author")
+    view = _reviews(context)
     author = view["author"]["login"]
     people = {row["author"]["login"] for row in view["reviews"] if row["state"] == "APPROVED"
               and row["author"]["login"] != author and not row["author"]["login"].endswith("[bot]")}
@@ -175,7 +216,10 @@ def evaluate(context: Context, step: str) -> tuple[list[tuple[str, bool, str]], 
         return [], f"{step} has approver {chosen['approver']}. A person passes it. Ask the person."
     rows = []
     for item in chosen["evidence"]:
-        ok, text = TESTS[item](context)
+        try:
+            ok, text = TESTS[item](context)
+        except subprocess.CalledProcessError as error:
+            ok, text = False, f"{error.cmd[0]} failed: {(error.stderr or '').strip()[:200]}"
         rows.append((item, ok, text))
     return rows, ""
 

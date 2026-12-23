@@ -76,7 +76,8 @@ ACCESSIBILITY_SINCE = (1, 8, 0)  # the first framework tag that adds the accessi
 ORACLES_SINCE = (1, 8, 0)  # the first framework tag with the oracle step in the G3 workflow (D130)
 K26_SINCE = (1, 12, 0)  # the first framework tag with `stone check-independent` (D149)
 K9_K13_SINCE = (1, 12, 0)  # the first framework tag with the K9 and K13 command steps (D151)
-STEP_SINCE = {"k9": K9_K13_SINCE, "k13": K9_K13_SINCE, "k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE, "k26": K26_SINCE, "oracles": ORACLES_SINCE}
+K27_SINCE = (1, 14, 0)  # the first framework tag with `stone check-tests` (D163)
+STEP_SINCE = {"k9": K9_K13_SINCE, "k13": K9_K13_SINCE, "k23": K23_SINCE, "k24": K24_SINCE, "k25": K25_SINCE, "k26": K26_SINCE, "oracles": ORACLES_SINCE, "k27": K27_SINCE}
 DEFAULT_PR_LINES = overrides.DEFAULT_PR_LINES  # D4, customization.md
 BLOCKS = ["all_checks_env", "step_env", "check_steps", "ci_setup", "code_index_rule", "gate_if", "marker_if", "marker_step", "pr_types"]  # placeholders that hold whole lines; render removes an empty one (D29)
 
@@ -622,7 +623,7 @@ def pack_components(registry_doc: dict[str, Any], config: dict[str, Any], framew
             or not framework_at_least(config["framework_version"], PACKS_SINCE)):
         return []
     owned = packs.old_files(load_manifest(root)) if root is not None else set()
-    return [Component(f"{packs.PREFIX}{source}", "pack", f"{len(found)} skills of the {source} pack.",
+    return [Component(f"{packs.PREFIX}{source}", "pack", f"{len(found)} skill{'' if len(found) == 1 else 's'} of the {source} pack.",
                       ["P4"], "", {path: body for paths in found.values() for path, body in paths.items()},
                       skills=found, skills_dir=skills_dir)
             for source, found in packs.sources(root, framework, config, skills_dir, owned).items()]
@@ -799,6 +800,8 @@ def _skip_step(step: dict[str, Any], need: list[str], config: dict[str, Any]) ->
         return True
     if step.get("needs") == "oracles" and config.get("oracles") == "none":
         return True  # `oracles: none` turns the check off (D130)
+    if step.get("needs") == "testing" and config.get("testing") == "none":
+        return True  # `testing: none` turns K27 off (D163)
     since = STEP_SINCE.get(step["id"])  # the installed stone must have the command (D90, D93, D121, D130)
     return bool(since and not framework_at_least(config.get("framework_version"), since))
 
