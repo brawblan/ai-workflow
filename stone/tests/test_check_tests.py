@@ -422,6 +422,26 @@ class SectionTests(Repo):
     def test_the_header_of_a_second_table_is_not_a_row(self) -> None:
         self.assert_second_table_counts("More behaviors.")
 
+    def test_a_data_row_followed_by_a_thematic_break_is_a_row(self) -> None:
+        for rows, missing in (((ROW, ("export.R2", "b", "unit")), "export.R2"),
+                              ((("export.R3", "b", "unit"),), "export.R3")):
+            with self.subTest(missing=missing):
+                text = strategy(*rows).replace("| unit |\n\n", "| unit |\n---\n")
+                self.assertIn("| unit |\n---\n", text)
+                self.put(STRATEGY, text)
+                self.assert_finding(self.check(), missing, "1 finding(s)")
+
+    def test_a_short_delimiter_row_gives_no_finding(self) -> None:
+        text = strategy(ROW).replace("| --- | --- | --- |", "|--|--|--|")
+        self.assertIn("|--|--|--|", text)
+        self.put(STRATEGY, text)
+        self.assert_passes(self.check())
+
+    def test_a_fence_line_inside_another_fence_does_not_open_or_close_one(self) -> None:
+        for between in ("````md\n```\n````", "```sh\n~~~\n```"):
+            with self.subTest(between=between):
+                self.assert_second_table_counts(between)
+
 
 class VerifyStepTests(Repo):
     def steps(self, change: str, extra: str = "", with_file: bool = True) -> list[verify.Step]:
@@ -456,6 +476,16 @@ class VerifyStepTests(Repo):
         self.put(STRATEGY, strategy(ROW))
         base = self.commit()
         (self.root / STRATEGY).unlink()
+        self.commit()
+        config = yaml.safe_load((self.root / CONFIG).read_text())
+        found = [s for s in verify.plan(self.root, config, base)[0] if s.name == "K27 tests"]
+        self.assertEqual(len(found), 1)
+        self.assertIn(f"check-tests --base {base}", found[0].command)
+
+    def test_a_change_that_renames_the_strategy_away_gets_the_step(self) -> None:
+        self.put(STRATEGY, strategy(ROW))
+        base = self.commit()
+        self.git("mv", STRATEGY, "docs/old-strategy.md")
         self.commit()
         config = yaml.safe_load((self.root / CONFIG).read_text())
         found = [s for s in verify.plan(self.root, config, base)[0] if s.name == "K27 tests"]
