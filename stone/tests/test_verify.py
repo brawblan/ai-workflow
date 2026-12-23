@@ -1,331 +1,173 @@
-"""Tests for `stone verify` (D142): the settings, the Node and time zone setup, the steps, the report,
-and the CLI in a scratch git repo. The CLI tests need git and sh."""
+"""Tests for `stone verify`: the one check that runs before a push and in CI."""
 
 from __future__ import annotations
 
-import contextlib
-import io
-import os
-import shlex
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from stone import cli, framework_check, gate, verify
+from helpers import BASE, CONFIG, Repo
+from stone import verify
 
-REPO = Path(__file__).resolve().parents[2]
-FRAMEWORK = REPO / "framework"
+STRATEGY = """---
+approved: 2026-12-01
+---
+## Required behavior
 
-
-def quote(text: str) -> str:
-    """Return the text as a YAML single-quoted value."""
-    return "'" + text.replace("'", "''") + "'"
-
-
-def config_text(command: str, extra: str = "") -> str:
-    """Return a small repo config with one command. Add the extra lines at the end."""
-    return ("branches: {integration: dev, main: main}\n"
-            f"commands: {{all_checks: {quote(command)}}}\n"
-            + extra)
+| ID | Behavior | Test type |
+| --- | --- | --- |
+| export.R1 | b | unit |
+"""
 
 
-class ProblemsTest(unittest.TestCase):
-    def test_no_key_has_no_problem(self) -> None:
-        self.assertEqual(verify.problems({}), [])
-
-    def test_good_keys_have_no_problem(self) -> None:
-        config = {"verify": {"command": "make t", "node": "24.1", "tz": "Asia/Tokyo", "clean_worktree": False}}
-        self.assertEqual(verify.problems(config), [])
-
-    def test_value_must_be_a_map(self) -> None:
-        self.assertEqual(len(verify.problems({"verify": "make t"})), 1)
-
-    def test_unknown_key_is_a_problem(self) -> None:
-        found = verify.problems({"verify": {"color": "red"}})
-        self.assertTrue(any("verify.color" in problem for problem in found))
-
-    def test_empty_command_and_tz_are_problems(self) -> None:
-        self.assertEqual(len(verify.problems({"verify": {"command": " ", "tz": ""}})), 2)
-
-    def test_node_must_be_a_quoted_version(self) -> None:
-        self.assertEqual(len(verify.problems({"verify": {"node": 24}})), 1)
-        self.assertEqual(len(verify.problems({"verify": {"node": "node24"}})), 1)
-
-    def test_clean_worktree_must_be_a_bool(self) -> None:
-        self.assertEqual(len(verify.problems({"verify": {"clean_worktree": "yes"}})), 1)
-
-
-class SettingsTest(unittest.TestCase):
-    def test_command_comes_from_verify_first(self) -> None:
-        config = {"commands": {"all_checks": "make a"}, "verify": {"command": "make b"}}
-        self.assertEqual(verify.command_of(config), "make b")
-
-    def test_command_falls_back_to_all_checks(self) -> None:
-        self.assertEqual(verify.command_of({"commands": {"all_checks": "make a"}}), "make a")
-
-    def test_no_command_gives_an_empty_text(self) -> None:
-        self.assertEqual(verify.command_of({}), "")
-
-    def test_tz_defaults_to_utc(self) -> None:
-        self.assertEqual(verify.tz_of({}), "UTC")
-        self.assertEqual(verify.tz_of({"verify": {"tz": "Asia/Tokyo"}}), "Asia/Tokyo")
-
-    def test_defaults(self) -> None:
-        config = {"commands": {"all_checks": "make a"}}
-        self.assertEqual(verify.settings(config), verify.Settings("make a", "24", False, "UTC", True))
-
-    def test_settings_read_the_verify_key(self) -> None:
-        config = {"commands": {"all_checks": "make a"},
-                  "verify": {"node": "22", "tz": "Asia/Tokyo", "clean_worktree": False}}
-        self.assertEqual(verify.settings(config), verify.Settings("make a", "22", True, "Asia/Tokyo", False))
-
-    def test_no_command_raises(self) -> None:
-        with self.assertRaises(gate.GateError):
-            verify.settings({})
-
-    def test_a_problem_raises(self) -> None:
-        config = {"commands": {"all_checks": "make a"}, "verify": {"tz": ""}}
-        with self.assertRaises(gate.GateError):
-            verify.settings(config)
-
-
-class StepsTest(unittest.TestCase):
-    def test_each_and_part_is_one_step(self) -> None:
-        steps = verify.command_steps("echo one && echo two && echo three")
-        self.assertEqual([step.command for step in steps], ["echo one", "echo two", "echo three"])
-
-    def test_a_pipe_stays_one_step(self) -> None:
-        steps = verify.command_steps("echo one || echo two")
-        self.assertEqual([step.command for step in steps], ["echo one || echo two"])
-
-    def test_docs_steps_have_three_named_checks(self) -> None:
-        steps = verify.docs_steps("origin/dev")
-        self.assertEqual([step.name for step in steps], ["stone check", "K17 writing", "R1 to R4 rules"])
-        self.assertIn("--diff origin/dev --mode block", steps[1].command)
-        self.assertIn("--base origin/dev", steps[2].command)
-
-    def test_docs_only_needs_files_all_under_docs(self) -> None:
-        self.assertTrue(verify.docs_only(["docs/a.md", "docs/b/c.md"]))
-        self.assertFalse(verify.docs_only([]))
-        self.assertFalse(verify.docs_only(["docs/a.md", "stone/x.py"]))
-        self.assertFalse(verify.docs_only(["docsfile.md"]))
-
-
-class RunStepTest(unittest.TestCase):
-    def setUp(self) -> None:
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name).resolve()
-        self.env = dict(os.environ)
-        self.log = io.StringIO()
-
-    def go(self, name: str, command: str) -> verify.Outcome:
-        return verify.run_step(verify.Step(name, command), self.folder, self.env, self.log)
-
-    def test_a_passing_step_runs_once(self) -> None:
-        outcome = self.go("pass", "true")
-        self.assertEqual((outcome.passed, outcome.attempts), (True, 1))
-
-    def test_a_step_that_always_fails_runs_twice(self) -> None:
-        outcome = self.go("fail", "false")
-        self.assertEqual((outcome.passed, outcome.attempts), (False, 2))
-        self.assertIn("(run 2): FAIL", self.log.getvalue())
-
-    def test_a_flaky_step_passes_on_the_second_run(self) -> None:
-        marker = shlex.quote(str(self.folder / "flaky.marker"))
-        outcome = self.go("flaky", f"test -f {marker} || (touch {marker}; exit 1)")
-        self.assertEqual((outcome.passed, outcome.attempts), (True, 2))
-
-
-class ReportTest(unittest.TestCase):
-    def test_a_passing_step_is_one_ok_line(self) -> None:
-        text = verify.report(verify.Outcome(verify.Step("lint", "make lint"), True, 0.25, 1, ""))
-        self.assertTrue(text.startswith("ok"))
-        self.assertEqual(len(text.splitlines()), 1)
-
-    def test_a_flaky_step_says_so(self) -> None:
-        text = verify.report(verify.Outcome(verify.Step("lint", "make lint"), True, 0.25, 2, ""))
-        self.assertIn("failed once", text)
-
-    def test_a_failed_step_shows_only_the_last_40_lines(self) -> None:
-        output = "\n".join(f"line {number}" for number in range(1, 101))
-        text = verify.report(verify.Outcome(verify.Step("lint", "make lint"), False, 1.0, 2, output))
-        self.assertTrue(text.startswith("FAIL"))
-        self.assertIn("line 100", text)
-        self.assertNotIn("line 50", text)
-
-
-class NodeAndEnvironmentTest(unittest.TestCase):
-    def setUp(self) -> None:
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        base = Path(folder.name).resolve()
-        self.nvm = base / "nvm"
-        for version in ("v24.1.0", "v24.9.2"):
-            (self.nvm / "versions" / "node" / version / "bin").mkdir(parents=True)
-        self.empty = base / "empty"
-        self.empty.mkdir()
-        # PATH has no node, so only the fake NVM folder can match.
-        self.env = {"PATH": str(self.empty), "NVM_DIR": str(self.nvm)}
-
-    def test_the_highest_matching_version_is_chosen(self) -> None:
-        folder, problem = verify.node_bin("24", self.env)
-        self.assertEqual((folder, problem), (str(self.nvm / "versions" / "node" / "v24.9.2" / "bin"), ""))
-
-    def test_a_minor_version_matches_only_its_own_folder(self) -> None:
-        folder, problem = verify.node_bin("24.1", self.env)
-        self.assertEqual((folder, problem), (str(self.nvm / "versions" / "node" / "v24.1.0" / "bin"), ""))
-
-    def test_no_matching_folder_is_a_problem(self) -> None:
-        folder, problem = verify.node_bin("99", self.env)
-        self.assertEqual(folder, "")
-        self.assertNotEqual(problem, "")
-
-    def test_tz_is_set_in_the_env(self) -> None:
-        conf = verify.Settings("true", "24", True, "Asia/Tokyo", True)
-        env, note = verify.environment(conf, self.env)
-        self.assertEqual(env["TZ"], "Asia/Tokyo")
-        self.assertEqual(note, "")
-
-    def test_a_missing_node_the_repo_names_is_an_error(self) -> None:
-        conf = verify.Settings("true", "99", True, "UTC", True)
-        with self.assertRaises(gate.GateError):
-            verify.environment(conf, self.env)
-
-    def test_a_missing_default_node_gives_a_note(self) -> None:
-        conf = verify.Settings("true", "99", False, "UTC", True)
-        env, note = verify.environment(conf, self.env)
-        self.assertNotEqual(note, "")
-        self.assertEqual(env["TZ"], "UTC")
-
-
-class CheckConfigTest(unittest.TestCase):
-    def test_a_bad_verify_tz_is_a_finding(self) -> None:
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        root = Path(folder.name)
-        (root / ".cornerstone").mkdir()
-        text = "harness: claude-code\nbranches: {integration: dev, main: main}\nverify: {tz: ''}\n"
-        (root / ".cornerstone" / "config.yaml").write_text(text, encoding="utf-8")
-        messages = [finding.message for finding in framework_check.check_config(root, FRAMEWORK)]
-        self.assertTrue(any("verify.tz" in message for message in messages))
-
-
-class VerifyRepoTest(unittest.TestCase):
-    def setUp(self) -> None:
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.base = Path(folder.name).resolve()
-        self.log = self.base / "verify.log"
-        self.count = 0
-        self.make_repo()
-
-    def git(self, *args: str) -> str:
-        done = subprocess.run(["git", "-C", str(self.root), "-c", "user.email=a@b.c", "-c", "user.name=n", *args],
-                              check=True, capture_output=True, text=True)
-        return done.stdout
-
-    def make_repo(self, command: str = "true", extra: str = "", change: str = "code.txt") -> None:
-        """Make a scratch repo with a base commit on origin/dev, then one change commit. Set self.root."""
-        self.count += 1
-        self.root = self.base / f"repo{self.count}"
-        self.root.mkdir()
-        self.git("init", "-b", "dev")
-        (self.root / ".cornerstone").mkdir()
-        (self.root / ".cornerstone" / "config.yaml").write_text(config_text(command, extra), encoding="utf-8")
-        (self.root / "base.txt").write_text("base\n", encoding="utf-8")
-        self.git("add", "-A")
-        self.git("commit", "-q", "-m", "base")
+class VerifyTest(Repo):
+    def check_command(self, command: str, extra: str = "") -> None:
+        """Set the check command on the base, and start a branch with one code change."""
+        self.write(CONFIG, BASE.replace("echo the check ran", command) + extra)
+        self.commit()
         self.git("update-ref", "refs/remotes/origin/dev", "HEAD")
-        path = self.root / change
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("change\n", encoding="utf-8")
-        self.git("add", "-A")
-        self.git("commit", "-q", "-m", "change")
+        self.write("src/a.txt", "b\n")
+        self.commit()
 
-    def run_verify(self, *args: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            code = cli.main(["verify", "--root", str(self.root), "--log", str(self.log), *args])
-        return code, out.getvalue()
+    def count(self, command: str) -> tuple[str, Path]:
+        """Return a command that also writes a line to a file each time it runs, and the file."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        runs = Path(folder.name) / "runs"
+        return f"echo run >> {runs}; {command}", runs
 
-    def test_all_checks_pass(self) -> None:
-        self.make_repo("echo one && echo two")
-        code, out = self.run_verify()
-        self.assertEqual(code, 0)
-        self.assertIn("stone verify: pass", out)
+    def test_a_check_that_passes_gives_0_and_runs_once(self) -> None:
+        command, runs = self.count("true")
+        self.check_command(command)
+        code, out = self.stone("verify")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(runs.read_text(), "run\n")
 
-    def test_a_failing_step_stops_the_run(self) -> None:
-        third = self.base / "third.marker"
-        self.make_repo(f"echo first && false && touch {third}")
-        code, out = self.run_verify()
-        self.assertEqual(code, 1)
-        self.assertIn("FAIL false", out)
-        self.assertFalse(third.exists())
-        log = self.log.read_text(encoding="utf-8")
-        self.assertIn("== false (run 1): FAIL", log)
-        self.assertIn("== false (run 2): FAIL", log)
+    def test_a_check_that_fails_runs_twice_and_shows_the_last_lines(self) -> None:
+        command, runs = self.count("seq 1 100; exit 3")
+        self.check_command(command)
+        code, out = self.stone("verify")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(runs.read_text(), "run\nrun\n")
+        self.assertIn("\n100\n", out)
+        self.assertNotIn("\n50\n", out)
 
-    def test_a_flaky_step_passes_on_the_second_run(self) -> None:
-        marker = shlex.quote(str(self.base / "flaky.marker"))
-        self.make_repo(f"test -f {marker} || (touch {marker}; exit 1)")
-        code, out = self.run_verify()
-        self.assertEqual(code, 0)
-        self.assertIn("failed once", out)
+    def test_a_flaky_check_passes_and_says_so(self) -> None:
+        command, runs = self.count("")
+        self.check_command(f"{command} test $(wc -l < {runs}) -eq 2")
+        code, out = self.stone("verify")
+        self.assertEqual(code, 0, out)
+        self.assertIn("flaky", out)
 
-    def test_untracked_files_are_not_in_the_clean_worktree(self) -> None:
-        self.make_repo("test ! -f untracked.txt")
-        (self.root / "untracked.txt").write_text("x\n", encoding="utf-8")
-        code, _ = self.run_verify()
-        self.assertEqual(code, 0)
+    def test_in_ci_a_failed_check_does_not_run_again(self) -> None:
+        command, runs = self.count("exit 1")
+        self.check_command(command)
+        self.assertEqual(self.stone("verify", "--ci")[0], 1)
+        self.assertEqual(runs.read_text(), "run\n")
 
-    def test_in_place_sees_untracked_files(self) -> None:
-        self.make_repo("test -f untracked.txt")
-        (self.root / "untracked.txt").write_text("x\n", encoding="utf-8")
-        code, _ = self.run_verify("--in-place")
-        self.assertEqual(code, 0)
+    def test_a_docs_change_runs_only_the_docs_check(self) -> None:
+        for extra, expected in (("", ""), ("docs_check: echo docs >> {}\n", "docs\n")):
+            with self.subTest(extra=extra):
+                command, runs = self.count("true")
+                self.write(CONFIG, BASE.replace("echo the check ran", command) + extra.format(runs))
+                self.commit()
+                self.git("update-ref", "refs/remotes/origin/dev", "HEAD")
+                self.write("docs/a.md", f"{extra}\n")
+                self.commit()
+                self.assertEqual(self.stone("verify")[0], 0)
+                self.assertEqual(runs.read_text() if runs.exists() else "", expected)
 
-    def test_the_clean_worktree_is_removed_after_the_run(self) -> None:
-        self.make_repo("echo one")
-        self.run_verify()
-        listed = self.git("worktree", "list", "--porcelain")
-        self.assertEqual(sum(1 for line in listed.splitlines() if line.startswith("worktree ")), 1)
+    def test_a_code_change_with_docs_and_no_change_run_the_check(self) -> None:
+        command, runs = self.count("true")
+        self.check_command(command)
+        self.write("docs/a.md", "a\n")
+        self.commit()
+        self.stone("verify")
+        self.stone("verify", "--base", "HEAD")
+        self.assertEqual(runs.read_text(), "run\nrun\n")
 
-    def test_tz_is_utc_by_default(self) -> None:
-        self.make_repo('test "$TZ" = UTC')
-        code, _ = self.run_verify()
-        self.assertEqual(code, 0)
+    def test_the_clean_worktree_has_only_committed_files_and_is_removed(self) -> None:
+        self.check_command("test ! -e new.txt")
+        self.write("new.txt", "x\n")
+        code, out = self.stone("verify")
+        self.assertEqual(code, 0, out)
+        self.assertIn("not committed", out)
+        self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
+        self.assertEqual(self.stone("verify", "--in-place")[0], 1)
 
-    def test_tz_comes_from_the_verify_key(self) -> None:
-        self.make_repo('test "$TZ" = Asia/Tokyo', extra="verify: {tz: Asia/Tokyo}\n")
-        code, _ = self.run_verify()
-        self.assertEqual(code, 0)
+    def test_clean_worktree_false_runs_in_place(self) -> None:
+        self.check_command("test -e new.txt", "verify: {clean_worktree: false}\n")
+        self.write("new.txt", "x\n")
+        self.assertEqual(self.stone("verify")[0], 0)
 
-    def test_a_docs_only_change_skips_the_unit_suite(self) -> None:
-        marker = self.base / "all_checks.marker"
-        self.make_repo(f"touch {marker}", change="docs/guide.md")
-        _, out = self.run_verify()
-        self.assertIn("no unit suite", out.splitlines()[0])
-        self.assertFalse(marker.exists())
+    def test_a_changed_oracle_stops_the_check(self) -> None:
+        command, runs = self.count("true")
+        self.write("tests/oracles/a.test.ts", "expect(1)\n")
+        self.check_command(command)
+        self.write("tests/oracles/a.test.ts", "expect(2)\n")
+        self.commit()
+        code, out = self.stone("verify")
+        self.assertEqual(code, 1, out)
+        self.assertIn("tests/oracles/a.test.ts is changed", out)
+        self.assertFalse(runs.exists())
+        self.commit("test: new rule\n\nOracle-change: tests/oracles/a.test.ts The owner said yes.")
+        self.assertEqual(self.stone("verify")[0], 0)
 
-    def test_a_missing_node_the_repo_names_exits_2(self) -> None:
-        self.make_repo("echo one", extra='verify: {node: "99"}\n')
-        code, out = self.run_verify()
+    def test_a_required_behavior_with_no_test_stops_the_check(self) -> None:
+        command, runs = self.count("true")
+        self.write("docs/testing-strategy.md", STRATEGY)
+        self.check_command(command, "paths: {tests: [tests/]}\n")
+        code, out = self.stone("verify")
+        self.assertEqual(code, 1, out)
+        self.assertIn("export.R1", out)
+        self.assertFalse(runs.exists())
+
+    def test_a_docs_change_that_deletes_the_strategy_fails(self) -> None:
+        self.write("docs/testing-strategy.md", STRATEGY)
+        self.write("tests/a.py", "export_r1\n")
+        self.check_command("exit 0", "paths: {tests: [tests/]}\n")
+        self.git("update-ref", "refs/remotes/origin/dev", "HEAD")
+        self.git("rm", "-q", "docs/testing-strategy.md")
+        self.commit()
+        code, out = self.stone("verify")
+        self.assertEqual(code, 1, out)
+        self.assertIn("approved strategy", out)
+
+    def test_a_stone_older_than_the_repo_cannot_run(self) -> None:
+        self.write(CONFIG, BASE.replace("2.0.0", "99.0.0"))
+        code, out = self.stone("verify", "--in-place")
         self.assertEqual(code, 2)
-        self.assertIn("Node 99", out)
+        self.assertIn("pip install", out)
 
-    def test_a_missing_config_exits_2(self) -> None:
-        self.make_repo()
-        (self.root / ".cornerstone" / "config.yaml").unlink()
-        code, _ = self.run_verify()
-        self.assertEqual(code, 2)
+    def test_a_missing_base_cannot_run(self) -> None:
+        self.assertEqual(self.stone("verify", "--base", "origin/nope")[0], 2)
 
-    def test_a_base_that_does_not_exist_exits_2(self) -> None:
-        self.make_repo()
-        code, out = self.run_verify("--base", "origin/nope")
-        self.assertEqual(code, 2)
-        self.assertIn("origin/nope", out)
+    def test_the_time_zone_is_utc_or_the_one_of_the_repo(self) -> None:
+        self.check_command('test "$TZ" = UTC')
+        self.assertEqual(self.stone("verify")[0], 0)
+        self.check_command('test "$TZ" = Asia/Tokyo', "verify: {tz: Asia/Tokyo}\n")
+        self.assertEqual(self.stone("verify")[0], 0)
+
+
+class NodeTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        for name in ("v24.1.0", "v24.10.0", "v24.9.0", "v22.0.0"):
+            (self.root / "versions/node" / name / "bin").mkdir(parents=True)
+        self.env = {"PATH": "", "NVM_DIR": str(self.root)}
+
+    def test_the_newest_folder_of_the_version_is_used(self) -> None:
+        for version, expected in (("24", "v24.10.0"), ("24.1", "v24.1.0"), ("22.0.0", "v22.0.0")):
+            with self.subTest(version=version):
+                self.assertIn(f"/{expected}/bin", verify.node_folder(version, self.env) or "")
+
+    def test_only_a_version_that_the_repo_names_must_exist(self) -> None:
+        env = {**self.env, "NVM_DIR": "/nope"}
+        self.assertEqual(verify.environment({}, env)["PATH"], "")
+        with self.assertRaises(verify.VerifyError):
+            verify.environment({"verify": {"node": "24"}}, env)
 
 
 if __name__ == "__main__":
