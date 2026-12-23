@@ -475,8 +475,14 @@ def check_config(config: dict[str, Any], harness: Path) -> None:
         raise RenderError(f"{CONFIG}: {problems[0]}")
 
 
+def _default_role(config: dict[str, Any]) -> str:
+    """Return the role of a session with no role. From 1.13.0 the protected-path hook does not limit it (D162)."""
+    open_default = approvals.one_yes(config) and "protected_paths" in approvals.agent_steps(config)
+    return "none" if open_default else "implementer"
+
+
 def _role_values(config: dict[str, Any], registry_doc: dict[str, Any], harness_dirs: list[str]) -> dict[str, str]:
-    """Return the K6 values for approvals.enforce: the paths of each class and the paths of a role."""
+    """Return the values of the K6 check and of the protected-path hook."""
     classes = {"tests": [str(item) for item in _get(config, "paths.tests") or []],
                "checks": [str(item) for item in _get(config, "paths.checks") or []],
                "harness": [str(item) for item in registry_doc.get("protected_dirs") or []] + CORE_PROTECTED,
@@ -484,7 +490,7 @@ def _role_values(config: dict[str, Any], registry_doc: dict[str, Any], harness_d
                                 if config.get("protect_instruction_files") is True else []),
                "specs": [one_folder(_get(config, "paths.specs"), "specs")]}
     everything = sorted(set(sum(classes.values(), []) + harness_dirs + CORE_PROTECTED))
-    return approvals.role_values(config, classes, everything)
+    return {**approvals.role_values(config, classes, everything), "default_role": _default_role(config)}
 
 
 def build_components(framework: Path, config: dict[str, Any], root: Path | None = None,

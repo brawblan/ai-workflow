@@ -4,7 +4,7 @@
 PreToolUse hook: block a file-tool edit (not a Bash write) to a path that the current role must not change (P2).
 The role comes from agent_type in the hook input, if it names a role of this hook. The harness sets
 agent_type for a --agent session and in a subagent. Else the role comes from STONE_ROLE. The
-default is implementer. Check K6 in CI is the source of truth.
+default is $default_role. Check K6 in CI is the source of truth.
 A path is relative to the git work tree that holds it, so a linked worktree gets the same rules.
 """
 
@@ -44,11 +44,11 @@ def is_ticket(path: str) -> bool:
 
 
 def find_role(event: dict) -> str:
-    """Return agent_type if it names a role in ROLES, else STONE_ROLE, else implementer."""
+    """Return agent_type if it names a role in ROLES, else STONE_ROLE, else $default_role."""
     agent = event.get("agent_type")
     if agent in ROLES:
         return agent
-    return os.environ.get("STONE_ROLE") or "implementer"
+    return os.environ.get("STONE_ROLE") or "$default_role"
 
 
 def git_tree(directory: Path) -> tuple[Path, Path] | None:
