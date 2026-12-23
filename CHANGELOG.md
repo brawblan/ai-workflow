@@ -2,7 +2,7 @@
 
 The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-workflow/releases).
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-23)
 
 A rebuild from the core. Each repo must change its config: follow the
 [guide for the move](https://github.com/brawblan/ai-workflow/blob/main/docs/guides/move-to-2.md).
