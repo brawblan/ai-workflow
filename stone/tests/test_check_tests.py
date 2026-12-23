@@ -221,6 +221,11 @@ class TokenTests(Repo):
             with self.subTest(text=text):
                 self.assert_finding(self.with_test(text), "export.R1")
 
+    def test_a_word_that_ends_in_test_does_not_satisfy_the_id(self) -> None:
+        for text in ("def test_latest_export_r1():\n", "latest_export_r1\n"):
+            with self.subTest(text=text):
+                self.assert_finding(self.with_test(text), "export.R1")
+
     def test_a_hyphen_in_the_capability_becomes_an_underscore(self) -> None:
         self.assert_passes(self.with_test("def test_user_export_r1():\n", "user-export.R1"))
 
@@ -305,6 +310,118 @@ class DeltaTests(Repo):
         self.assertEqual(code, 2, out)
 
 
+class RemovedApprovalTests(Repo):
+    def approved_base(self) -> str:
+        """Commit an approved strategy on main, then cut the branch `feature`. Return the commit."""
+        self.put(STRATEGY, strategy(ROW))
+        self.put("tests/test_a.py", "def test_export_r1():\n")
+        base = self.commit()
+        self.git("checkout", "-q", "-b", "feature")
+        return base
+
+    def test_deleting_an_approved_strategy_is_a_finding(self) -> None:
+        base = self.approved_base()
+        (self.root / STRATEGY).unlink()
+        self.assert_finding(self.check("--base", base), STRATEGY)
+
+    def test_emptying_the_approved_date_is_a_finding(self) -> None:
+        base = self.approved_base()
+        for approved in ("", '""', None):
+            with self.subTest(approved=approved):
+                self.put(STRATEGY, strategy(ROW, approved=approved))
+                self.assert_finding(self.check("--base", base), STRATEGY)
+
+    def test_front_matter_that_stops_being_yaml_removes_the_approval(self) -> None:
+        base = self.approved_base()
+        self.put(STRATEGY, strategy(ROW, approved="["))
+        self.assert_finding(self.check("--base", base), STRATEGY)
+
+    def test_the_merge_base_counts_when_the_base_branch_dropped_the_strategy_later(self) -> None:
+        self.approved_base()
+        (self.root / STRATEGY).unlink()
+        self.commit()
+        self.git("checkout", "-q", "main")
+        (self.root / STRATEGY).unlink()
+        self.commit()
+        self.git("checkout", "-q", "feature")
+        self.assert_finding(self.run_check("--base", "main"), STRATEGY)
+
+    def test_a_strategy_approved_on_the_base_after_the_cut_passes(self) -> None:
+        for name, at_cut in (("no file", None), ("not approved", strategy(ROW, approved=None))):
+            with self.subTest(name):
+                self.git("checkout", "-q", "--orphan", f"main-{len(name)}")
+                self.git("rm", "-q", "-r", "-f", "--cached", "--ignore-unmatch", ".")
+                (self.root / STRATEGY).unlink(missing_ok=True)
+                if at_cut:
+                    self.put(STRATEGY, at_cut)
+                self.commit()
+                main = self.git("branch", "--show-current")
+                self.git("checkout", "-q", "-b", f"feature-{len(name)}")
+                self.put("src/code.txt", f"{name}\n")
+                self.commit()
+                self.git("checkout", "-q", main)
+                self.put(STRATEGY, strategy(ROW))
+                self.commit()
+                self.git("checkout", "-q", f"feature-{len(name)}")
+                self.assert_notice(self.run_check("--base", main))
+
+
+class InvalidInputTests(Repo):
+    def test_front_matter_that_is_not_yaml_is_a_notice(self) -> None:
+        self.put(STRATEGY, strategy(ROW, approved="["))
+        self.assert_notice(self.check())
+
+    def test_front_matter_that_is_not_yaml_on_the_base_too_is_a_notice(self) -> None:
+        self.put(STRATEGY, strategy(ROW, approved="["))
+        base = self.commit()
+        self.put("src/code.txt", "x\n")
+        self.assert_notice(self.check("--base", base))
+
+    def test_a_glob_that_is_not_valid_cannot_run(self) -> None:
+        module = FRAMEWORK / "adapters/shared/templates/lib/path_match.py"
+        self.put(".cornerstone/lib/path_match.py", module.read_text(encoding="utf-8"))
+        self.put(CONFIG, BASE.format(version="1.14.0").replace("tests: [tests/]", 'tests: ["tests/["]'))
+        self.put(STRATEGY, strategy(ROW))
+        self.put("tests/test_a.py", "def test_export_r1():\n")
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("Traceback", out)
+
+    def test_a_changed_delta_with_no_scenario_is_a_finding(self) -> None:
+        self.put(STRATEGY, strategy(ROW))
+        self.put("tests/test_a.py", "def test_export_r1():\n\ndef test_billing_r1():\n")
+        base = self.commit()
+        self.put("docs/plans/t1.spec.md", "## ADDED billing.R1: A title\n")
+        self.assert_finding(self.check("--base", base), "docs/plans/t1.spec.md", "billing.R1")
+
+
+class SectionTests(Repo):
+    def setUp(self) -> None:
+        super().setUp()
+        self.put("tests/test_a.py", "def test_export_r1():\n")
+
+    def assert_second_table_counts(self, between: str) -> None:
+        """A second table after `between` is still in the section, and its header is not a row."""
+        second = f"{between}\n\n| ID | Behavior | Test type |\n| --- | --- | --- |\n| export.R2 | b | unit |\n"
+        self.put(STRATEGY, strategy(ROW, tail=second))
+        result = self.check()
+        self.assert_finding(result, "export.R2", "1 finding(s)")
+        self.put("tests/test_b.py", "def test_export_r2():\n")
+        self.assert_passes(self.check())
+        (self.root / "tests/test_b.py").unlink()
+
+    def test_a_hash_line_in_a_code_fence_does_not_end_the_section(self) -> None:
+        for between in ("```sh\n# run it\n```", "~~~\n## not a heading\n~~~"):
+            with self.subTest(between=between):
+                self.assert_second_table_counts(between)
+
+    def test_a_sub_heading_does_not_end_the_section(self) -> None:
+        self.assert_second_table_counts("### Billing")
+
+    def test_the_header_of_a_second_table_is_not_a_row(self) -> None:
+        self.assert_second_table_counts("More behaviors.")
+
+
 class VerifyStepTests(Repo):
     def steps(self, change: str, extra: str = "", with_file: bool = True) -> list[verify.Step]:
         self.config(extra)
@@ -333,6 +450,16 @@ class VerifyStepTests(Repo):
                 steps = self.steps(change, extra, with_file)
                 self.assertTrue(steps)
                 self.assertNotIn("K27 tests", [s.name for s in steps])
+
+    def test_a_change_that_deletes_the_strategy_gets_the_step(self) -> None:
+        self.put(STRATEGY, strategy(ROW))
+        base = self.commit()
+        (self.root / STRATEGY).unlink()
+        self.commit()
+        config = yaml.safe_load((self.root / CONFIG).read_text())
+        found = [s for s in verify.plan(self.root, config, base)[0] if s.name == "K27 tests"]
+        self.assertEqual(len(found), 1)
+        self.assertIn(f"check-tests --base {base}", found[0].command)
 
 
 class RenderStepTests(Repo):
