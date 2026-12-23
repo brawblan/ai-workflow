@@ -28,6 +28,10 @@ DEFAULT_TZ = "UTC"
 TAIL_LINES = 40
 DOCS_FOLDER = "docs/"
 SOURCE = "git+https://github.com/brawblan/ai-workflow"
+# Git sets these for a hook, at least in a linked worktree. With them, each git command of a check uses that
+# repo, even in the clean worktree or in the temp repo of a test.
+REPO_VARIABLES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+                  "GIT_NAMESPACE", "GIT_PREFIX")
 
 
 class VerifyError(Exception):
@@ -148,6 +152,8 @@ def fast_checks(cwd: Path, base: str, files: list[str], fmt: str) -> bool:
 
 def verify(root: Path, base: str | None = None, in_place: bool = False, ci: bool = False) -> int:
     """Run the check. Return 0 if it passes, and 1 if a step fails."""
+    for name in REPO_VARIABLES:
+        os.environ.pop(name, None)
     config = load(root)
     check_version(config)
     base = base or default_base(config)

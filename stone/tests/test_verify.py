@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from helpers import BASE, CONFIG, Repo
 from stone import verify
@@ -42,6 +44,13 @@ class VerifyTest(Repo):
         code, out = self.stone("verify")
         self.assertEqual(code, 0, out)
         self.assertEqual(runs.read_text(), "run\n")
+
+    def test_the_git_variables_of_a_hook_do_not_reach_the_check(self) -> None:
+        self.check_command('test -z "$GIT_DIR$GIT_INDEX_FILE" && test "$(git rev-parse --show-toplevel)" != ' + str(self.root))
+        hook = {"GIT_DIR": str(self.root / ".git"), "GIT_INDEX_FILE": str(self.root / ".git" / "index")}
+        with mock.patch.dict(os.environ, hook):
+            code, out = self.stone("verify")
+        self.assertEqual(code, 0, out)
 
     def test_a_check_that_fails_runs_twice_and_shows_the_last_lines(self) -> None:
         command, runs = self.count("seq 1 100; exit 3")
