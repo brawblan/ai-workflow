@@ -45,7 +45,7 @@ jobs:
       # it apart from the repo. The hashes pin PyYAML and the build tool. pip gets no other package.
       - name: Install stone
         env:
-          STONE_REF: 8131d9857f181061ebf44b35f89ebf45fc469d5c # v1.13.0
+          STONE_REF: 202025aa32a07cf3e275015a1f4571debaacb0e2 # v1.14.0
         run: |
           python3 -m venv "${RUNNER_TEMP}/stone"
           cat > "${RUNNER_TEMP}/stone-requirements.txt" <<'EOF'
@@ -128,3 +128,10 @@ jobs:
       - name: Oracles
         run: |
           "${RUNNER_TEMP}/stone/bin/stone" check-oracles
+
+      # K27 blocks after the person approves docs/testing-strategy.md (D163). testing: none turns this step off.
+      - name: K27 required tests
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          "${RUNNER_TEMP}/stone/bin/stone" check-tests --base "origin/${BASE_REF}" --format github

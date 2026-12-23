@@ -1,4 +1,4 @@
-framework_version: 1.13.0
+framework_version: 1.14.0
 components:
   - id: check.k22
     kind: check
@@ -58,7 +58,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: e2f99c81593e51c2596bbbc2df71795492ae6da7362939f82c44eb141784a4e6
+    hash: 497be47ea6c78e56d517f19593aea5b6c630c60ad51cb10f65ca771646ab8e16
   - id: doc.coordinator-rules
     kind: doc
     purpose: "Rules for the sessions that a coordinator starts: the PR flow, the local checks, and who approves what."
@@ -176,7 +176,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/reviewer.md
-    hash: 95c84af027b86eb800c199283597b33ac4fb881300aa117ef7512f9b1f83447a
+    hash: e9966d8ae703c7d96e53b05bdc2b9a8503ba9059d3f346a48222a90f1f64fc45
   - id: role.shaper
     kind: role
     purpose: Interview the human until the ticket meets the Definition of Ready.
