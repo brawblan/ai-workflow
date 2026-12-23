@@ -1,3 +1,0 @@
-"""Text helpers."""
-
-import re
