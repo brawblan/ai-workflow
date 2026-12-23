@@ -20,8 +20,8 @@ context small, and keep the state outside it.
    the report form.
 3. **Ask for a short report.** Each child sends a report of 10 lines or fewer. The report has the
    PR link, the check result, and the open questions.
-4. **Pick the model of the work.** Use the role model of the model profile for build work with a
-   clear plan. Use the stronger model for design and eval work.
+4. **Pick the model of the work.** Use a cheaper model for build work with a clear plan. Use the
+   stronger model for design work.
 5. **End or compact at the end of a wave.** Update the state. Then end the session, or compact it.
    Start the next wave in a new coordinator session that reads the state first.
 6. **Reset before an idle gap.** If you expect an idle gap longer than the cache length, compact or
@@ -43,6 +43,6 @@ context small, and keep the state outside it.
 
 ## Limits
 
-- Do not write code, tests, or review findings in this session. A child does that (P2).
+- Do not write code, tests, or review findings in this session. A child does that.
 - Do not paste a child report or a diff into the state. Keep a PR link and a status.
 - Repo facts stay in the repo `AGENTS.md`. This skill names no repo, branch, or issue number.
