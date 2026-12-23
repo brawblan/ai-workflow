@@ -63,6 +63,8 @@ the workflow profiles where it applies, and the framework principle that it supp
 | B13 | Mutation testing shows weak tests: if a small code change does not fail a test, the test is too weak. | [S1] [S27] | AS ST RM CA | P6 |
 | B14 | Choose the test technique by what you can state. Examples: an example (unit), a rule for all inputs (property), or an input format (fuzzing). Also a second implementation (differential), or a relation between inputs (metamorphic). | [S1] | DB RM CA | P6 |
 | B15 | Write tests in a different session from the code. | [S1] | AS ST DB RM | P2 |
+| B16 | Write acceptance tests before the code, and keep the set small enough for a person to read. End-to-end, property, and differential tests are harder to fool than unit tests. This is vendor guidance with no measured effect. | [S61] | ALL | P1, P2 |
+| B17 | A project skill that says how to run the program lets the agent check a change by real use. The skill is an instruction, so an agent can skip it. A check that must run goes in a hook or in CI. This is vendor guidance. | [S61] | ALL | P1, P6 |
 
 ### C. Structure and deterministic checks
 
@@ -323,3 +325,4 @@ in this repo.
 | S58 | [OpenCode docs: models](https://opencode.ai/docs/models/) and [agents](https://opencode.ai/docs/agents/), read 2026-11-08, plus [OpenCode Go](https://opencode.ai/docs/go), read 2026-11-09. The #302 pilot tested the facts on OpenCode 2.2.6 ([report](../reports/2026-11-08-opencode-role-eval-pilot.md)). |
 | S59 | A YouTube short that the owner gave as the source of the K25 idea: [youtube.com/shorts/Kfg1XeS8o-w](https://youtube.com/shorts/Kfg1XeS8o-w). The owner gave the link on 2026-11-11. This repo could not read the page, because it returned no title, no description, and no transcript. This repo draws no finding from it. It records only where the idea came from. |
 | S60 | TanStack, [Oracles overview](https://tanstack.com/oracles/latest/docs/overview), read 2026-12-04. Vendor documentation for an alpha project, JavaScript and TypeScript first. This repo did not test the tool. |
+| S61 | Lydia Hallie, [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/), 2026-12-16. Read 2026-12-23. Vendor blog, a stored copy. |

@@ -23,7 +23,7 @@ packs/
   README.md          this file
   config.yaml        order and opt-out list
   vendor.sh          re-vendors the upstream packs at their pinned commits
-  local/skills/      your own skills. Highest priority. Empty by default.
+  local/skills/      your own skills. Highest priority. Holds test-strategy (D163).
   tanstack-oracles/          SOURCE.md, LICENSE, skills/
   addyosmani-agent-skills/   SOURCE.md, LICENSE, skills/
   mattpocock-skills/         SOURCE.md, LICENSE, skills/
