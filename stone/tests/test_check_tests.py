@@ -342,6 +342,7 @@ class RemovedApprovalTests(Repo):
         self.commit()
         self.git("checkout", "-q", "main")
         (self.root / STRATEGY).unlink()
+        self.put("other.txt", "a change of its own, so the two commits differ\n")
         self.commit()
         self.git("checkout", "-q", "feature")
         self.assert_finding(self.run_check("--base", "main"), STRATEGY)
