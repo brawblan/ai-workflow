@@ -227,6 +227,12 @@ class RecordTest(VerifyRepo):
         self.verify()
         self.assertEqual(self.total(), 4)
 
+    def test_a_new_commit_with_the_same_files_runs_the_check(self) -> None:
+        self.verify()
+        self.commit("a check can read this message")
+        self.verify()
+        self.assertEqual(self.total(), 2)
+
     def test_another_stone_version_runs_the_check(self) -> None:
         self.verify()
         with mock.patch.object(record, "__version__", "99.0.0"):
