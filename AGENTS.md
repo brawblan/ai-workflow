@@ -29,7 +29,8 @@ Cornerstone, a tool-neutral framework for agent-assisted delivery with its `ston
 - One yes, then ship ([D162](framework/README.md#decisions)). Agree with the owner on what to build.
   Then build it, open the PR, and merge it after the checks and a review in a fresh session pass.
 - Ask again only before a release or a destructive action, when what you build must change, or before
-  you edit or delete an existing oracle.
+  you edit or delete an existing oracle. After that yes, add the trailer
+  `Oracle-change: <path> <the owner's words>` to the commit. `check.sh` fails without it. Never write it without the yes.
 - Before you start, if you are not sure of the direction, ask 1 to 3 questions. Give 2 to 4 options
   for each, and mark one as recommended.
 - If the code and a doc disagree, and the answer changes what you build, ask. Else choose, and write
