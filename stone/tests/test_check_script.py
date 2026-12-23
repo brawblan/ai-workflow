@@ -77,8 +77,8 @@ class CheckScriptTests(unittest.TestCase):
         self.assertTrue(self.suite_ran())
 
     def test_a_change_of_many_files_runs_the_suite(self) -> None:
-        for number in range(1500):  # more than one pipe buffer of names, with the code first
-            _write(self.root, f"a/{'long-name-' * 8}{number}.py", "x\n")
+        for number in range(400):  # more than one pipe buffer of names, with the code first
+            _write(self.root, f"a/{'long-name-' * 20}{number}.py", "x\n")
         _git(self.root, "add", "-A")
         _git(self.root, "commit", "-q", "-m", "feat: many")
         self.assertTrue(self.suite_ran())
