@@ -82,6 +82,8 @@ class FilesTest(Repo):
         self.write(CONFIG, BASE.replace("dev", "main") + "ci: none\n")
         code, out = self.stone("render")
         self.assertEqual(code, 2, out)
+        self.assertIn(f"--force replaces it: {REVIEWER}", out)
+        self.assertIn(f"--force deletes it: {WORKFLOW}", out)
         self.assertIn("# mine", self.read(REVIEWER))
         self.assertIn("# mine", self.read(WORKFLOW))
         self.assertEqual(self.stone("render")[0], 2)  # the second run does not forget it
