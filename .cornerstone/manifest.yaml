@@ -1,9 +1,9 @@
 files:
   .claude/agents/reviewer.md: 0c8c68841dd38426e93741288acfdf09f71c9177cf68718d3d292df298f6bc2e
   .claude/agents/tester.md: 279d530698d5ee10499985d44394cb7d7b31c1bcf502d1c3ffac11b9e5a80578
-  .claude/skills/shape/SKILL.md: d6798dbfe388cd6375e41d9b6f1eea258c3533420b289089684658ed5ac71875
-  .claude/skills/ship/SKILL.md: 32b1a6c219713c9c2a980f3f8371a44d3d86b471ed32b6ce5ecfe785ebcc39d4
-  .claude/skills/test-strategy/SKILL.md: 9f6060ff20ffe60672999e1f3d605dd54ecaf1cdc8820e9508166069868329e7
+  .claude/skills/deliver/SKILL.md: a33c299afb3b794a70fb266d3156a1253cef33c0de12482fe87e8c46fa1e33b4
+  .claude/skills/shape/SKILL.md: 0d3e882e656886da56d9859707cf73fed80ddcde481935eae521132d2fddf13a
+  .claude/skills/test-strategy/SKILL.md: 1df07ac8c3c16eefe649839d600ec3660b278d6b1850426da0687b5beb37bca4
   .claude/skills/test-strategy/references/principles.md: e303501b097b0d794000156d72ba6392191d2441806fa3b68d1f38fab0c3ab85
   .cornerstone/hooks/pre-push: 95cc7ff08010d1898cc261c6df72c73dc309e7149e09cf54e515a12b36fd7802
 framework_version: 2.0.0

@@ -2,6 +2,22 @@
 
 The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-workflow/releases).
 
+## 2.0.2 (not released)
+
+**Changed**
+
+- The skill `ship` is now `deliver`. Claude Code has its own `/ship`, and it does not load another skill with that name.
+  `stone render` removes the old copy from a repo. If your `AGENTS.md` names the `ship` skill, change it to `deliver`.
+- `stone verify` runs the check one time for each commit. After a pass in the clean worktree, the pre-push hook does not
+  repeat it for four hours. The oracle guard and the required tests still run. `--again` runs the check again.
+
+**New**
+
+- The key `slow_checks`: commands with the paths that need them, such as browser tests. `stone verify` runs one when a
+  file in its paths changed, and names each one that it skips. A release runs them all, and so does `--all`.
+- The `deliver` skill has a step for a change that a person can see: run the app and look, before the review.
+- `stone verify` prints a note if the main checkout has an older Cornerstone, or if the pre-push hook is off.
+
 ## 2.0.1 (2026-12-23)
 
 **Fixed**

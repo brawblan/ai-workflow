@@ -16,7 +16,8 @@ project. Look in `AGENTS.md`, `README*`, `CONTRIBUTING*`, the manifests, and `.g
 ## 2. Make the one check
 
 The repo needs one command that installs what it needs and runs all the checks. It must work in a fresh clone. If the repo
-has none, write `scripts/check.sh`. Put the fast steps first. Then remove each other CI job that runs the same tests.
+has none, write `scripts/check.sh`. Put the fast steps first. Put browser and database tests in `slow_checks`, with the
+paths that need them. Then remove each other CI job that runs the same tests.
 
 ## 3. Write `AGENTS.md`
 
@@ -36,7 +37,7 @@ For a repo on 1.x, follow the
 2. If a file is "changed by a person", show the difference to the person. Move the change, then use `--force`.
 3. Run `stone hook install`, so that each push runs the check.
 4. Commit, and run `stone verify`.
-5. Open the PR with the `ship` skill. After its first green run, make the job `checks` a required check of the branch. That
+5. Open the PR with the `deliver` skill. After its first green run, make the job `checks` a required check of the branch. That
    is a change of the repo settings, so ask the person first.
 
 If the repo has no testing strategy, offer the `test-strategy` skill.

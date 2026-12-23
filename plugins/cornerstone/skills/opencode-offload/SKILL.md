@@ -69,7 +69,7 @@ If you are not sure that the task is bounded, do not offload it.
    The script refuses a patch that changes a protected path. It runs `git apply --check`, then
    `git apply`, then your check command. If a step fails, it stops and exits with a code that is not 0.
    Without `--check`, run the repo checks yourself before you commit.
-6. **Ship it.** Follow the `ship` skill. In the PR body, say that OpenCode wrote the first draft,
+6. **Deliver it.** Follow the `deliver` skill. In the PR body, say that OpenCode wrote the first draft,
    name the model, and give the token counts from the script output. Do not claim a cost that you did
    not measure.
 

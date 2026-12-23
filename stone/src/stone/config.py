@@ -74,6 +74,13 @@ def _secrets(value: Any) -> str:
     return "" if good else "must be a list of secret names, without BASE_REF"
 
 
+def _slow_checks(value: Any) -> str:
+    good = isinstance(value, list) and value and all(
+        isinstance(item, dict) and set(item) == {"run", "paths"} and not _text(item["run"]) and not _texts(item["paths"])
+        for item in value)
+    return "" if good else "must be a list of maps, each with 'run' (a command) and 'paths' (a list of texts)"
+
+
 def _steps(value: Any) -> str:
     if not isinstance(value, list):
         return "must be a list of steps"
@@ -98,6 +105,7 @@ KEYS: dict[str, Any] = {
     "branches": {"integration": _text, "main": _text},
     "check": _text,
     "docs_check": _text,
+    "slow_checks": _slow_checks,
     "paths": {"tests": _texts, "links": _texts},
     "oracles": _oracles,
     "testing": lambda value: "" if value in (OFF, "default") else "must be none or default",
@@ -158,6 +166,13 @@ def section(config: dict[str, Any], key: str) -> dict[str, Any]:
     """Return a section of the config. A section that is not set, or is none, is empty."""
     value = config.get(key)
     return value if isinstance(value, dict) else {}
+
+
+def is_release(config: dict[str, Any], base: str) -> bool:
+    """True if a change goes into the main branch of a repo that also has an integration branch."""
+    branches = section(config, "branches")
+    main = branches.get("main")
+    return bool(main) and branches.get("integration", main) != main and base == f"origin/{main}"
 
 
 def default_base(config: dict[str, Any]) -> str:

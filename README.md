@@ -46,7 +46,7 @@ If the repo has Cornerstone 1.x, read [the guide for the move](docs/guides/move-
 | --- | --- |
 | `setup` | Set up a repo, or move it from 1.x |
 | `shape` | Turn a request into a goal, criteria, and an oracle, and get one yes |
-| `ship` | Build, check, review, open the PR, and merge |
+| `deliver` | Build, check, review, open the PR, and merge |
 | `test-strategy` | Agree on the behaviors that must never break, and on how to prove each one |
 | `opencode-offload` | Give a small task to a cheaper model, and review its patch |
 | `release-coordination` | Run a release across more than one session |

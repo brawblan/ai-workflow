@@ -18,6 +18,7 @@ roles: [reviewer, tester]
 branches: {{integration: dev, main: main}}
 check: npm ci && npm test
 docs_check: npm run docs
+slow_checks: [{{run: npm run e2e, paths: [web/, "**/*.css"]}}]
 paths: {{tests: ["**/*.test.ts"], links: [docs]}}
 oracles: [tests/oracles/]
 testing: default
@@ -49,6 +50,10 @@ class ProblemsTest(unittest.TestCase):
                  ("testing", "strict"), ("verify.node", 24), ("verify.clean_worktree", "no"), ("ci.runs_on", "a b"),
                  ("ci.env", {"A": "${{ secrets.B }}"}), ("ci.env", {"A B": "1"}), ("ci.secrets", ["${{ x }}"]), ("ci.secrets", ["BASE_REF"]), ("ci.env", {"BASE_REF": "x"}),
                  ("ci.steps", [step]), ("ci.steps", [{"run": "a", "uses": f"a/b@{SHA}"}]), ("ci.steps", [{"if": "x"}]),
+                 ("slow_checks", "npm run e2e"), ("slow_checks", []), ("slow_checks", ["npm run e2e"]),
+                 ("slow_checks", [{"run": "a"}]), ("slow_checks", [{"run": "a", "paths": []}]),
+                 ("slow_checks", [{"run": "", "paths": ["a"]}]),
+                 ("slow_checks", [{"run": "a", "paths": ["a"], "name": "b"}]),
                  ("profiles", ["single-ticket"]), ("ci.setup", {}), ("paths.source", ["src/"])]
         for key, value in cases:
             with self.subTest(key=key, value=value):

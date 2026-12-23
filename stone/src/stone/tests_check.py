@@ -103,7 +103,7 @@ def _git(root: Path, *args: str) -> str:
     return run.stdout
 
 
-def _pathspec(pattern: str) -> str:
+def pathspec(pattern: str) -> str:
     """Return a git pathspec: a glob, where * stays in one folder, or a folder or file by its name."""
     return f":(glob){pattern}" if any(char in pattern for char in "*?[") else f":(literal){pattern.rstrip('/')}"
 
@@ -114,7 +114,7 @@ def test_text(root: Path, config: dict[str, Any]) -> str:
     if not patterns:
         raise TestsError(f"{CONFIG}: paths.tests is not set, so the check cannot find the tests.")
     patterns = [patterns] if isinstance(patterns, str) else patterns
-    names = _git(root, "ls-files", "-z", "--", *map(_pathspec, patterns)).split("\0")
+    names = _git(root, "ls-files", "-z", "--", *map(pathspec, patterns)).split("\0")
     files = (root / name for name in names if name)
     return "\n".join(map(_read, filter(Path.is_file, files)))
 

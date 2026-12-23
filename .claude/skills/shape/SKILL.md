@@ -5,10 +5,10 @@ description: "Turn a request into a goal, acceptance criteria, and an oracle, th
 
 # Shape
 
-Agree with the person on what to build. After their one yes, the `ship` skill builds and merges it with no more
+Agree with the person on what to build. After their one yes, the `deliver` skill builds and merges it with no more
 questions. Write no code in this step.
 
-If the diff fits in one sentence and has one reading, do not shape it. Go to `ship`.
+If the diff fits in one sentence and has one reading, do not shape it. Go to `deliver`.
 
 ## 1. Read first
 
@@ -54,4 +54,4 @@ the repo, and make sure that the `check` command runs it. If the behavior must n
 Show the shape, and ask for one yes. If the work changes or deletes an existing oracle, say so, and say what is no
 longer proven. The yes must cover it by name.
 
-After the yes, use the `ship` skill. Ask again only if what you build must change.
+After the yes, use the `deliver` skill. Ask again only if what you build must change.

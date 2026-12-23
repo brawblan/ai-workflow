@@ -30,8 +30,8 @@ Replace `.cornerstone/config.yaml`. This table says where each old key goes:
 | `framework_commit` | The same key. Set it to the commit of the new tag. With the old commit, CI installs the old `stone` and fails. |
 | Each other key | Delete it |
 
-If your tests ran in more than one CI job, `check` must run them all. Else keep your own job for a slow part, and make
-sure that it does not repeat the tests of `check`.
+If your tests ran in more than one CI job, put the fast ones in `check` and the slow ones in `slow_checks`, with the paths
+that need them. If your oracles are slow tests, name the oracle folder in those paths. Then remove the old jobs.
 
 The full list of keys is in the [overview](../../framework/README.md#the-config).
 
@@ -43,6 +43,7 @@ The full list of keys is in the [overview](../../framework/README.md#the-config)
    it, move it to a file with another name. Then run `stone render --force`, which replaces or deletes the files in that list.
    Do this before you commit: an old workflow calls files that render removed.
 4. Run `stone hook install`.
+5. After the merge, pull your main checkout. The desktop app can load its skills from there and not from the worktree.
 
 Render also takes its entries out of `.claude/settings.json`. It keeps your entries.
 

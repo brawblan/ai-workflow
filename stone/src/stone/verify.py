@@ -1,8 +1,11 @@
 """`stone verify`: the one check of a repo. An agent runs it before a push, and CI runs the same command.
 
-It runs three steps and stops at the first failure: the oracle guard, the required tests (K27), and the
-command of the `check` key. A change that has only files under docs/ runs `docs_check` in place of `check`,
-or no command if the repo has no `docs_check`.
+It runs these steps and stops at the first failure: the oracle guard, the required tests (K27), the command of the
+`check` key, and each of the `slow_checks` whose paths changed. A change that has only files under docs/ runs
+`docs_check` in place of `check`, or no command if the repo has no `docs_check`.
+
+A pass in the clean worktree is saved. The next run on the same commit, such as the one of the pre-push hook, then
+runs only the first two steps.
 """
 
 from __future__ import annotations
@@ -20,8 +23,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from stone import __version__, oracle_guard, tests_check
-from stone.config import ConfigError, default_base, load, section
+from stone import __version__, hooks, oracle_guard, record, tests_check
+from stone.config import ConfigError, default_base, is_release, load, read, section
 
 DEFAULT_NODE = "24"
 DEFAULT_TZ = "UTC"
@@ -58,19 +61,53 @@ def check_version(config: dict[str, Any]) -> None:
                           f'pip install "cornerstone-stone @ {SOURCE}@{ref}#subdirectory=stone"')
 
 
-def changed_files(root: Path, base: str) -> list[str]:
-    """Return the files that differ from the commit where the branch started: committed, edited, and new."""
+def setup_notes(root: Path, config: dict[str, Any]) -> list[str]:
+    """Return a line for each part of the setup on this computer that is old or off. They fail no check."""
+    notes = []
+    main = Path(_git(root, "worktree", "list", "--porcelain").splitlines()[0].removeprefix("worktree "))
+    try:
+        theirs = read(main).get("framework_version", "")
+    except (ConfigError, AttributeError):  # the file is not valid, or it is not a map
+        theirs = ""
+    if theirs and _version(str(theirs)) < _version(str(config["framework_version"])):
+        notes.append(f"note: the main checkout {main} has Cornerstone {theirs}, and this branch has "
+                     f"{config['framework_version']}. The desktop app can load the old skills from there. Pull it.")
+    hook = root / _git(root, "rev-parse", "--git-path", "hooks/pre-push").strip()
+    if (root / hooks.PATH).is_file() and not os.access(hook, os.X_OK):
+        notes.append("note: the pre-push hook is off, so a push runs no check. Turn it on: stone hook install")
+    return notes
+
+
+def changed_files(root: Path, base: str, paths: list[str] | None = None) -> list[str]:
+    """Return the files that differ from the commit where the branch started: committed, edited, and new.
+
+    With `paths`, return only the files that match one: a folder, a file, or a glob.
+    """
     fork = _git(root, "merge-base", base, "HEAD").strip()
-    tracked = _git(root, "diff", "--name-only", "--no-renames", "-z", fork)
-    new = _git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    only = ["--", *map(tests_check.pathspec, paths)] if paths else []
+    tracked = _git(root, "diff", "--name-only", "--no-renames", "-z", fork, *only)
+    new = _git(root, "ls-files", "--others", "--exclude-standard", "-z", *only)
     return sorted({name for name in (tracked + new).split("\0") if name})
 
 
-def command_of(config: dict[str, Any], files: list[str]) -> tuple[str, str]:
+def command_of(config: dict[str, Any], files: list[str], every: bool) -> tuple[str, str]:
     """Return the command for a change, and the line that says why."""
+    if every:
+        return config["check"], f"{len(files)} file(s) changed, and each check runs,"
     if files and all(name.startswith(DOCS_FOLDER) for name in files):
         return config.get("docs_check", ""), f"{len(files)} file(s) changed, all under {DOCS_FOLDER}"
     return config["check"], f"{len(files)} file(s) changed"
+
+
+def slow_commands(root: Path, base: str, config: dict[str, Any], every: bool) -> list[str]:
+    """Return the slow checks that this change needs. Print the name of each one that it does not need."""
+    found = []
+    for entry in config.get("slow_checks", []):
+        if every or changed_files(root, base, entry["paths"]):
+            found.append(entry["run"])
+        else:
+            print(f"skip {entry['run']}: no change in {', '.join(entry['paths'])}. To run it: stone verify --all")
+    return found
 
 
 def _matches(actual: str, wanted: str) -> bool:
@@ -150,7 +187,18 @@ def fast_checks(cwd: Path, base: str, files: list[str], fmt: str) -> bool:
     return not tests_check.active(cwd, files) or tests_check.run(cwd, base, fmt) == 0
 
 
-def verify(root: Path, base: str | None = None, in_place: bool = False, ci: bool = False) -> int:
+def run_commands(commands: list[str], cwd: Path, env: dict[str, str], ci: bool) -> bool:
+    """Run the commands in order. Stop at the first one that fails."""
+    if ci:
+        return all(run_in_ci(command, cwd, env) for command in commands)
+    log = Path(tempfile.gettempdir()) / f"stone-verify-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}.log"
+    passed = all(run_command(command, cwd, env, log) for command in commands)
+    print(f"log: {log}")
+    return passed
+
+
+def verify(root: Path, base: str | None = None, in_place: bool = False, ci: bool = False, every: bool = False,
+           again: bool = False) -> int:
     """Run the check. Return 0 if it passes, and 1 if a step fails."""
     for name in REPO_VARIABLES:
         os.environ.pop(name, None)
@@ -159,34 +207,45 @@ def verify(root: Path, base: str | None = None, in_place: bool = False, ci: bool
     base = base or default_base(config)
     env = environment(config, os.environ)
     in_place = in_place or ci or not section(config, "verify").get("clean_worktree", True)
+    if not ci:
+        for note in setup_notes(root, config):
+            print(note)
     if not in_place and _git(root, "status", "--porcelain").strip():
         print("note: the run uses HEAD. It does not see your changes that are not committed.")
     with contextlib.nullcontext(root) if in_place else clean_tree(root) as cwd:
         files = changed_files(cwd, base)
-        command, why = command_of(config, files)
+        every = every or is_release(config, base)
+        command, why = command_of(config, files, every)
         print(f"stone verify: {why} since {base}.")
         passed = fast_checks(cwd, base, files, "github" if ci else "text")
-        if passed and command:
-            log = Path(tempfile.gettempdir()) / f"stone-verify-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}.log"
-            passed = run_in_ci(command, cwd, env) if ci else run_command(command, cwd, env, log)
-            print("" if ci else f"log: {log}")
+        commands = [command] * bool(command) + slow_commands(cwd, base, config, every) if passed else []
+        if commands:
+            saved = None if in_place else record.path_of(cwd, base, commands, section(config, "verify"))
+            if saved and not again and (when := record.passed_at(saved)):
+                print(f"ok   {', '.join(commands)} (passed for this commit at {when}. To repeat: stone verify --again)")
+            else:
+                passed = run_commands(commands, cwd, env, ci)
+                if passed and saved:
+                    record.save(saved)
     print(f"stone verify: {'pass' if passed else 'FAIL'}.")
     return 0 if passed else 1
 
 
 def add_parser(commands: Any) -> None:
     cli = commands.add_parser("verify", help="Run the one check of the repo: the oracle guard, the required tests, "
-                                             "and the command of the 'check' key.")
+                                             "the 'check' command, and the slow checks that the change needs.")
     cli.add_argument("--root", type=Path, default=Path("."), help="Repo root. Default: '.'.")
     cli.add_argument("--base", help="The base ref. Default: origin/<branches.integration or branches.main>.")
     cli.add_argument("--in-place", action="store_true",
                      help="Run in this checkout, not in a clean worktree. It also tests changes that are not committed.")
+    cli.add_argument("--all", action="store_true", help="Run 'check' and each of the slow checks, for a release.")
+    cli.add_argument("--again", action="store_true", help="Run the check also if it passed for this commit before.")
     cli.add_argument("--ci", action="store_true", help="Run in place, one time, and show all the output.")
 
 
 def main(args: Any) -> int:
     try:
-        return verify(args.root, args.base, args.in_place, args.ci)
+        return verify(args.root, args.base, args.in_place, args.ci, args.all, args.again)
     except (VerifyError, ConfigError) as error:
         print(f"stone verify: {error}")
         return 2
