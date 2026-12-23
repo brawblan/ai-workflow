@@ -1073,13 +1073,20 @@ class SkipComplexityTests(GitRepoCase):
         self.assertIn("R4", out)
 
 
-class StoneWorkflowTests(unittest.TestCase):
-    """D103: the stone workflow skips K9 only on a PR into main."""
+class CheckScriptTests(unittest.TestCase):
+    """CI and a person run the same check.sh. It skips K9 only on a PR into main (D103)."""
 
-    def test_rules_step_skips_k9_for_main_only(self) -> None:
+    def test_the_workflow_runs_only_the_script(self) -> None:
         text = (REPO_ROOT / ".github/workflows/stone.yml").read_text()
-        self.assertIn('if [ "$BASE_REF" = "main" ]; then skip=(--skip-k9); fi', text)
-        self.assertIn('stone check-rules --base "origin/${BASE_REF}" "${skip[@]}"', text)
+        self.assertEqual([line.strip() for line in text.splitlines() if "run: " in line],
+                         ['run: bash check.sh "origin/${BASE_REF}"'])
+        self.assertNotIn("edited", text)
+
+    def test_the_script_skips_k9_for_main_only(self) -> None:
+        text = (REPO_ROOT / "check.sh").read_text()
+        guard = 'if [ "$base" = "origin/main" ]; then\n  step "repo rules" stone check-rules --base "$base" --skip-k9'
+        self.assertIn(guard, text)
+        self.assertEqual(text.count("--skip-k9"), 1)
 
 
 class OldPathsTests(unittest.TestCase):
