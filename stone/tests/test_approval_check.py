@@ -192,6 +192,69 @@ class HostItemTest(Case):
         self.assertEqual(out.count("give the PR with --pr"), 2)
 
 
+REST_GH = """#!/bin/sh
+case "$*" in
+  "pr "*) echo "GraphQL refused" >&2; exit 1 ;;
+  *"/check-runs"*) cat "$GH_DIR/runs.json" ;;
+  *"/status"*) cat "$GH_DIR/status.json" ;;
+  *"/reviews"*) cat "$GH_DIR/reviews.json" ;;
+  *"/pulls/7") echo '{"head":{"sha":"abc"},"user":{"login":"me"}}' ;;
+  *) echo "api refused" >&2; exit 1 ;;
+esac
+"""
+
+
+class RestFallbackTest(Case):
+    def setUp(self) -> None:
+        super().setUp()
+        self.configure("approvals:\n  protected_paths: {approver: agent}\n")
+        self.bin = self.tmp / "bin"
+        self.bin.mkdir()
+        self.env = {"PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "GH_DIR": str(self.tmp)}
+        self.fake(REST_GH)
+
+    def fake(self, script: str) -> None:
+        gh = self.bin / "gh"
+        gh.write_text(script, encoding="utf-8")
+        gh.chmod(gh.stat().st_mode | stat.S_IXUSR)
+
+    def rest(self, runs: list[tuple[str, str | None]], total: int | None = None, statuses: str = "",
+             reviews: str = "") -> dict[str, str]:
+        rows = ",".join('{"status":"%s","conclusion":%s}' % (st, f'"{c}"' if c else "null") for st, c in runs)
+        (self.tmp / "runs.json").write_text('{"total_count":%d,"check_runs":[%s]}' % (
+            len(runs) if total is None else total, rows), encoding="utf-8")
+        (self.tmp / "status.json").write_text('{"statuses":[%s]}' % statuses, encoding="utf-8")
+        (self.tmp / "reviews.json").write_text("[%s]" % reviews, encoding="utf-8")
+        _, out = self.run_cmd("protected_paths", "--pr", "7", text=body(), env=self.env)
+        return {row.split(":")[0][5:]: row for row in out.splitlines() if row[:2] in ("ok", "FA")}
+
+    def test_rest_passes_and_counts_reviews(self) -> None:
+        bob = '{"state":"APPROVED","user":{"login":"bob"}}'
+        got = self.rest([("completed", "success"), ("completed", "skipped")], statuses='{"state":"success"}',
+                        reviews=bob)
+        self.assertTrue(got["checks_pass"].startswith("ok"), got)
+        self.assertTrue(got["human_review"].startswith("ok"), got)
+
+    def test_rest_failed_or_pending_check_never_passes(self) -> None:
+        for runs in ([("completed", "failure")], [("in_progress", None)], [("completed", "success"), ("queued", None)]):
+            self.assertTrue(self.rest(runs)["checks_pass"].startswith("FAIL"), runs)
+        self.assertTrue(self.rest([("completed", "success")], statuses='{"state":"pending"}')["checks_pass"]
+                        .startswith("FAIL"))
+
+    def test_rest_more_than_one_page_never_passes(self) -> None:
+        self.assertTrue(self.rest([("completed", "success")], total=101)["checks_pass"].startswith("FAIL"))
+
+    def test_rest_author_approval_does_not_count(self) -> None:
+        mine = '{"state":"APPROVED","user":{"login":"me"}}'
+        self.assertTrue(self.rest([("completed", "success")], reviews=mine)["human_review"].startswith("FAIL"))
+
+    def test_gh_failure_is_a_fail_row_not_a_traceback(self) -> None:
+        self.fake("#!/bin/sh\necho nope >&2\nexit 1\n")
+        _, out = self.run_cmd("protected_paths", "--pr", "7", text=body(), env=self.env)
+        self.assertRegex(out, r"FAIL checks_pass: gh failed")
+        self.assertRegex(out, r"FAIL human_review: gh failed")
+
+
 class ExitAndRulesTest(Case):
     def test_exit_0_only_if_all_items_pass(self) -> None:
         self.configure(G1)
