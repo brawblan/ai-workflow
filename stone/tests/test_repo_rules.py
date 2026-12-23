@@ -1073,15 +1073,6 @@ class SkipComplexityTests(GitRepoCase):
         self.assertIn("R4", out)
 
 
-class StoneWorkflowTests(unittest.TestCase):
-    """D103: the stone workflow skips K9 only on a PR into main."""
-
-    def test_rules_step_skips_k9_for_main_only(self) -> None:
-        text = (REPO_ROOT / ".github/workflows/stone.yml").read_text()
-        self.assertIn('if [ "$BASE_REF" = "main" ]; then skip=(--skip-k9); fi', text)
-        self.assertIn('stone check-rules --base "origin/${BASE_REF}" "${skip[@]}"', text)
-
-
 class OldPathsTests(unittest.TestCase):
     def test_k9_old_paths_rename(self) -> None:
         diff = ("diff --git a/src/a.py b/src/b.py\nsimilarity index 90%\n"

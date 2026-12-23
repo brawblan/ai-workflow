@@ -15,11 +15,12 @@ Cornerstone, a tool-neutral framework for agent-assisted delivery with its `ston
 
 ## Checks
 
-| Change | Run before a push |
-| --- | --- |
-| Any change | `python stone/tests/run_parallel.py -q && stone check && stone check-writing --diff origin/dev && stone check-rules --base origin/dev` |
-| Every changed file is under `docs/` | `stone check && stone check-writing --diff origin/dev && stone check-rules --base origin/dev`. Skip the unit tests. |
-| A skill | Also `claude plugin validate .` |
+1. Run `bash check.sh` before each push. CI runs the same script. If only `docs/` changed, it skips the unit
+   suite.
+2. If a step fails, fix the cause, and run the script again. Do not use CI to find a failure.
+3. If you changed a skill, also run `claude plugin validate .`.
+4. Open the PR as a draft while you still push to it. Mark it ready when the work is complete: that starts CI.
+   A draft starts no run.
 
 ## Rules for every task
 
@@ -33,6 +34,7 @@ Cornerstone, a tool-neutral framework for agent-assisted delivery with its `ston
   for each, and mark one as recommended.
 - If the code and a doc disagree, and the answer changes what you build, ask. Else choose, and write
   the choice in the PR body.
+- Give small tasks that a check can prove to OpenCode with the `opencode-offload` skill. Review its patch yourself.
 - Before a destructive action (delete, force push, overwrite, tag move), show a WARNING and get
   approval.
 

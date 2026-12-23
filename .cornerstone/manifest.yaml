@@ -29,7 +29,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .cornerstone/checks/protected_paths.py
-    hash: 56715612b82a80868094f0d135545e59f9ccf3bc2d8f7c79a128bd01026d1a94
+    hash: 7c9d05211867cdd08322f69a339dc34e685f3fc6120c3bacc9633f3ffb4e12ce
   - id: check.k7
     kind: check
     purpose: K7. Fail if the diff is over the size limit of the PR profile and has no waiver.
@@ -44,36 +44,6 @@ components:
     files:
       - .cornerstone/checks/change_size.py
     hash: 45f41a923748396bf362377bdd921037b9504305a27a0c138a13f618f567b272
-  - id: ci-job.checks
-    kind: ci-job
-    purpose: G3. Run K6, K7, K14, and the repo checks on each pull request.
-    principle:
-      - P1
-      - P6
-    source: framework
-    owner: brawblan
-    eval: ""
-    models_tested: []
-    added: "2026-10-17"
-    review_by: "2027-04-17"
-    files:
-      - .github/workflows/cornerstone-checks.yml
-    hash: 497be47ea6c78e56d517f19593aea5b6c630c60ad51cb10f65ca771646ab8e16
-  - id: doc.coordinator-rules
-    kind: doc
-    purpose: "Rules for the sessions that a coordinator starts: the PR flow, the local checks, and who approves what."
-    principle:
-      - P6
-      - P10
-    source: framework
-    owner: brawblan
-    eval: ""
-    models_tested: []
-    added: "2026-12-07"
-    review_by: "2027-06-07"
-    files:
-      - docs/coordinator-rules.md
-    hash: b465f90e70d32ea8b279bdb3d011b612db7fb64c803f49af3a1ef4b078e8c27e
   - id: hook.path-match
     kind: hook
     purpose: Match a path against paths.tests and paths.checks. The hook and K6 import it.
@@ -118,7 +88,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .cornerstone/hooks/protect-paths.py
-    hash: 5ae4fdb79b92c296453eb83ec68dc24fc019c3b2973412bf3b5a1012cb409ead
+    hash: 357a72ce5c4d4be6853af7e60f6416d83a478df16c542436f3519f65acfb005b
   - id: hook.settings
     kind: hook
     purpose: Register the protected-path hook in the harness settings. Other keys stay as they are.
@@ -157,7 +127,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/implementer.md
-    hash: bf42524c31f3d8a8c1613a0e943998839c558886e7993b5f5aac45d669333822
+    hash: 4aac7240baf842d083cee9e4af0429e4eb02b4bbbd93191aec42ea6ee148da6c
   - id: role.reviewer
     kind: role
     purpose: Find defects and scope drift in a fresh session.
@@ -215,19 +185,3 @@ components:
     files:
       - .claude/agents/tester.md
     hash: 1b06f0b7ed5b48eb695ee3f5b4790ce1d98093f46dde4b523b18f9642a9e230e
-  - id: trigger.label.single-ticket
-    kind: ci-job
-    purpose: Start the first role of the profile when a human adds the trigger label to an issue.
-    principle:
-      - P6
-      - P9
-    source: framework
-    owner: brawblan
-    eval: evals/trigger-label/
-    models_tested:
-      - claude-opus-5-5
-    added: "2026-10-18"
-    review_by: "2027-04-18"
-    files:
-      - .github/workflows/cornerstone-single-ticket-label.yml
-    hash: 250b476c7f43f1aa4333319664ce9511f50b3d91a3facf1e9b7ad879b5920ee3

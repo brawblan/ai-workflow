@@ -79,16 +79,15 @@ installed `stone`.
    3. Run `stone run-status <ticket>`. The step must be `done`, and `git log` must show a commit with `Role: implementer`.
    4. If a flag of the `run.yaml` file fails, fix the file. Then remove its `[TO CONFIRM]` mark for that flag.
 
-1. On a branch from `dev`, run `python -m unittest discover -s stone/tests`, `stone check`, and
-   `stone check-writing --diff origin/dev`.
+1. On a branch from `dev`, run `bash check.sh`.
 2. Run `stone release prep X.Y.Z --dry-run`, and read the list. Then run `stone release prep X.Y.Z`.
    It sets `released` of the newest entry of `upgrades.yaml`. It also sets the version in
    `stone/pyproject.toml`, `stone/src/stone/__init__.py`, `README.md`, and `website/content/index.md`.
    A unit test compares them (D143).
 3. Run `stone release notes X.Y.Z`, and read the notes. Step 7 uses them.
 4. If a skill changed, raise the version in the `plugin.json` file of the plugin.
-5. Merge the changes of steps 2 to 4 into `dev` with a PR. Then open a release PR from `dev` into `main`. Wait for the checks
-   `stone`, `checks`, and `build`.
+5. Merge the changes of steps 2 to 4 into `dev` with a PR. Then open a release PR from `dev` into `main`. Wait for the check
+   `stone`.
 6. The yes of the owner to the release covers steps 5 to 8 ([one yes](gates.md#one-yes)). Do not ask for another yes.
    The owner, or an agent, merges the release PR with a merge commit. Do not squash it: `dev` and `main` must keep
    the same history.

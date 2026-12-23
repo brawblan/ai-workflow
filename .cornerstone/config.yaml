@@ -8,17 +8,19 @@ protect_instruction_files: true    # K6 and the hook protect AGENTS.md and CLAUD
 instruction_text:                  # K22 allows these in an instruction file (D89)
   hosts: [brawblan.github.io]
 profiles: [single-ticket]
+delivery: local                    # render writes no workflow. .github/workflows/stone.yml is written by hand.
+coordinator_rules: none            # the rules are in AGENTS.md
 branches:
   integration: dev
   main: main
 commands:                          # from AGENTS.md. No lint, type check, or acceptance command yet.
   install: pip install ./stone
   test_unit: python stone/tests/run_parallel.py -q
-  all_checks: python stone/tests/run_parallel.py -q && stone check && stone check-writing --diff origin/dev
+  all_checks: bash check.sh       # CI runs the same script
 paths:
   source: [stone/src/]
   tests: [stone/tests/]                         # protected for the implementer
-  checks: [.github/workflows/, .cornerstone/checks/]
+  checks: [.github/workflows/, .cornerstone/checks/, check.sh]
   plans: docs/plans/
 limits:
   pr_changed_lines: 600
@@ -37,9 +39,6 @@ checks:
   links:
     paths: [AGENTS.md, CLAUDE.md, README.md, .claude, .github, docs, evals, framework, global, plugins, stone, website, packs/README.md] # Repo docs only. packs/ is vendored (#124)
 waivers: []
-offload:                          # D139: small checkable tasks go to the executor. Adds a section to docs/coordinator-rules.md.
-  executor: OpenCode
-  skill: opencode-offload
 oracles: [stone/tests/oracles/]   # stone check-oracles (D126). The pilot is K21 (docs/plans/oracles.md).
 packs: none                      # this repo holds the packs, so it does not render them into itself (D129)
 accessibility_plugin: none        # this repo does not render the accessibility plugin into itself (D131)

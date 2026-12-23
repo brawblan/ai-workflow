@@ -22,7 +22,6 @@ not_in_nav: |
   /docs/reports/*
   /docs/plans/*
   /docs/editor/*
-  /docs/coordinator-rules.md
 
 theme:
   name: material
