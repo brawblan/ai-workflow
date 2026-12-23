@@ -1,4 +1,4 @@
-"""Tests for the 1.8.0 defaults of the Claude Code adapter: the accessibility plugin, the oracle step, and the
+"""Tests for the 1.8.0 defaults of the Claude Code adapter: the oracle step, and the
 oracle tool note (D130, D131). Each test renders into a temp repo with the real framework folder."""
 
 from __future__ import annotations
@@ -12,13 +12,12 @@ from pathlib import Path
 
 import yaml
 
-from stone import accessibility, framework_check, oracle_tool, render
+from stone import framework_check, oracle_tool, render
 
 FRAMEWORK = Path(__file__).resolve().parents[2] / "framework"
 CONFIG = ".cornerstone/config.yaml"
 SETTINGS = ".claude/settings.json"
 WORKFLOW = ".github/workflows/cornerstone-checks.yml"
-PLUGIN = "accessibility-agents@community-access"
 BASE = """framework_version: "{version}"
 harness: claude-code
 model_profile: claude-5
@@ -33,7 +32,6 @@ paths:
   checks: [.github/workflows/, .cornerstone/checks/]
   plans: docs/plans/
 owners: {{default: octocat}}
-packs: none
 """
 
 
@@ -59,70 +57,6 @@ class DefaultOnCase(unittest.TestCase):
     def step_names(self) -> list[str]:
         data = yaml.safe_load((self.root / WORKFLOW).read_text(encoding="utf-8"))
         return [step.get("name", "") for step in data["jobs"]["checks"]["steps"]]
-
-
-class AccessibilityPluginTest(DefaultOnCase):
-    def test_default_adds_the_two_keys_from_1_8_0(self) -> None:
-        self.configure()
-        self.render()
-        data = self.settings()
-        source = data["extraKnownMarketplaces"]["community-access"]["source"]
-        self.assertEqual(source, {"source": "github", "repo": "Community-Access/accessibility-agents",
-                                  "ref": "v7.1.0"})
-        self.assertIs(data["enabledPlugins"][PLUGIN], True)
-        self.assertIn("hooks", data)  # the other entries stay
-
-    def test_an_older_framework_version_adds_nothing(self) -> None:
-        self.configure("1.7.0")
-        self.render()
-        data = self.settings()
-        self.assertNotIn("enabledPlugins", data)
-        self.assertNotIn("extraKnownMarketplaces", data)
-
-    def test_none_adds_nothing(self) -> None:
-        self.configure(extra="accessibility_plugin: none\n")
-        self.render()
-        self.assertNotIn("enabledPlugins", self.settings())
-
-    def test_none_removes_the_keys_at_the_next_render(self) -> None:
-        self.configure()
-        self.render()
-        self.configure(extra="accessibility_plugin: none\n")
-        self.render()
-        data = self.settings()
-        self.assertNotIn("enabledPlugins", data)
-        self.assertNotIn("extraKnownMarketplaces", data)
-        self.assertIn("hooks", data)
-
-    def test_other_plugins_of_the_repo_stay(self) -> None:
-        self.configure()
-        (self.root / ".claude").mkdir()
-        (self.root / SETTINGS).write_text(
-            json.dumps({"enabledPlugins": {"other@market": True}}), encoding="utf-8")
-        self.render()
-        self.configure(extra="accessibility_plugin: none\n")
-        self.render()
-        self.assertEqual(self.settings()["enabledPlugins"], {"other@market": True})
-
-    def test_a_second_render_changes_nothing(self) -> None:
-        self.configure()
-        self.render()
-        before = (self.root / SETTINGS).read_text(encoding="utf-8")
-        self.render()
-        self.assertEqual((self.root / SETTINGS).read_text(encoding="utf-8"), before)
-
-    def test_a_value_that_is_not_default_or_none_is_refused(self) -> None:
-        self.assertEqual(accessibility.problems({"accessibility_plugin": "on"}),
-                         ["The accessibility_plugin value is not valid. Use default, or none."])
-        self.assertEqual(accessibility.problems({}), [])
-        self.configure(extra="accessibility_plugin: on\n")
-        with self.assertRaises(render.RenderError):
-            self.render()
-
-    def test_framework_check_reports_a_bad_value(self) -> None:
-        self.configure(extra="accessibility_plugin: maybe\n")
-        findings = framework_check.check_config(self.root, FRAMEWORK)
-        self.assertTrue(any("accessibility_plugin" in finding.message for finding in findings))
 
 
 class OracleStepTest(DefaultOnCase):

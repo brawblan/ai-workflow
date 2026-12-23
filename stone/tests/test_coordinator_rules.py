@@ -34,7 +34,6 @@ commands:
   checks: [ci-checks/]
   plans: docs/plans/
 owners: {{default: octocat}}
-packs: none
 """
 
 

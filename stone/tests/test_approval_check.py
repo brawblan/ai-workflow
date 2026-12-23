@@ -28,7 +28,6 @@ paths:
   checks: [ci-checks/]
   plans: docs/plans/
 owners: {default: octocat}
-packs: none
 """
 G4 = "approvals:\n  g4: {approver: agent}\n"
 G1 = "approvals:\n  g1: {approver: agent}\n"

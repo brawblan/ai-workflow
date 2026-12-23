@@ -36,7 +36,6 @@ paths:
   checks: [ci-checks/]
   plans: docs/plans/
 owners: {{default: octocat}}
-packs: none
 """
 STUB = '#!/bin/sh\necho "$@" >> "LOG"\nexit "${STUB_EXIT:-0}"\n'
 
