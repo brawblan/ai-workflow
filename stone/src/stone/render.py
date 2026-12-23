@@ -527,6 +527,9 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
                      "instruction_hosts_json": json.dumps(sorted(str(host).lower().rstrip(".")
                                                                 for host in text.get("hosts") or [])),
                      "instruction_packages_json": json.dumps(sorted(text.get("packages") or []))}
+    # From 1.13.0 the protected-path hook does not limit a session with no role (D162).
+    open_default = approvals.one_yes(config) and "protected_paths" in approvals.agent_steps(config)
+    model_values["default_role"] = "none" if open_default else "implementer"
 
     # A component with `ci_step` adds a step to the G3 workflow, only if it is rendered.
     steps: dict[str, str | None] = {step_name(entry["id"]): None

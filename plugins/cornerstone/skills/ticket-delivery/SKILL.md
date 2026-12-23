@@ -31,8 +31,9 @@ workflows. Follow them over this skill where they conflict. `<base>` is the bran
 | Review findings, confidence, and open risks | reviewer | A PR review, a PR comment, or a report file |
 | Decision log | implementer | `docs/plans/<id>.decisions.md`, or the path in the repo config |
 
-If the tester or the reviewer has not run, stop. Tell the user to start that role in a new session
-with the ticket and the diff. Do not write the tests or the review in this session. Check K26 tests
+If the tester or the reviewer has not run, start that role in a new session with the ticket and the
+diff. If your harness cannot start one, stop and tell the user. Do not write the tests or the review in
+this session. Check K26 tests
 that the evidence exists. It does not test who made it.
 
 ## 3. Branch, commit, and check
@@ -42,8 +43,8 @@ that the evidence exists. It does not test who made it.
   branch, or a tracked change that is not committed. If it stops, or the sync is not clear, ask. Do
   not guess.
 - If the tree is clean and the branch has no commits to ship, stop and ask what goes into the PR.
-- If a file in the `git status` list does not relate to the work, ask before you include it. If the
-  branch is an existing feature branch with uncommitted work, ask whether to reuse it.
+- If a file in the `git status` list does not relate to the work, leave it out and say so. If the
+  branch is an existing feature branch with uncommitted work of this ticket, reuse it. Else make a new one.
 - Commit: stage specific paths. Never run `git add -A` or `git add .`. Run the formatter that the
   repo docs name. Write a message that explains why, in the repo style.
 - If the repo uses role trailers, add `Role: <role>` and `Actor: agent|human` to each commit. A
@@ -62,8 +63,8 @@ that the evidence exists. It does not test who made it.
   --labels <ticket labels> --personas <ticket persona IDs>`. Add its table to the PR as a
   "Specialist findings" section, and commit each findings report. Add the lines `Ticket: <id>` and
   `Personas: <IDs>` to the PR body (check K20 reads them). For a status `missing`, tell the user to
-  start its `run` command in a new session, and stop. For a status `blocking`, tell the user that G4
-  cannot pass until a human decides.
+  start its `run` command in a new session, and stop. For a status `blocking`, give the finding to the
+  implementer, and run the specialist again. If the finding stays, tell the user.
 
 ## 4. Map the evidence to each COA
 
@@ -86,9 +87,9 @@ not mark a COA `met` from your own reading of the code.
 - Run `stone pr-create --body-file <file> --base <base> --title "<title>"`. It runs K17, K14, and K7
   on the body, and it opens the PR only if all three pass. Do not call `gh pr create` by hand to
   skip a check. To change an open PR, run `stone pr-edit <number> --body-file <file>`.
-- If the diff is over the limit of K7, tell the user. The user splits the PR, or approves a
-  `Waiver (P10)` section with the reason, the owner, and the end date. Write the waiver only after
-  the user approves it.
+- If the diff is over the limit of K7, split the PR, or add a `Waiver (P10)` section with the reason,
+  the owner, and the end date. Run `stone approval waivers --body-file <file>`. If it says that a person
+  passes the step, write the waiver only after the user approves it.
 - Use all sections of the repo PR template. Otherwise use, in this order: **Summary**, **Why this
   change**, **Validation run**, **Risks**, **Rollback plan**, then the four evidence sections (K14)
   below. Add them also when the template has none. Write `None` and the reason for a section that
@@ -106,7 +107,11 @@ not mark a COA `met` from your own reading of the code.
 - End the PR body with the attribution line that the harness gives. If it gives none, use the same
   `Co-Authored-By` line as the commit.
 
-## 6. Wrap up
+## 6. Merge and wrap up
+
+Run `stone approval g4 --body-file <file> --pr <number>` after the checks of the PR end. If it passes,
+merge the PR, and do not ask. If it says that a person passes G4, leave the PR open. If an item fails,
+fix the cause, or tell the user. Without `stone`, leave the PR open.
 
 Run `stone deliver wrap [<number>]`, and report its result. If it says that local `<base>` cannot
 fast-forward, stop and flag it. Do not reset it. Then answer in this order: the COA table (or the

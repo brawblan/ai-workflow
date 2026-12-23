@@ -13,7 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from stone import approvals, evidence_check, gate, independent_check
+import yaml
+
+from stone import approvals, evidence_check, gate, independent_check, oracles_check
 
 CHECKS = Path(".cornerstone/checks")
 LIB = Path(".cornerstone/lib/path_match.py")
@@ -102,8 +104,8 @@ def no_waiver(context: Context) -> Result:
     return not named, f"waiver heading: {named[0]}" if named else "no waiver heading"
 
 
-def _diff_files(context: Context) -> list[str]:
-    out = subprocess.run(["git", "diff", "--name-only", f"{context.base}...HEAD"], cwd=context.root,
+def _diff_files(context: Context, *options: str) -> list[str]:
+    out = subprocess.run(["git", "diff", "--name-only", "--no-renames", *options, f"{context.base}...HEAD"], cwd=context.root,
                          check=True, capture_output=True, text=True).stdout
     return out.splitlines()
 
@@ -120,6 +122,31 @@ def no_protected_path(context: Context) -> Result:
     return not hits, f"the diff changes {', '.join(hits)}" if hits else "the diff changes no protected path"
 
 
+def _base_config(context: Context) -> dict[str, Any]:
+    run = subprocess.run(["git", "show", f"{context.base}:{oracles_check.CONFIG.as_posix()}"], cwd=context.root,
+                         capture_output=True, text=True)
+    value = yaml.safe_load(run.stdout) if run.returncode == 0 else None
+    return value if isinstance(value, dict) else {}
+
+
+def _oracle_folders(value: Any) -> list[str]:
+    if value is None:
+        return [oracles_check.DEFAULT_FOLDER]
+    return [str(item).strip("/") + "/" for item in value] if isinstance(value, list) else []
+
+
+def no_oracle_change(context: Context) -> Result:
+    """A person says yes to an edit or a delete of an oracle. A new oracle passes. The folders come from
+    the base, so a PR cannot drop one from the `oracles` key and then edit it."""
+    folders = _oracle_folders(_base_config(context).get(oracles_check.CONFIG_KEY))
+    dropped = [name for name in folders if name not in _oracle_folders(context.config.get(oracles_check.CONFIG_KEY))]
+    if dropped:
+        return False, f"the oracles key drops {', '.join(dropped)}"
+    old = _diff_files(context, "--diff-filter=a")  # each change but an added file
+    hits = [name for name in old if folders and name.startswith(tuple(folders))]
+    return not hits, f"the diff changes {', '.join(hits)}" if hits else "the diff edits and deletes no oracle"
+
+
 def under_size_limit(context: Context) -> Result:
     """Run K7 with no body, so that a waiver does not help."""
     script = context.root / CHECKS / "change_size.py"
@@ -134,7 +161,7 @@ TESTS: dict[str, Callable[[Context], Result]] = {
     "checks_pass": checks_pass, "reviewer_report": reviewer_report, "tester_commit": tester_commit,
     "confidence_high": confidence_high,
     "human_review": human_review, "no_protected_path": no_protected_path, "no_waiver": no_waiver,
-    "under_size_limit": under_size_limit,
+    "under_size_limit": under_size_limit, "no_oracle_change": no_oracle_change,
 }
 
 

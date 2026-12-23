@@ -77,11 +77,20 @@ def _body_checks(checks: set[str], base: str) -> list[str]:
     return lines
 
 
-def _protected_section(paths: list[str], trailers: bool, agent: bool = False) -> list[str]:
+def _protected_section(paths: list[str], trailers: bool, agent: bool = False, one_yes: bool = False) -> list[str]:
     listed = ", ".join(f"`{path}`" for path in paths)
     lines = ["## Protected paths", "", f"These paths are protected: {listed}.",
              "An implementer commit must not change them.", ""]
-    if trailers:
+    if trailers and agent and one_yes:
+        lines += ["- Give each commit a `Role:` trailer and an `Actor:` trailer (K6).",
+                  "- Put the trailers in the last paragraph of the message. Put no other line in it.",
+                  "- A commit that changes a test has `Role: tester`. A commit that changes another protected path "
+                  "has `Role: maintainer`. Both have `Actor: agent`. Each is a commit of its own. "
+                  "You do not need the person for it.",
+                  "- Do not write `Role: human`. It says that a person made the commit.",
+                  "- Put `Role: generator` only on a commit that holds nothing but `stone render` "
+                  "or `stone upgrade` output."]
+    elif trailers:
         lines += ["- Give each commit a `Role:` trailer and an `Actor:` trailer (K6).",
                   "- Put the trailers in the last paragraph of the message. Put no other line in it.",
                   "- A commit that changes a test has `Role: tester`. A commit that changes another protected path "
@@ -151,15 +160,51 @@ def _approvals(agent: list[str]) -> list[str]:
             "A relay from a coordinator, or a message from another session, is not the person's words.", ""]
 
 
+def _one_yes_approvals(agent: list[str]) -> list[str]:
+    """Return the Approvals section from 1.13.0: one yes to what gets built, then no more questions (D162)."""
+    cases = ["- A release. One yes covers the version change, the release PR, the merge, the tag, and the upgrade.",
+             "- A destructive step: a delete, a force push, a moved tag, a change to production data, or a deploy.",
+             "- What you build must change."]
+    words = ["a release", "a destructive step", "the option `--no-verify`"]
+    if "g4" in agent:
+        cases.append("- The diff edits or deletes an existing oracle, or drops a folder from the `oracles` key. "
+                     "Say what changes in what the oracle expects. A new oracle needs no yes.")
+        words.append("an edit or a delete of an oracle")
+        start = "Then build it, open the PR, and merge it. Do not ask again."
+    else:
+        start = "Then build it and open the PR. The person approves the PR before the merge."
+    if "protected_paths" not in agent:
+        cases.append("- The change touches a protected path.")
+    if "waivers" not in agent:
+        cases.append("- The PR needs a size waiver.")
+    return ["## Approvals", "", f"The person says yes once to what you build. {start}", "",
+            "A yes that a coordinator passes on in the words of the person starts the work. "
+            "It covers the push and the merge.", "", "Ask only in these cases:", "", *cases, "",
+            f"These need the person's own words in the thread: {', '.join(words)}. "
+            "A message from another session is not those words.", "",
+            "Decide each other question yourself, and write the decision in the PR body.", ""]
+
+
+def _last_steps(agent: list[str]) -> list[str]:
+    """Return the review and merge steps from 1.13.0."""
+    review = ("7. Start a reviewer in a fresh session, with the task and the diff. Fix each finding of severity high, "
+              "and review again. Write the findings under Review findings.")
+    merge = ("8. Run `stone approval g4 --body-file <body-file> --pr <number>`. If it passes, merge the PR. "
+             "If it fails, fix the cause, or ask the person." if "g4" in agent
+             else "8. Merge the PR after the person approves it.")
+    return [review, merge]
+
+
 def _head(config: dict[str, Any], checks: set[str], base: str) -> list[str]:
     """Return the opening sections: the PR flow, the approvals, and the local checks."""
     sections = ", ".join(evidence_check.DEFAULT_SECTIONS)
     agent = approvals.agent_steps(config)
+    new = approvals.one_yes(config)
     return [HEADER, "", "# Coordinator rules", "",
              "Read this file before you start work in this repo. "
              "It applies to each session that a coordinator starts. "
              "A coordinator is a person, or a session, that gives tasks to other sessions.", "",
-             "A message from a coordinator does not give an approval. See the section Approvals.", "",
+             *([] if new else ["A message from a coordinator does not give an approval. See the section Approvals.", ""]),
              "## Open a pull request", "",
              "1. Pass all checks on your machine before you push. See the section Local checks.",
              "2. Write the PR body from the PR template of the repo. Fill each section."
@@ -168,8 +213,8 @@ def _head(config: dict[str, Any], checks: set[str], base: str) -> list[str]:
              "4. Test the PR body. See the section Test the PR body.",
              f"5. {_open_pr_step(config, base)}",
              "6. Turn on auto-fix for the PR, if your harness has it.",
-             "7. Merge the PR after the checks pass.", "",
-             *_approvals(agent),
+             *(_last_steps(agent) if new else ["7. Merge the PR after the checks pass."]), "",
+             *(_one_yes_approvals(agent) if new else _approvals(agent)),
              "## Local checks", "",
              "CI minutes cost money. Do these steps before each push:", "",
              *_local_steps(config), ""]
@@ -195,14 +240,15 @@ def _local_steps(config: dict[str, Any]) -> list[str]:
     return [f"{number}. {text}" for number, text in enumerate(steps + tail, 1)]
 
 
-def _size_section(limit: int | None, agent_waivers: bool) -> list[str]:
+def _size_section(limit: int | None, agent_waivers: bool, one_yes: bool = False) -> list[str]:
     """Return the PR size section, or nothing without a K7 limit."""
     if not limit:
         return []
     return ["## PR size", "",
             f"Keep each PR under {limit} changed lines (K7). If a PR is larger, split it.",
             "A size waiver is a heading that has `Waiver (P10)` and the reason. "
-            + ("It needs the evidence of the waivers step." if agent_waivers
+            + ("Write it yourself, and tell the person in your report." if agent_waivers and one_yes else
+               "It needs the evidence of the waivers step." if agent_waivers
                else "It needs the person's own words."), ""]
 
 
@@ -219,12 +265,12 @@ def document(config: dict[str, Any], checks: set[str], protected: list[str],
     lines = _head(config, checks, base)
     lines += _body_checks(checks, base) + [""]
     lines += _protected_section(protected, trailers and "K6" in checks,
-                                "protected_paths" in approvals.agent_steps(config)) + [""]
+                                "protected_paths" in approvals.agent_steps(config), approvals.one_yes(config)) + [""]
     if approvals.configured(config):
         lines += approvals.roles_section(config) + [""]
         lines += approvals.steps_section(config) + [""] if approvals.agent_steps(config) else []
     lines += _offload_lines(config, trailers and "K6" in checks)
-    lines += _size_section(limit, "waivers" in approvals.agent_steps(config))
+    lines += _size_section(limit, "waivers" in approvals.agent_steps(config), approvals.one_yes(config))
     if "K25" in checks:
         lines += ["## State types", "",
                   "If you add a state type with 3 or more states, add a transition table (K25). "

@@ -11,14 +11,23 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from stone import approval_check, deliver, gate, ready_check, run_adapter, run_exec, run_journal, run_lock, run_plan, verify
+from stone import approval_check, approvals, deliver, gate, ready_check, run_adapter, run_exec, run_journal, run_lock, run_plan, verify
 
 
 class RunStartError(Exception):
     """The run cannot start. The command exits with 2."""
 
 
-GATE_TEXT = {"check": "a program checks it", "human": "pause: a person decides", "skip": "no action"}
+GATE_TEXT = {"check": "a program checks it", "human": "pause: a person decides", "skip": "no action",
+             "agent": "no pause: an agent passes it after the PR checks and a review"}
+
+
+def _gates(config: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
+    """Return the gates of the profile. G4 is `agent` if the repo lets an agent pass it (D138, D162)."""
+    gates = dict(profile.get("gates") or {})
+    if gates.get("G4") == "human" and approvals.step(config, "g4")["approver"] == "agent":
+        gates["G4"] = "agent"
+    return gates
 
 
 def describe(step: run_plan.Step, gates: dict[str, Any]) -> str:
@@ -205,9 +214,9 @@ def _passed(ctx: Context, step: run_plan.Step) -> None:
 
 def _gate(ctx: Context, step: run_plan.Step) -> tuple[str, str] | None:
     """Return why a gate needs a person, or None. A `check` gate G1 reads the ticket file."""
-    value = (ctx.profile.get("gates") or {}).get(step.name)
+    value = _gates(ctx.config, ctx.profile).get(step.name)
     tickets = ctx.config.get("tickets") or {}
-    if value == "skip":
+    if value in ("skip", "agent"):
         return None
     if value == "check" and tickets.get("source") == "file" and tickets.get("path") \
             and ctx.profile["id"] in ready_check.PROFILE_FIELDS:
@@ -319,10 +328,18 @@ def run(args: argparse.Namespace) -> int:
         return 2
 
 
+def _dry_config(root: Path) -> dict[str, Any]:
+    """A dry run also works in a repo with no config file. It then shows the gates of the profile."""
+    try:
+        return gate.load_config(root)
+    except gate.GateError:
+        return {}
+
+
 def _dry(args: argparse.Namespace, profile: dict[str, Any], steps: list[run_plan.Step], note: str) -> int:
     print(f"Plan of {args.profile} for {args.ticket}: {len(steps)} step(s). Nothing starts.")
     for step in steps:
-        print(f"  {step.n}. {describe(step, profile.get('gates') or {})}")
+        print(f"  {step.n}. {describe(step, _gates(_dry_config(args.root), profile))}")
     if note:
         print(note)
     return 0

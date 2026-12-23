@@ -89,17 +89,18 @@ installed `stone`.
 4. If a skill changed, raise the version in the `plugin.json` file of the plugin.
 5. Merge the changes of steps 2 to 4 into `dev` with a PR. Then open a release PR from `dev` into `main`. Wait for the checks
    `stone`, `checks`, and `build`.
-6. The owner merges the release PR with a merge commit. Do not squash it: `dev` and `main` must keep
+6. The yes of the owner to the release covers steps 5 to 8 ([one yes](gates.md#one-yes)). Do not ask for another yes.
+   The owner, or an agent, merges the release PR with a merge commit. Do not squash it: `dev` and `main` must keep
    the same history.
 7. Run `stone release tag X.Y.Z`. It tests the tag rules, the merge commit, and the version on
    `main`. If all tests pass, it prints the commands for the tag and the release. Run them on your
-   computer, or add `--run`. The tag starts the `pages` workflow, which deploys the docs site. A push
+   computer, or add `--run`. An agent with that yes can answer the question of `--run`. The tag starts the `pages` workflow, which deploys the docs site. A push
    to `dev` or `main` does not deploy it. When you publish the release, the `zipapp` workflow attaches
    `stone.pyz` and `stone.pyz.sha256`.
    After the workflows run, run `stone release verify X.Y.Z`. It tests the two runs, the two files, and the checksum.
 8. Now move this repo to the new version. Run `stone upgrade --apply`. It sets `framework_version`
    and `framework_commit` in `.cornerstone/config.yaml`, and renders. Commit the config change
-   alone, with `Role: human`. Then commit the generated files alone. Open this PR into `dev`. Do
+   alone, with `Role: maintainer` or `Role: human`. Then commit the generated files alone. Open this PR into `dev`. Do
    this after the tag exists, because `stone upgrade` reads the commit of the tag.
 
 ### Protect the release tags

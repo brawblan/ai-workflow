@@ -440,7 +440,19 @@ verify:
 ### Roles and approvals (`roles`, `approvals`)
 
 In `framework_version` 1.11.0 and later, the repo config can document each role and set who passes each step
-([D138](README.md#decisions)). Both keys are optional. Without them, each step needs a person, as before.
+([D138](README.md#decisions)). Both keys are optional.
+
+| `framework_version` | Default approver of `g4`, `protected_paths`, and `waivers` |
+| --- | --- |
+| before 1.13.0 | `human` |
+| 1.13.0 and later | `agent` ([one yes](gates.md#one-yes), D162) |
+
+Before 1.13.0, the floors are the ones in the table below. From 1.13.0, the floor of these three steps is
+`checks_pass` and `reviewer_report`. The floor of `g4` also has `no_oracle_change`: the diff edits or
+deletes no existing oracle, and the `oracles` key keeps each folder. A step that you set to `human` adds its
+guard to `g4` again: `no_protected_path` for `protected_paths`, `no_waiver` and `under_size_limit` for
+`waivers`. From 1.13.0, the protected-path hook does not limit a session with no role, unless
+`protected_paths` is `human`. To keep a person at a step, set for example `g4: {approver: human}`.
 
 K6 fails only `Role: implementer`, or no trailer, on a protected path. It does not check who wrote another trailer.
 So these keys do not make a trailer true. They make the rules explicit, and `docs/coordinator-rules.md` tells each
@@ -451,7 +463,7 @@ classes are `tests`, `checks`, `harness`, `instructions`, `specs` (all protected
 `ticket`, and `all`. The default roles are the six of [workflow-model.md](workflow-model.md#roles), `generator`,
 `maintainer`, and `human`. A repo entry replaces the default of that role. `implementer` never changes a protected path (P2).
 
-`approvals` has one entry for each step. `approver` is `human` (default), `check` (`g1` only), or `agent`. With `agent`,
+`approvals` has one entry for each step. `approver` is `human`, `check` (`g1` only), or `agent`. With `agent`,
 the step has a floor of `evidence`. A repo can add evidence and cannot remove the floor.
 
 | Step | Floor of evidence for an agent approver |
@@ -469,7 +481,8 @@ the step has a floor of `evidence`. A repo can add evidence and cannot remove th
   `Role:` trailer names a role with that path class in `may_change`. A role that is not in the table may change nothing.
   A role with `actor: human` needs `Actor: human` on the commit, and a role with `actor: agent` needs `Actor: agent`.
   Render writes the limits into `.cornerstone/checks/protected_paths.py`. A trailer is still a claim, so G4 stays the control.
-- With `protected_paths: agent`, `stone check` and `stone render` need a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS`, or
+- Some repos put `human_review` in the evidence of `protected_paths`. There, `stone check` and `stone render`
+  need a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS`, or
   `docs/CODEOWNERS`) with a rule for each of `paths.tests`, `paths.checks`, and `.cornerstone/`. Add a rule for each other
   protected path too, such as the folder of the harness and the instruction files. A CODEOWNERS file cannot use the
   `[ ]` ranges of the instruction file globs, so write those names by hand. Turn on "Require review from Code Owners"

@@ -19,7 +19,8 @@ waiver with a reason.
    `delivery: local`, G3 stays on, but a person runs it on a machine with `stone gate` (D56).
 2. G5 is always on for each destructive action, in each profile. See P9.
 3. A gate approver cannot be the role that made the work. An agent cannot approve G1, G2, G4, or G5.
-   There are two exceptions. One is the [solo developer](modes.md#solo-developer) rule for G4. The other is a
+   From `framework_version` 1.13.0, an agent passes G4 by default. See [one yes](#one-yes).
+   There are two more exceptions. One is the [solo developer](modes.md#solo-developer) rule for G4. The other is a
    repo that sets `approvals.<step>.approver: agent` with the evidence of that step
    ([customization.md](customization.md#roles-and-approvals-roles-approvals)). G5 never has this exception.
 4. A gate decision is recorded where the work is: a label, a PR review, or a CI status.
@@ -27,6 +28,21 @@ waiver with a reason.
 6. The [mode](modes.md) does not change the gates. Only the profile and recorded waivers change them.
 7. A specialist review with `blocks: true` and a high finding stops G4 until a human decides (D59).
    Check K20 enforces this in G3 (D66).
+
+## One yes
+
+The person says yes once, to what the agent builds ([D162](README.md#decisions)). That yes is G1, or
+G2 for a profile that has G2. From `framework_version` 1.13.0:
+
+- An agent passes G4. The checks of the PR pass, and a reviewer in a fresh session has no finding of
+  severity high. A `human` value for G4 in a profile means that the gate exists. The repo config names
+  its approver.
+- An agent commits a change to a protected path, and writes a waiver.
+- A new oracle needs no yes. An edit or a delete of an oracle needs the yes of the person.
+- G5 stays with a person. One yes covers one release, with its merge, tag, and upgrade.
+
+To get a gate back, set `approvals.<step>.approver: human` in the repo config
+([customization.md](customization.md#roles-and-approvals-roles-approvals)).
 
 ## Gate selection by profile
 
