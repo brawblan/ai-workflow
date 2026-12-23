@@ -23,6 +23,7 @@ TYPES = ("unit", "end-to-end", "property", "differential", "eval")
 ID = re.compile(r"^[a-z][a-z0-9-]*\.R[1-9]\d*$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 HEADING = re.compile(r"^#{1,2}\s+(?P<name>.*?)\s*#*\s*$")
+FENCE = re.compile(r"^\s{0,3}(```|~~~)")
 SEPARATOR = re.compile(r"^\s*\|?\s*:?-{3,}")
 
 
@@ -37,18 +38,16 @@ def problems(config: dict[str, Any]) -> list[str]:
     return [f"The {KEY} value is not valid. Use none or default."]
 
 
-def active(root: Path, config: dict[str, Any]) -> bool:
-    """True if the repo has a testing strategy and the check is on."""
-    return config.get(KEY) != OFF and (root / STRATEGY).is_file()
+def active(root: Path, config: dict[str, Any], changed: list[str]) -> bool:
+    """True if the check is on, and the repo has a testing strategy or the change removes it."""
+    return config.get(KEY) != OFF and ((root / STRATEGY).is_file() or STRATEGY in changed)
 
 
 def approved(text: str) -> bool:
     """True if the front matter has `approved:` with a date."""
     try:
         meta = split_frontmatter(text)[0]
-    except yaml.YAMLError as error:
-        raise TestsError(f"{STRATEGY}: the front matter is not valid YAML: {error}") from None
-    except ValueError:  # an unquoted date that does not exist
+    except (yaml.YAMLError, ValueError):  # not valid YAML, or an unquoted date that does not exist
         return False
     value = meta.get("approved") if isinstance(meta, dict) else None
     if isinstance(value, dt.date):
@@ -62,16 +61,24 @@ def approved(text: str) -> bool:
 
 
 def rows(text: str) -> list[tuple[int, list[str]]]:
-    """Return (line number, cells) for each table row under 'Required behavior', without the header."""
+    """Return (line number, cells) for each table row under 'Required behavior', without the header rows."""
+    lines = text.splitlines()
     found: list[tuple[int, list[str]]] = []
-    inside = False
-    for number, line in enumerate(text.splitlines(), 1):
-        heading = HEADING.match(line)
-        if heading:
+    inside, fenced = False, False
+    for number, line in enumerate(lines, 1):
+        fenced ^= bool(FENCE.match(line))
+        if fenced:
+            continue
+        if heading := HEADING.match(line):
             inside = heading["name"].lower() == "required behavior"
-        elif inside and line.lstrip().startswith("|") and not SEPARATOR.match(line):
+        elif inside and _is_row(line) and not (number < len(lines) and SEPARATOR.match(lines[number])):
             found.append((number, [cell.strip() for cell in line.strip().strip("|").split("|")]))
-    return found[1:]
+    return found
+
+
+def _is_row(line: str) -> bool:
+    """True for a table row. A row just before a separator is a header, and the caller drops it."""
+    return line.lstrip().startswith("|") and not SEPARATOR.match(line)
 
 
 def strategy_ids(text: str) -> tuple[dict[str, int], list[Finding]]:
@@ -106,20 +113,26 @@ def _git(root: Path, *args: str) -> str:
     return run.stdout
 
 
-def delta_ids(root: Path, base: str) -> dict[str, str]:
-    """Return the ID and delta file of each requirement that a changed spec delta adds or changes."""
+def deltas_of(root: Path, base: str) -> list[specs.Delta]:
+    """Return the spec deltas that the change since the merge base adds or changes."""
     changed = set(_git(root, "diff", "--name-only", "-z", f"{base}...HEAD").split("\0"))
-    found = {}
     try:
-        deltas = specs.plan_files(root, specs.DELTA_SUFFIX)
+        paths = specs.plan_files(root, specs.DELTA_SUFFIX)
     except specs.SpecError as error:
         raise TestsError(str(error)) from None
-    for path in deltas:
-        name = path.relative_to(root.resolve()).as_posix()
-        if name in changed:
-            found.update({change.id: name for change in specs.parse_delta(path).changes
-                          if change.op != "REMOVED"})
-    return found
+    return [specs.parse_delta(path) for path in paths
+            if path.relative_to(root.resolve()).as_posix() in changed]
+
+
+def delta_ids(root: Path, deltas: list[specs.Delta]) -> tuple[dict[str, tuple[str, int]], list[Finding]]:
+    """Return the requirements that the deltas add or change, and a finding for each format error.
+    A requirement with a format error would else be skipped with no message."""
+    found, findings = {}, []
+    for delta in deltas:
+        name = delta.path.relative_to(root.resolve()).as_posix()
+        findings += [Finding(name, line, CHECK, message) for line, message in delta.errors]
+        found.update({change.id: (name, change.line) for change in delta.changes if change.op != "REMOVED"})
+    return found, findings
 
 
 def _covers(root: Path, patterns: list[str]) -> Any:
@@ -127,8 +140,9 @@ def _covers(root: Path, patterns: list[str]) -> Any:
     if (root / specialists.MATCH_MODULE).is_file():
         try:
             covers = specialists.path_matcher(root)
-        except specialists.SpecialistError as error:
-            raise TestsError(str(error)) from None
+            covers(patterns, "")  # compile each glob now, so a bad one stops the check here
+        except (specialists.SpecialistError, ValueError) as error:
+            raise TestsError(f"{CONFIG}: paths.tests: {error}") from None
         return lambda name: covers(patterns, name)
     if any(char in pattern for pattern in patterns for char in "*?["):
         raise TestsError(f"{specialists.MATCH_MODULE} is missing, and paths.tests has a glob. Run stone render.")
@@ -136,49 +150,70 @@ def _covers(root: Path, patterns: list[str]) -> Any:
     return lambda name: any(name == folder or name.startswith(folder + "/") for folder in folders)
 
 
-def test_text(root: Path, config: dict[str, Any]) -> str:
-    """Return the text of each tracked file under paths.tests."""
-    patterns = (config.get("paths") or {}).get("tests") or []
-    patterns = [patterns] if isinstance(patterns, str) else [str(item) for item in patterns]
+def test_patterns(config: dict[str, Any]) -> list[str]:
+    value = (config.get("paths") or {}).get("tests") or []
+    patterns = [value] if isinstance(value, str) else [str(item) for item in value]
     if not patterns:
         raise TestsError(f"{CONFIG}: paths.tests is not set, so the check cannot find the tests.")
-    inside = _covers(root, patterns)
-    files = [root / name for name in _git(root, "ls-files", "-z").split("\0") if name and inside(name)]
-    return "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in files if path.is_file())
+    return patterns
+
+
+def test_text(root: Path, config: dict[str, Any]) -> str:
+    """Return the text of each tracked file under paths.tests."""
+    inside = _covers(root, test_patterns(config))
+    tracked = _git(root, "ls-files", "-z").split("\0")
+    files = (root / name for name in tracked if name and inside(name))
+    return "\n".join(map(_read, filter(Path.is_file, files)))
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def token_of(req: str) -> str:
+    """Return the name of an ID in a test: `user-export.R1` is `user_export_r1`."""
+    return req.lower().replace(".", "_").replace("-", "_")
 
 
 def named(req: str, text: str) -> bool:
-    """True if a test names the ID: `export.R1` is `export_r1`, at the start of a word or after `test_`."""
-    token = re.escape(req.lower().replace(".", "_").replace("-", "_"))
-    return re.search(rf"(?:(?<![a-z0-9_])|(?<=test_)){token}(?![0-9])", text, re.I) is not None
+    """True if a test names the ID: at the start of a word, or after a `test_` that starts a word."""
+    token = re.escape(token_of(req))
+    return re.search(rf"(?<![a-z0-9_])(?:test_)?{token}(?![0-9])", text, re.I) is not None
 
 
 def _was_approved(root: Path, base: str) -> bool:
-    if not _git(root, "ls-tree", "--name-only", base, "--", STRATEGY).strip():
+    """True if the strategy is approved at the merge base of `base` and HEAD."""
+    fork = _git(root, "merge-base", base, "HEAD").strip()
+    if not _git(root, "ls-tree", "--name-only", fork, "--", STRATEGY).strip():
         return False
-    return approved(_git(root, "show", f"{base}:{STRATEGY}"))
+    return approved(_git(root, "show", f"{fork}:{STRATEGY}"))
+
+
+def _unapproved(root: Path, base: str | None, text: str) -> tuple[list[Finding], str]:
+    """Return the result for a strategy that is not approved: a finding if the change took the approval away."""
+    if base and _was_approved(root, base):
+        return [_form(1, f"{base} has an approved strategy, and this change removes it or its "
+                         "approval. Put it back, or ask the person.")], ""
+    why = "has no 'approved' date" if text else "does not exist"
+    return [], f"{STRATEGY} {why}. The check starts after the person approves the strategy."
 
 
 def check(root: Path, config: dict[str, Any], base: str | None) -> tuple[list[Finding], str]:
     """Return the findings, and a notice that says why the check did not run."""
     path = root / STRATEGY
-    text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+    text = _read(path) if path.is_file() else ""
     if not approved(text):
-        if base and _was_approved(root, base):
-            return [_form(1, f"{base} has an approved strategy, and this change removes it or its "
-                             "approval. Put it back, or ask the person.")], ""
-        why = "has no 'approved' date" if text else "does not exist"
-        return [], f"{STRATEGY} {why}. The check starts after the person approves the strategy."
+        return _unapproved(root, base, text)
     ids, findings = strategy_ids(text)
-    wanted = {req: (STRATEGY, line) for req, line in ids.items()}
-    for req, name in (delta_ids(root, base) if base else {}).items():
-        wanted.setdefault(req, (name, 1))
-    tests = test_text(root, config)
-    findings += [Finding(where, line, CHECK,
-                         f"no test names {req}. Write a test with "
-                         f"'{req.lower().replace('.', '_').replace('-', '_')}' in its name, under paths.tests.")
-                 for req, (where, line) in wanted.items() if not named(req, tests)]
-    return findings, ""
+    changed, errors = delta_ids(root, deltas_of(root, base) if base else [])
+    wanted = {**changed, **{req: (STRATEGY, line) for req, line in ids.items()}}
+    return findings + errors + _missing(wanted, test_text(root, config)), ""
+
+
+def _missing(wanted: dict[str, tuple[str, int]], tests: str) -> list[Finding]:
+    return [Finding(where, line, CHECK, f"no test names {req}. Write a test with '{token_of(req)}' "
+                                        "in its name, under paths.tests.")
+            for req, (where, line) in wanted.items() if not named(req, tests)]
 
 
 def _config(root: Path) -> dict[str, Any]:

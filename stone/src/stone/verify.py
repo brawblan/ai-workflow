@@ -228,7 +228,7 @@ def plan(root: Path, config: dict[str, Any], base: str) -> tuple[list[Step], str
     """Return the steps, and the line that says why. A change with only docs/ files gets the short list."""
     files = changed_files(root, base)
     extra = ([Step("K27 tests", stone_command("check-tests", "--base", base))]
-             if tests_check.active(root, config) else [])
+             if tests_check.active(root, config, files) else [])
     if docs_only(files):
         return docs_steps(base) + extra, f"{len(files)} file(s) changed, all under {DOCS_FOLDER}: no unit suite."
     return command_steps(settings(config).command) + extra, f"{len(files)} file(s) changed: all checks."
