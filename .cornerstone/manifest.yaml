@@ -29,7 +29,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .cornerstone/checks/protected_paths.py
-    hash: 56715612b82a80868094f0d135545e59f9ccf3bc2d8f7c79a128bd01026d1a94
+    hash: 7c9d05211867cdd08322f69a339dc34e685f3fc6120c3bacc9633f3ffb4e12ce
   - id: check.k7
     kind: check
     purpose: K7. Fail if the diff is over the size limit of the PR profile and has no waiver.
@@ -88,7 +88,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .cornerstone/hooks/protect-paths.py
-    hash: 5ae4fdb79b92c296453eb83ec68dc24fc019c3b2973412bf3b5a1012cb409ead
+    hash: 357a72ce5c4d4be6853af7e60f6416d83a478df16c542436f3519f65acfb005b
   - id: hook.settings
     kind: hook
     purpose: Register the protected-path hook in the harness settings. Other keys stay as they are.
@@ -127,7 +127,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .claude/agents/implementer.md
-    hash: 30dd72172733eea3fca583598827daea29108b7ff2d42dc5baaa8469a5f78b30
+    hash: 4aac7240baf842d083cee9e4af0429e4eb02b4bbbd93191aec42ea6ee148da6c
   - id: role.reviewer
     kind: role
     purpose: Find defects and scope drift in a fresh session.

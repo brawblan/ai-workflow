@@ -15,8 +15,8 @@ Cornerstone, a tool-neutral framework for agent-assisted delivery with its `ston
 
 ## Checks
 
-1. Run `bash check.sh` before each push. CI runs the same script. If only `docs/` or `README.md` changed, it skips
-   the unit suite.
+1. Run `bash check.sh` before each push. CI runs the same script. If only `docs/` changed, it skips the unit
+   suite.
 2. If a step fails, fix the cause, and run the script again. Do not use CI to find a failure.
 3. If you changed a skill, also run `claude plugin validate .`.
 4. Open the PR as a draft while you still push to it. Mark it ready when the work is complete: that starts CI.

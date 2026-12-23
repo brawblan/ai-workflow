@@ -20,7 +20,7 @@ commands:                          # from AGENTS.md. No lint, type check, or acc
 paths:
   source: [stone/src/]
   tests: [stone/tests/]                         # protected for the implementer
-  checks: [.github/workflows/, .cornerstone/checks/]
+  checks: [.github/workflows/, .cornerstone/checks/, check.sh]
   plans: docs/plans/
 limits:
   pr_changed_lines: 600
