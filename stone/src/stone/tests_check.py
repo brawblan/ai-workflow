@@ -23,8 +23,7 @@ TYPES = ("unit", "end-to-end", "property", "differential", "eval")
 ID = re.compile(r"^[a-z][a-z0-9-]*\.R[1-9]\d*$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 HEADING = re.compile(r"^#{1,2}\s+(?P<name>.*?)\s*#*\s*$")
-FENCE = re.compile(r"^\s{0,3}(```|~~~)")
-SEPARATOR = re.compile(r"^\s*\|?\s*:?-{3,}")
+SEPARATOR = re.compile(r"^\s*\|[\s:|-]*-[\s:|-]*$")  # the delimiter row of a table
 
 
 class TestsError(Exception):
@@ -64,10 +63,10 @@ def rows(text: str) -> list[tuple[int, list[str]]]:
     """Return (line number, cells) for each table row under 'Required behavior', without the header rows."""
     lines = text.splitlines()
     found: list[tuple[int, list[str]]] = []
-    inside, fenced = False, False
+    inside, fence = False, ""
     for number, line in enumerate(lines, 1):
-        fenced ^= bool(FENCE.match(line))
-        if fenced:
+        was, fence = fence, specs.fence_step(line, fence)
+        if was or fence:
             continue
         if heading := HEADING.match(line):
             inside = heading["name"].lower() == "required behavior"

@@ -128,7 +128,7 @@ def command_steps(command: str) -> list[Step]:
 
 def changed_files(root: Path, base: str) -> list[str]:
     """Return the files that HEAD changes since the merge base with `base`."""
-    done = subprocess.run(["git", "diff", "--name-only", f"{base}...HEAD"], cwd=root,
+    done = subprocess.run(["git", "diff", "--name-only", "--no-renames", f"{base}...HEAD"], cwd=root,
                           capture_output=True, text=True)
     if done.returncode != 0:
         raise gate.GateError(f"cannot compare HEAD with {base}: {done.stderr.strip()} Run git fetch.")
