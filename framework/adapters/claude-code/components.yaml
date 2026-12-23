@@ -224,6 +224,10 @@ components:
         name: Oracles
         needs: oracles                       # not rendered if the repo config has oracles: none (D130)
         template: workflows/steps/oracles.yml
+      - id: k27
+        name: K27 required tests
+        needs: testing                       # not rendered if the repo config has testing: none (D163)
+        template: workflows/steps/k27-tests.yml
       - id: k13
         name: K13 secret scan
         when: {check: K13}

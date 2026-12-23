@@ -1,0 +1,7 @@
+      # K27 blocks after the person approves docs/testing-strategy.md (D163). testing: none turns this step off.
+      - name: $step_name
+$gate_if
+        env:
+          BASE_REF: $${{ github.base_ref }}
+        run: |
+          "$${RUNNER_TEMP}/stone/bin/stone" check-tests --base "origin/$${BASE_REF}" --format github
