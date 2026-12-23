@@ -1,7 +1,7 @@
 {
   "name": "cornerstone",
-  "version": "0.10.7",
-  "description": "Skills for Cornerstone setup, project setup, ticket and PR delivery, offload to OpenCode, and Simplified Technical English writing.",
+  "version": "1.0.0",
+  "description": "Skills for the Cornerstone workflow: shape, ship, test strategy, setup, release coordination, offload to OpenCode, and Simplified Technical English writing.",
   "author": {
     "name": "Brandon Blankenstein"
   },

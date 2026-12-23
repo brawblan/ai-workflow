@@ -1,50 +1,13 @@
-# Cornerstone repo config for this repo. Fields: framework/customization.md.
-framework_version: 1.13.0           # this repo renders from its own framework/ folder
-framework_commit: "8131d9857f181061ebf44b35f89ebf45fc469d5c"  # the commit of the tag. G3 installs stone from it.
-harness: claude-code
-model_profile: claude-5
-spec_tool: plain
-protect_instruction_files: true    # K6 and the hook protect AGENTS.md and CLAUDE.md files (D87)
-instruction_text:                  # K22 allows these in an instruction file (D89)
-  hosts: [brawblan.github.io]
-profiles: [single-ticket]
+# Cornerstone config of this repo. The keys are in framework/README.md.
+framework_version: 2.0.0
 branches:
   integration: dev
   main: main
-commands:                          # from AGENTS.md. No lint, type check, or acceptance command yet.
-  install: pip install ./stone
-  test_unit: python stone/tests/run_parallel.py -q
-  all_checks: python stone/tests/run_parallel.py -q && stone check && stone check-writing --diff origin/dev
+check: bash check.sh # CI runs the same script
+docs_check: bash check.sh # for a docs change, the script skips the unit tests by itself
+roles: [reviewer, tester]
 paths:
-  source: [stone/src/]
-  tests: [stone/tests/]                         # protected for the implementer
-  checks: [.github/workflows/, .cornerstone/checks/]
-  plans: docs/plans/
-limits:
-  pr_changed_lines: 600
-  function_lines: 60
-  cyclomatic: 10
-  mutation_score_changed_code: 0.6
-owners:
-  default: brawblan
-  solo: true                       # one human fills all human roles
-modes_allowed: [agent-centric, hybrid, human-centric]
-writing:
-  standard: ste
-  max_words_procedure: 20
-  max_words_description: 25
-checks:
-  links:
-    paths: [AGENTS.md, CLAUDE.md, README.md, .claude, .github, docs, evals, framework, global, plugins, stone, website, packs/README.md] # Repo docs only. packs/ is vendored (#124)
-waivers: []
-offload:                          # D139: small checkable tasks go to the executor. Adds a section to docs/coordinator-rules.md.
-  executor: OpenCode
-  skill: opencode-offload
-oracles: [stone/tests/oracles/]   # stone check-oracles (D126). The pilot is K21 (docs/plans/oracles.md).
-packs: none                      # this repo holds the packs, so it does not render them into itself (D129)
-accessibility_plugin: none        # this repo does not render the accessibility plugin into itself (D131)
-code_index:                       # one line per role: the session hook syncs the index, and AGENTS.md holds the same line (T2)
-  command: codegraph
-  rule: |
-    - If `codegraph` is on PATH, use `codegraph explore "<question>"` before you search or read code.
-  build: codegraph sync
+  tests: [stone/tests/]
+  links: [AGENTS.md, CLAUDE.md, README.md, docs, framework, plugins/cornerstone/skills, stone/README.md]
+oracles: [stone/tests/oracles/] # a change to an existing oracle needs the owner's yes
+ci: none # .github/workflows/stone.yml is written by hand, because it tests stone itself

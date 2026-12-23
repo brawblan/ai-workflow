@@ -16,11 +16,8 @@ Not all tools load all parts of a skill in the same way. Test a skill before you
 
 ## OpenCode
 
-[TO CONFIRM] OpenCode reads `AGENTS.md` in the repo root and `~/.config/opencode/AGENTS.md`.
-
-[TO CONFIRM] Copy a skill folder to `.opencode/skills/<name>/`.
-
-See the [OpenCode adapter](../../framework/adapters/opencode.md) for its support status and other unproven facts.
+`stone render` writes the roles and the skills for OpenCode if the config has `hosts: [opencode]`. OpenCode reads
+`AGENTS.md` in the repo root, and the skills in `.claude/skills/`.
 
 ## Instructions file (AGENTS.md)
 

@@ -1,5 +1,5 @@
-"""Tests for the pre-push hook (D142). Render writes the hook from framework_version 1.12.0. `stone hook
-install` sets core.hooksPath. A push runs the hook, and the hook runs `stone verify`."""
+"""Tests for the pre-push hook. `stone hook install` sets core.hooksPath. A push runs the hook, and the hook runs
+`stone verify`."""
 
 from __future__ import annotations
 
@@ -12,32 +12,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import yaml
+from stone import cli, hooks
 
-from stone import cli, hooks, render
-
-REPO = Path(__file__).resolve().parents[2]
-FRAMEWORK = REPO / "framework"
 CONFIG = ".cornerstone/config.yaml"
-MANIFEST = ".cornerstone/manifest.yaml"
 SHA = "1" * 40
 ZERO = "0" * 40
-BASE = """framework_version: "{version}"
-harness: claude-code
-model_profile: claude-5
-profiles: [single-ticket]
-branches: {{integration: dev, main: main}}
-commands:
-  install: pip install .
-  test_unit: python -m unittest
-  all_checks: make check-everything
-paths:
-  tests: [spec-tests/]
-  checks: [ci-checks/]
-  plans: docs/plans/
-owners: {{default: octocat}}
-packs: none
-"""
 STUB = '#!/bin/sh\necho "$@" >> "LOG"\nexit "${STUB_EXIT:-0}"\n'
 
 
@@ -55,7 +34,7 @@ def write_hook(root: Path, run_bit: bool = True) -> None:
     """Write the hook file the way render does, with or without the run bit."""
     path = root / hooks.PATH
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(hooks.script(), encoding="utf-8")
+    path.write_text(hooks.SCRIPT, encoding="utf-8")
     path.chmod(0o755 if run_bit else 0o644)
 
 
@@ -67,42 +46,11 @@ class TempCase(unittest.TestCase):
         return Path(tmp.name)
 
 
-class RenderTest(TempCase):
-    def setUp(self) -> None:
-        self.root = self.temp_dir()
-        (self.root / ".cornerstone").mkdir()
-
-    def render_at(self, version: str) -> None:
-        """Write a config with the version and render the repo."""
-        (self.root / CONFIG).write_text(BASE.format(version=version), encoding="utf-8")
-        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
-            render.render(self.root, FRAMEWORK)
-
-    def component_ids(self) -> set[str]:
-        """Return the ids of the components in the manifest."""
-        data = yaml.safe_load((self.root / MANIFEST).read_text(encoding="utf-8"))
-        return {entry["id"] for entry in data["components"]}
-
-    def test_1_12_0_writes_the_hook_with_the_run_bit(self) -> None:
-        self.render_at("1.12.0")
-        path = self.root / hooks.PATH
-        text = path.read_text(encoding="utf-8")
-        self.assertTrue(text.startswith("#!/bin/sh\n"))
-        self.assertIn("stone verify", text)
-        self.assertTrue(os.access(path, os.X_OK))
-        self.assertIn(hooks.ID, self.component_ids())
-
-    def test_1_11_0_writes_no_hook_and_no_component(self) -> None:
-        self.render_at("1.11.0")
-        self.assertFalse((self.root / hooks.PATH).exists())
-        self.assertNotIn(hooks.ID, self.component_ids())
-
-
 class ScriptTest(TempCase):
     def setUp(self) -> None:
         self.folder = self.temp_dir()
         self.hook = self.folder / "pre-push"
-        self.hook.write_text(hooks.script(), encoding="utf-8")
+        self.hook.write_text(hooks.SCRIPT, encoding="utf-8")
         self.stub_dir = self.folder / "stub"
         self.stub_dir.mkdir()
         self.log = self.folder / "log.txt"
@@ -188,7 +136,7 @@ class CliTest(TempCase):
         root = self.temp_dir()
         init_repo(root)
         (root / ".cornerstone").mkdir()
-        (root / CONFIG).write_text('framework_version: "1.12.0"\n', encoding="utf-8")
+        (root / CONFIG).write_text('framework_version: 2.0.0\ncheck: make check\n', encoding="utf-8")
         write_hook(root)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

@@ -1,9 +1,8 @@
-# The docs site: build it on each PR (the check `build` is required), and deploy it to GitHub Pages on a release tag.
+# The docs site: deploy it to GitHub Pages on a release tag. check.sh builds the site for each PR.
 # A manual run on main also deploys it, for a docs change between releases (D75).
 name: pages
 
 on:
-  pull_request:
   push:
     tags: ['v*']
   workflow_dispatch:
@@ -28,14 +27,10 @@ jobs:
       - name: Install
         run: pip install -r website/requirements.txt
 
-      - name: Hook tests
-        run: python -m unittest discover -s website/tests
-
       - name: Build
         run: mkdocs build --strict
 
-      - if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: website/build
 

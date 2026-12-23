@@ -1,0 +1,1 @@
+../../../../../../../plugins/cornerstone/skills/test-strategy/references/principles.md

@@ -27,7 +27,7 @@ def _versions(name: str) -> list[str]:
 def _hint(name: str) -> str:
     return (
         f"{name}: update the 'Version X.Y.Z.' line "
-        "(step 3 of the release checklist in framework/versioning.md)."
+        "with release.sh."
     )
 
 

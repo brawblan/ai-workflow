@@ -1,7 +1,7 @@
 # The Cornerstone docs site. Build: pip install -r website/requirements.txt && mkdocs build --strict
 # website/content/ mirrors the repo folders with symlinks, so the relative links in the docs work.
 site_name: Cornerstone
-site_description: A tool-neutral framework for agent-assisted software delivery
+site_description: One yes, one check, and proof that is not the agent's own word
 site_url: https://brawblan.github.io/ai-workflow/
 repo_url: https://github.com/brawblan/ai-workflow
 repo_name: brawblan/ai-workflow
@@ -12,17 +12,9 @@ site_dir: website/build
 hooks:
   - website/hooks.py
 
-exclude_docs: |
-  framework/adapters/*/templates/
-  /evals/*
-  !/evals/README.md
-
-# Reports and plans are built and linkable, but the nav has no section for them.
+# The archive is built and linked, but it is not in the menu.
 not_in_nav: |
-  /docs/reports/*
-  /docs/plans/*
-  /docs/editor/*
-  /docs/coordinator-rules.md
+  /docs/archive/*
 
 theme:
   name: material
@@ -79,71 +71,15 @@ validation:
 
 nav:
   - Home: index.md
+  - Overview: framework/README.md
   - Guides:
-      - docs/guides/README.md
-      - Start a project: docs/guides/start-a-project.md
-      - Add Cornerstone to a repo: docs/guides/add-to-a-repo.md
-      - Set up Cornerstone with OpenCode: docs/guides/set-up-opencode.md
-      - Offload small tasks to OpenCode: docs/guides/offload-to-opencode.md
-      - Verify before you push: docs/guides/verify-before-push.md
-      - Migrate to Cornerstone: docs/guides/migrate.md
-      - Make a small change: docs/guides/small-change.md
-      - Fix a bug: docs/guides/fix-a-bug.md
-      - Build a feature: docs/guides/build-a-feature.md
-      - Triage bug reports: docs/guides/bug-triage.md
-      - Audit an area of the code: docs/guides/code-audit.md
-      - Run a spike: docs/guides/spike.md
-      - Upgrade a dependency: docs/guides/dependency-upgrade.md
-      - Refresh an adapter: docs/guides/adapter-refresh.md
-      - Compare models with evals: docs/guides/compare-models.md
-      - Refactor or migrate: docs/guides/refactor-migration.md
-      - Upgrade Cornerstone: docs/guides/upgrade-cornerstone.md
-      - Run the roles: docs/guides/run-the-roles.md
-      - Use the code index: docs/guides/code-index.md
-      - Add accessibility-agents: docs/guides/add-accessibility-agents.md
-  - Framework:
-      - framework/README.md
-      - Principles: framework/principles.md
-      - Vocabulary: framework/vocabulary.md
-      - Workflow model: framework/workflow-model.md
-      - Gates: framework/gates.md
-      - Versioning: framework/versioning.md
-      - Change the framework: framework/contributing.md
-      - Checks: framework/checks.md
-      - Modes: framework/modes.md
-      - Profiles:
-          - framework/profiles/README.md
-          - Full project: framework/profiles/full-project.md
-          - App slice: framework/profiles/app-slice.md
-          - Single ticket: framework/profiles/single-ticket.md
-          - Bug triage: framework/profiles/bug-triage.md
-          - Debugging: framework/profiles/debugging.md
-          - Code audit: framework/profiles/code-audit.md
-          - Refactor or migration: framework/profiles/refactor-migration.md
-          - Dependency upgrade: framework/profiles/dependency-upgrade.md
-          - Adapter refresh: framework/profiles/adapter-refresh.md
-          - Spike: framework/profiles/spike.md
-          - Profile template: framework/profiles/_template.md
-      - Lifecycle: framework/lifecycle.md
-      - Testing: framework/testing.md
-      - Writing: framework/writing.md
-      - Customization: framework/customization.md
-      - Adapters:
-          - Contract: framework/adapters/contract.md
-          - Claude Code: framework/adapters/claude-code.md
-          - Claude Code on a developer machine: framework/adapters/claude-code/local-hardening.md
-          - OpenCode: framework/adapters/opencode.md
-          - Spec tools: framework/adapters/spec-tools.md
-      - Generator: framework/generator/design.md
+      - Use oracles: docs/guides/use-oracles.md
+      - Move a repo from 1.x: docs/guides/move-to-2.md
+      - Offload to OpenCode: docs/guides/offload-to-opencode.md
+      - Write with STE: docs/tips/writing-with-ste.md
+      - Use the skills in other tools: docs/tips/other-tools.md
   - stone CLI: stone/README.md
-  - Evals: evals/README.md
-  - Research:
-      - Evidence dossier: docs/research/dossier.md
-      - OpenCode Go models: docs/research/opencode-go-models.md
-      - Premium model matrix: docs/research/premium-model-matrix.md
-  - Tips:
-      - docs/tips/README.md
-      - Spec-driven development: docs/tips/spec-driven-development.md
-      - Writing with STE: docs/tips/writing-with-ste.md
-      - Other tools: docs/tips/other-tools.md
-      - Model matrix runbook: docs/tips/model-matrix-runbook.md
+  - Project:
+      - Decisions: framework/decisions.md
+      - Versions and releases: framework/versioning.md
+      - Evidence: docs/research/dossier.md

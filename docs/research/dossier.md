@@ -20,7 +20,7 @@ the workflow profiles where it applies, and the framework principle that it supp
 | BT | Bug triage | SP | Spike or prototype |
 | DB | Debugging | ALL | All profiles |
 
-- `P1` to `P12` are the principles in [framework/principles.md](../../framework/principles.md).
+- `P1` to `P12` are the principles in framework/principles.md (1.x).
 
 ## 1. Findings by theme
 
@@ -193,16 +193,16 @@ the workflow profiles where it applies, and the framework principle that it supp
 
 | # | Conflict | Resolution in the framework |
 | --- | --- | --- |
-| 1 | Iterate on a plan artifact [S3] **against** skip plan mode and log decisions after [S2] [S10]. | The profile decides. Large scope (FP, AS, RM) uses a plan artifact and gate G2. Small scope uses a decision log. See [gates.md](../../framework/gates.md). |
+| 1 | Iterate on a plan artifact [S3] **against** skip plan mode and log decisions after [S2] [S10]. | The profile decides. Large scope (FP, AS, RM) uses a plan artifact and gate G2. Small scope uses a decision log. See gates.md (1.x). |
 | 2 | The implementer writes tests [S2] **against** tests from the same session only agree with the code [S1] [S4]. | Tests ship in the same workflow and PR. A separate tester role writes them in a fresh session. The implementer cannot change test files. A check enforces this. See P2. |
 | 3 | Separate sessions improve review [S10] **against** independent sub-agent audits scored worse [S4]. | Risk: separation alone is not enough. The pipeline, not a prompt, must start the tester. Measure the tester with mutation score and acceptance tests. Eval the tester role. |
 | 4 | Agent makers recommend generated context files **against** generated files decreased success [S5]. | The generator renders human-written templates and repo facts only. It does not write free LLM prose into the instruction file. |
 | 5 | Avoid memories [S2] **against** write structured notes [S8] [S7]. | Notes are allowed only as versioned repo files (plan, progress, decision log). Hidden harness memory is not a source of truth. |
 | 6 | Minimal merge gates [S12] **against** three gates before human attention [S3]. | The profile and the repo risk decide. Gate G3 (checks) is always on. The human PR gate is optional only for profiles with low risk and only when the repo config allows it. |
 | 7 | Developers feel faster [S16] **against** measured slowdown [S16] [S17]. | Measure outcomes. The framework tracks lead time, rework, escaped defects, review time, and cost for each merged PR. |
-| 8 | Write no code by hand [S2] [S12] **against** the human as an active pair [S23]. | Both are valid. They are presets. The [mode](../../framework/modes.md) selects the driver of each stage. The gates do not change with the mode. |
-| 9 | Controlled language such as ASD-STE100 removes ambiguity [S1] **against** explicit text has limited, model-tied effects [S1] [S4]. | STE applies to human-facing text, where the reader is a person. Agent-facing text uses STE only where an eval shows a gain. Review time, rework, and a quarterly blind A/B decide if STE stays. See [writing.md](../../framework/writing.md). |
-| 10 | Role-based frameworks give agents personas such as analyst or product manager [S30] **against** a persona in a prompt does not improve results [S33]. | Personas describe the users of the product, not the agents. Roles stay plain jobs with instructions, tools, and permissions. See [workflow-model.md](../../framework/workflow-model.md#personas). |
+| 8 | Write no code by hand [S2] [S12] **against** the human as an active pair [S23]. | Both are valid. They are presets. The mode (1.x) selects the driver of each stage. The gates do not change with the mode. |
+| 9 | Controlled language such as ASD-STE100 removes ambiguity [S1] **against** explicit text has limited, model-tied effects [S1] [S4]. | STE applies to human-facing text, where the reader is a person. Agent-facing text uses STE only where an eval shows a gain. Review time, rework, and a quarterly blind A/B decide if STE stays. See writing.md (1.x). |
+| 10 | Role-based frameworks give agents personas such as analyst or product manager [S30] **against** a persona in a prompt does not improve results [S33]. | Personas describe the users of the product, not the agents. Roles stay plain jobs with instructions, tools, and permissions. See workflow-model.md (1.x). |
 
 ## 3. Gap analysis of this repo (brawblan/ai-workflow, v0.2.1)
 
@@ -322,7 +322,7 @@ in this repo.
 | S55 | Anthropic, Claude Code docs: [Advanced setup](https://code.claude.com/docs/en/setup.md), [Settings reference](https://code.claude.com/docs/en/settings-reference.md), [Configure permissions](https://code.claude.com/docs/en/permissions.md), [Sandboxing](https://code.claude.com/docs/en/sandboxing.md), and [VS Code](https://code.claude.com/docs/en/vs-code.md). Read 2026-10-30. This repo did not test the settings. |
 | S56 | Microsoft, [Extension Marketplace](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace) and [Command-line interface](https://code.visualstudio.com/docs/configure/command-line). Cursor, [Extensions](https://cursor.com/docs/configuration/extensions). Read 2026-10-30. |
 | S57 | Apple, [Creating Launch Daemons and Agents](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html). Microsoft, [schtasks query](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-query). systemd, [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html). OpenBSD, [ssh-keygen](https://man.openbsd.org/ssh-keygen). Read 2026-10-30. |
-| S58 | [OpenCode docs: models](https://opencode.ai/docs/models/) and [agents](https://opencode.ai/docs/agents/), read 2026-11-08, plus [OpenCode Go](https://opencode.ai/docs/go), read 2026-11-09. The #302 pilot tested the facts on OpenCode 2.2.6 ([report](../reports/2026-11-08-opencode-role-eval-pilot.md)). |
+| S58 | [OpenCode docs: models](https://opencode.ai/docs/models/) and [agents](https://opencode.ai/docs/agents/), read 2026-11-08, plus [OpenCode Go](https://opencode.ai/docs/go), read 2026-11-09. The #302 pilot tested the facts on OpenCode 2.2.6 (report (1.x)). |
 | S59 | A YouTube short that the owner gave as the source of the K25 idea: [youtube.com/shorts/Kfg1XeS8o-w](https://youtube.com/shorts/Kfg1XeS8o-w). The owner gave the link on 2026-11-11. This repo could not read the page, because it returned no title, no description, and no transcript. This repo draws no finding from it. It records only where the idea came from. |
 | S60 | TanStack, [Oracles overview](https://tanstack.com/oracles/latest/docs/overview), read 2026-12-04. Vendor documentation for an alpha project, JavaScript and TypeScript first. This repo did not test the tool. |
 | S61 | Lydia Hallie, [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/), 2026-12-16. Vendor blog. Read 2026-12-23 from a cached copy of 2026-12-22. |
