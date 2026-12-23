@@ -1,4 +1,4 @@
-framework_version: 1.12.2
+framework_version: 1.13.0
 components:
   - id: check.k22
     kind: check
@@ -58,7 +58,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .github/workflows/cornerstone-checks.yml
-    hash: 0bea3259bf71e6b7e32d562b3ed5e82486a638f6a7bb85996f7813ce1731846c
+    hash: e2f99c81593e51c2596bbbc2df71795492ae6da7362939f82c44eb141784a4e6
   - id: doc.coordinator-rules
     kind: doc
     purpose: "Rules for the sessions that a coordinator starts: the PR flow, the local checks, and who approves what."
@@ -73,7 +73,7 @@ components:
     review_by: "2027-06-07"
     files:
       - docs/coordinator-rules.md
-    hash: ff6595984ba4432897125ddedd981f3b6e0fa55f2fcd1cc6ecaa09c8f70ee4b3
+    hash: b465f90e70d32ea8b279bdb3d011b612db7fb64c803f49af3a1ef4b078e8c27e
   - id: hook.path-match
     kind: hook
     purpose: Match a path against paths.tests and paths.checks. The hook and K6 import it.
@@ -118,7 +118,7 @@ components:
     review_by: "2027-04-17"
     files:
       - .cornerstone/hooks/protect-paths.py
-    hash: 83f41337c118b594e5b1c05dbe1f4f69685d16027154aa6455d94eb66d922690
+    hash: 5ae4fdb79b92c296453eb83ec68dc24fc019c3b2973412bf3b5a1012cb409ead
   - id: hook.settings
     kind: hook
     purpose: Register the protected-path hook in the harness settings. Other keys stay as they are.
