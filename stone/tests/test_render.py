@@ -182,7 +182,7 @@ class MoveFromVersion1Test(Repo):
         self.old("skill.mine", {".claude/skills/mine/SKILL.md": "mine\n"}, source="repo")
         code, out = self.move()
         self.assertEqual(code, 2, out)
-        self.assertIn("changed by a person: .claude/agents/planner.md", out)
+        self.assertIn("--force deletes it: .claude/agents/planner.md", out)
         self.assertEqual(self.read(".claude/agents/planner.md"), "changed\n")
         self.assertEqual(self.read(".claude/skills/mine/SKILL.md"), "mine\n")
         self.assertEqual(self.stone("render")[0], 2)

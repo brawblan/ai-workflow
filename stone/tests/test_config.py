@@ -47,7 +47,7 @@ class ProblemsTest(unittest.TestCase):
         cases = [("framework_version", 2.0), ("framework_commit", "abc"), ("hosts", ["codex"]), ("hosts", []),
                  ("roles", ["planner"]), ("check", ""), ("check", ["npm test"]), ("oracles", "tests/oracles/"),
                  ("testing", "strict"), ("verify.node", 24), ("verify.clean_worktree", "no"), ("ci.runs_on", "a b"),
-                 ("ci.env", {"A": "${{ secrets.B }}"}), ("ci.env", {"A B": "1"}), ("ci.secrets", ["${{ x }}"]),
+                 ("ci.env", {"A": "${{ secrets.B }}"}), ("ci.env", {"A B": "1"}), ("ci.secrets", ["${{ x }}"]), ("ci.secrets", ["BASE_REF"]), ("ci.env", {"BASE_REF": "x"}),
                  ("ci.steps", [step]), ("ci.steps", [{"run": "a", "uses": f"a/b@{SHA}"}]), ("ci.steps", [{"if": "x"}]),
                  ("profiles", ["single-ticket"]), ("ci.setup", {}), ("paths.source", ["src/"])]
         for key, value in cases:

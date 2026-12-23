@@ -95,6 +95,21 @@ class VerifyTest(Repo):
         self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
         self.assertEqual(self.stone("verify", "--in-place")[0], 1)
 
+    def test_in_place_a_new_code_file_is_not_a_docs_change(self) -> None:
+        command, runs = self.count("true")
+        self.write(CONFIG, BASE.replace("echo the check ran", command))
+        self.commit()
+        self.git("update-ref", "refs/remotes/origin/dev", "HEAD")
+        self.write("docs/a.md", "a\n")
+        self.write("src/new.txt", "x\n")
+        self.assertEqual(self.stone("verify", "--in-place")[0], 0)
+        self.assertTrue(runs.exists())
+
+    def test_ci_runs_in_the_checkout(self) -> None:
+        self.check_command("test -e built.txt")
+        self.write("built.txt", "a setup step of the job made this\n")
+        self.assertEqual(self.stone("verify", "--ci")[0], 0)
+
     def test_clean_worktree_false_runs_in_place(self) -> None:
         self.check_command("test -e new.txt", "verify: {clean_worktree: false}\n")
         self.write("new.txt", "x\n")
