@@ -169,13 +169,13 @@ def render(root: Path, check: bool = False, force: bool = False) -> int:
         print(f"note: {note}")
     if check:
         return 1 if result.write or result.remove or result.changed else 0
-    for path, text in result.write.items():
+    for path in result.remove:
+        _delete(root, path)
+    for path, text in result.write.items():  # the manifest is the last one, so a run that stops can start again
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_bytes(text.encode("utf-8"))
         if path == hooks.PATH:
             (root / path).chmod(0o755)
-    for path in result.remove:
-        _delete(root, path)
     print(f"stone render: {len(result.write)} written, {len(result.remove)} removed, {len(result.same)} the same.")
     if result.changed:
         print("Render left each file that a person changed. Move the change into your own file, or use --force.")
