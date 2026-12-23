@@ -194,25 +194,26 @@ class OracleGuardTest(unittest.TestCase):
         self.git("merge", "-q", "--no-edit", "work")
         self.assertEqual(self.failures(), [])
 
-    def test_a_changed_oracle_that_exits_does_not_end_the_command_with_0(self) -> None:
+    def test_a_yes_for_a_path_in_another_case_does_not_pass(self) -> None:
         self.branch()
-        self.write(ORACLE, "raise SystemExit(0)\n")
-        self.commit("test: exit")
-        for args in ((), ("--base", "dev")):
-            with self.subTest(args), contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(cli.main(["check-oracles", "--root", str(self.root), *args]), 1)
+        self.write(ORACLE, "x = 3\n")
+        self.commit(f"test: change\n\nOracle-change: {ORACLE.upper()} The owner said yes.")
+        self.assertEqual(len(self.failures()), 1)
 
-    def test_the_command_fails_only_with_the_base(self) -> None:
-        self.write(ORACLE, "x = 3\n")  # not a full oracle, so the runner reports 1 failure of its own
-        self.base_config("oracles: none\n")
-        self.git("checkout", "-q", "HEAD~1")
-        self.git("checkout", "-q", "-b", "work")
-        self.write(CONFIG, "oracles: none\n")
-        self.commit("chore: turn the oracles off")
-        for args, code in (((), 0), (("--base", "HEAD~1"), 1)):
-            with self.subTest(args), contextlib.redirect_stdout(io.StringIO()) as out:
-                self.assertEqual(cli.main(["check-oracles", "--root", str(self.root), *args]), code)
-            self.assertEqual("oracle guard: FAIL" in out.getvalue(), bool(code))
+    def test_an_oracle_in_any_language_is_guarded(self) -> None:
+        self.write("tests/oracles/deep/cart.spec.ts", "expect(1)\n")
+        self.commit("test: cart")
+        self.branch()
+        self.write("tests/oracles/deep/cart.spec.ts", "expect(2)\n")
+        self.commit("test: change")
+        self.assertEqual(len(self.failures()), 1)
+
+    def test_the_command_gives_1_for_a_change(self) -> None:
+        self.branch()
+        for text, code in (("def model(case):\n    return case * 2\n", 0), ("x = 3\n", 1)):
+            self.write(ORACLE, text)
+            with self.subTest(text), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cli.main(["check-oracles", "--root", str(self.root), "--base", "dev"]), code)
 
 
 if __name__ == "__main__":

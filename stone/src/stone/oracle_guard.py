@@ -14,14 +14,23 @@ from __future__ import annotations
 
 import re
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
 
-from stone.oracles_check import CONFIG, CONFIG_KEY, DEFAULT_FOLDER, OFF, Line, OracleError, oracle_value
+from stone.config import CONFIG, DEFAULT_ORACLES, OFF, ConfigError, read
 
+KEY = "oracles"
 TRAILER = "Oracle-change"
+
+
+@dataclass(frozen=True)
+class Line:
+    """One output line. 'failed' is True if the line makes the check fail."""
+    text: str
+    failed: bool
 
 
 class GuardError(Exception):
@@ -44,27 +53,31 @@ def _value_at(root: Path, commit: str) -> Any:
         config = yaml.safe_load(_git(root, "show", f"{commit}:{CONFIG.as_posix()}"))
     except yaml.YAMLError as error:
         raise GuardError(f"{CONFIG} at {commit[:12]} is not valid YAML: {error}") from error
-    return config.get(CONFIG_KEY) if isinstance(config, dict) else None
+    return _value(config)
+
+
+def _value(config: Any) -> Any:
+    return config.get(KEY) if isinstance(config, dict) else None
 
 
 def folders_of(value: Any) -> list[str]:
     """The folders of a value of the 'oracles' key, each with one '/' at the end."""
     if value is None:
-        return [DEFAULT_FOLDER]
+        return [DEFAULT_ORACLES]
     if value == OFF:
         return []
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
-        raise GuardError(f"{CONFIG}: '{CONFIG_KEY}' must be none, or a list of folders.")
+        raise GuardError(f"{CONFIG}: '{KEY}' must be none, or a list of folders.")
     return [f"{PurePosixPath(item)}/" for item in value]
 
 
 def touched(root: Path, fork: str) -> dict[str, str]:
     """Return {path: what the branch does to it} for each oracle of the commit where the branch started.
 
-    The new state is the checkout, as for the runner. So an edit that is not committed fails too.
+    The new state is the checkout. So an edit that is not committed fails too.
     """
     old_folders = folders_of(_value_at(root, fork))
-    new_folders = folders_of(oracle_value(root))
+    new_folders = folders_of(_value(read(root)))
     old_files = _git(root, "ls-tree", "-r", "-z", "--name-only", fork, "--", *old_folders) if old_folders else ""
     if not old_files:
         return {}
@@ -88,7 +101,7 @@ def run(root: Path, base: str) -> list[Line]:
         fork = _git(root, "merge-base", base, "HEAD").strip()
         changes = touched(root, fork)
         messages = _git(root, "log", "--format=%B", f"{base}..HEAD")
-    except (GuardError, OracleError) as error:
+    except (GuardError, ConfigError) as error:
         return [Line(f"oracle guard: FAIL: {error}", True)]
     lines = [Line(f"oracle guard: {path} {what}, with a recorded yes.", False) if has_yes(messages, path) else
              Line(f"oracle guard: FAIL: {path} {what}. Ask the person first. Say what the oracle no longer expects. "

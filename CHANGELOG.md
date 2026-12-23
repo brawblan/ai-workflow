@@ -1,0 +1,26 @@
+# Changelog
+
+The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-workflow/releases).
+
+## 2.0.0 (unreleased)
+
+A rebuild from the core. Each repo must change its config: follow the
+[guide for the move](https://github.com/brawblan/ai-workflow/blob/main/docs/guides/move-to-2.md).
+
+**New**
+
+- `stone verify` is the one check. The pre-push hook and CI run the same command.
+- The oracle guard. A branch that edits, moves, or deletes an existing oracle fails, unless a commit has the trailer
+  `Oracle-change: <path> <the person's words>`. It works for each test language.
+- The skills `shape` and `ship`. `stone render` copies them into the repo.
+- One CI job that runs only for a ready PR, one time, on the runner that you name.
+- The first `stone render` of 2.x removes the files that 1.x wrote and nobody changed.
+
+**Removed**
+
+- Profiles, modes, gates, triggers, specs, personas, waivers, and approvals.
+- The checks of labels, headings, PR text, writing, and change size.
+- The hooks that stopped edits and commands, and the roles shaper, planner, implementer, and investigator.
+- `stone run`, `eval`, `usage`, `upgrade`, `release`, `deliver`, `approval`, `pr-create`, `check-host`, and `check-writing`.
+- The skill packs, the accessibility plugin, and the code index.
+- The skills `project-setup` (now in `setup`) and `ticket-delivery` (now `ship`).

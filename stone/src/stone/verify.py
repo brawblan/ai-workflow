@@ -1,174 +1,103 @@
-"""`stone verify`: run the checks of the repo in a clean worktree, with a retry, a log, and a short report (D142)."""
+"""`stone verify`: the one check of a repo. An agent runs it before a push, and CI runs the same command.
+
+It runs three steps and stops at the first failure: the oracle guard, the required tests (K27), and the
+command of the `check` key. A change that has only files under docs/ runs `docs_check` in place of `check`,
+or no command if the repo has no `docs_check`.
+"""
 
 from __future__ import annotations
 
-import argparse
 import contextlib
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from stone import gate, tests_check
+from stone import __version__, oracle_guard, tests_check
+from stone.config import ConfigError, default_base, load, section
 
-KEY = "verify"
-FIELDS = ("command", "node", "tz", "clean_worktree")
-FORMS = "Use a map with the keys command, node, tz, and clean_worktree."
 DEFAULT_NODE = "24"
 DEFAULT_TZ = "UTC"
 TAIL_LINES = 40
 DOCS_FOLDER = "docs/"
-NODE_VERSION = re.compile(r"^\d+(\.\d+){0,2}$")
+SOURCE = "git+https://github.com/brawblan/ai-workflow"
 
 
-@dataclass(frozen=True)
-class Settings:
-    """The values of one run. Each comes from `verify`, or from its default."""
-
-    command: str
-    node: str
-    node_set: bool  # True if the repo config names the Node version. Then a missing Node is an error.
-    tz: str
-    clean: bool
+class VerifyError(Exception):
+    """The run cannot start."""
 
 
-@dataclass(frozen=True)
-class Step:
-    name: str
-    command: str
+def _git(root: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, errors="surrogateescape")
+    if done.returncode != 0:
+        raise VerifyError(f"git {args[0]} failed: {done.stderr.strip()}")
+    return done.stdout
 
 
-@dataclass
-class Outcome:
-    """The result of one step."""
-
-    step: Step
-    passed: bool
-    seconds: float
-    attempts: int
-    output: str
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", text)[:3])
 
 
-def problems(config: dict[str, Any]) -> list[str]:
-    """Return the problems of the `verify` key."""
-    if KEY not in config:
-        return []
-    section = config[KEY]
-    if not isinstance(section, dict):
-        return [f"The {KEY} value is not valid. {FORMS}"]
-    found = [f"'{KEY}.{key}' is not a key. Use command, node, tz, or clean_worktree."
-             for key in sorted(set(section) - set(FIELDS), key=str)]
-    found += [f"'{KEY}.{key}' must be a text." for key in ("command", "tz") if key in section and not _text(section[key])]
-    return found + _node_and_clean_problems(section)
-
-
-def _text(value: Any) -> bool:
-    return isinstance(value, str) and bool(value.strip())
-
-
-def _node_and_clean_problems(section: dict[str, Any]) -> list[str]:
-    found = []
-    if "node" in section and not (isinstance(section["node"], str) and NODE_VERSION.match(section["node"])):
-        found.append(f"'{KEY}.node' must be a version in quotes, for example \"24\".")
-    if "clean_worktree" in section and not isinstance(section["clean_worktree"], bool):
-        found.append(f"'{KEY}.clean_worktree' must be true or false.")
-    return found
-
-
-def command_of(config: dict[str, Any]) -> str:
-    """Return the command of a run: `verify.command`, else `commands.all_checks`, else an empty text."""
-    section = config.get(KEY)
-    own = section.get("command") if isinstance(section, dict) else None
-    return str(own or (config.get("commands") or {}).get("all_checks") or "").strip()
-
-
-def tz_of(config: dict[str, Any]) -> str:
-    """Return the time zone of a run: `verify.tz`, else UTC."""
-    section = config.get(KEY)
-    return str(section.get("tz") or DEFAULT_TZ) if isinstance(section, dict) else DEFAULT_TZ
-
-
-def settings(config: dict[str, Any]) -> Settings:
-    """Return the settings of a run. Raise GateError if the repo has no command to run."""
-    if found := problems(config):
-        raise gate.GateError(found[0])
-    section = config.get(KEY) or {}
-    command = command_of(config)
-    if not command:
-        raise gate.GateError(f"{gate.CONFIG}: no command to run. Set 'commands.all_checks' or '{KEY}.command'.")
-    return Settings(command, section.get("node", DEFAULT_NODE), "node" in section,
-                    section.get("tz", DEFAULT_TZ), section.get("clean_worktree", True))
-
-
-def stone_command(*args: str) -> str:
-    """Return a shell command that runs this `stone`, so a clean worktree uses the same code."""
-    return " ".join([shlex.quote(sys.executable), "-m", "stone", *(shlex.quote(arg) for arg in args)])
-
-
-def docs_steps(base: str) -> list[Step]:
-    """Return the checks for a change that has only files under docs/. The unit suite does not run."""
-    return [Step("stone check", stone_command("check")),
-            Step("K17 writing", stone_command("check-writing", "--diff", base, "--mode", "block")),
-            Step("R1 to R4 rules", stone_command("check-rules", "--base", base))]
-
-
-def command_steps(command: str) -> list[Step]:
-    """Return one step for each command that a top-level '&&' joins. A command that cannot split stays one step."""
-    return [Step(part, part) for part in gate.split_commands(command)]
+def check_version(config: dict[str, Any]) -> None:
+    """Raise if this `stone` is older than the version of the repo: it can miss a check."""
+    wanted = str(config["framework_version"])
+    if _version(__version__) < _version(wanted):
+        ref = config.get("framework_commit") or f"v{wanted}"
+        raise VerifyError(f"this stone is {__version__}, and the repo needs {wanted}. Install it: "
+                          f'pip install "cornerstone-stone @ {SOURCE}@{ref}#subdirectory=stone"')
 
 
 def changed_files(root: Path, base: str) -> list[str]:
-    """Return the files that HEAD changes since the merge base with `base`."""
-    done = subprocess.run(["git", "diff", "--name-only", "--no-renames", f"{base}...HEAD"], cwd=root,
-                          capture_output=True, text=True)
-    if done.returncode != 0:
-        raise gate.GateError(f"cannot compare HEAD with {base}: {done.stderr.strip()} Run git fetch.")
-    return [line for line in done.stdout.splitlines() if line]
+    """Return the files that differ from the commit where the branch started: committed, edited, and new."""
+    fork = _git(root, "merge-base", base, "HEAD").strip()
+    tracked = _git(root, "diff", "--name-only", "--no-renames", "-z", fork)
+    new = _git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    return sorted({name for name in (tracked + new).split("\0") if name})
 
 
-def docs_only(files: list[str]) -> bool:
-    return bool(files) and all(name.startswith(DOCS_FOLDER) for name in files)
+def command_of(config: dict[str, Any], files: list[str]) -> tuple[str, str]:
+    """Return the command for a change, and the line that says why."""
+    if files and all(name.startswith(DOCS_FOLDER) for name in files):
+        return config.get("docs_check", ""), f"{len(files)} file(s) changed, all under {DOCS_FOLDER}"
+    return config["check"], f"{len(files)} file(s) changed"
 
 
 def _matches(actual: str, wanted: str) -> bool:
     return actual == wanted or actual.startswith(wanted + ".")
 
 
-def node_bin(version: str, env: Mapping[str, str]) -> tuple[str, str]:
-    """Return (the folder to put first in PATH, a problem). The folder is empty if PATH has the version."""
+def node_folder(version: str, env: Mapping[str, str]) -> str | None:
+    """Return the folder to put first in PATH: "" if PATH has the version, None if this machine has none."""
     if shutil.which("node", path=env.get("PATH")):
         found = subprocess.run(["node", "--version"], env=dict(env), capture_output=True, text=True)
         if _matches(found.stdout.strip().lstrip("v"), version):
-            return "", ""
+            return ""
     nvm = Path(env.get("NVM_DIR") or Path.home() / ".nvm") / "versions" / "node"
     folders = sorted((path for path in nvm.glob("v*") if _matches(path.name.lstrip("v"), version)),
-                     key=lambda path: [int(part) for part in re.findall(r"\d+", path.name)])
-    if folders and (folders[-1] / "bin").is_dir():
-        return str(folders[-1] / "bin"), ""
-    return "", f"Node {version} is not on PATH or in {nvm}."
+                     key=lambda path: _version(path.name))
+    return str(folders[-1] / "bin") if folders and (folders[-1] / "bin").is_dir() else None
 
 
-def environment(conf: Settings, base_env: Mapping[str, str]) -> tuple[dict[str, str], str]:
-    """Return the env of the steps, and a note. The note says that the Node version is missing.
+def environment(config: dict[str, Any], base_env: Mapping[str, str]) -> dict[str, str]:
+    """Return the variables of the command: a fixed time zone, and the Node version of the repo.
 
     A Node version that the repo config names must exist. The default version does not have to.
     """
-    env = dict(base_env, TZ=conf.tz)
-    folder, problem = node_bin(conf.node, env)
+    settings = section(config, "verify")
+    env = dict(base_env, TZ=settings.get("tz", DEFAULT_TZ))
+    folder = node_folder(settings.get("node", DEFAULT_NODE), env)
     if folder:
         env["PATH"] = folder + os.pathsep + env.get("PATH", "")
-    if problem and conf.node_set:
-        raise gate.GateError(f"{problem} Install it, or change 'verify.node'.")
-    return env, problem
+    if folder is None and "node" in settings:
+        raise VerifyError(f"Node {settings['node']} is not on PATH or in nvm. Install it, or change 'verify.node'.")
+    return env
 
 
 @contextlib.contextmanager
@@ -176,12 +105,8 @@ def clean_tree(root: Path) -> Iterator[Path]:
     """Check out HEAD in a new worktree, and remove it after the run."""
     holder = Path(tempfile.mkdtemp(prefix="stone-verify-"))
     path = holder / "tree"
-    done = subprocess.run(["git", "worktree", "add", "--detach", str(path), "HEAD"], cwd=root,
-                          capture_output=True, text=True)
-    if done.returncode != 0:
-        shutil.rmtree(holder, ignore_errors=True)
-        raise gate.GateError(f"cannot make a clean worktree: {done.stderr.strip()}")
     try:
+        _git(root, "worktree", "add", "--detach", str(path), "HEAD")
         yield path
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", str(path)], cwd=root, capture_output=True)
@@ -189,98 +114,73 @@ def clean_tree(root: Path) -> Iterator[Path]:
         subprocess.run(["git", "worktree", "prune"], cwd=root, capture_output=True)
 
 
-def _once(step: Step, cwd: Path, env: dict[str, str]) -> tuple[bool, str]:
-    done = subprocess.run(step.command, cwd=cwd, env=env, shell=True, capture_output=True, text=True)
-    return done.returncode == 0, done.stdout + done.stderr
+def run_command(command: str, cwd: Path, env: dict[str, str], log: Path) -> bool:
+    """Run the command. If it fails, run it once more, because a test can be flaky. Write the output to the log."""
+    for attempt in (1, 2):
+        start = time.monotonic()
+        with open(log, "ab") as out:
+            passed = subprocess.run(command, cwd=cwd, env=env, shell=True, stdout=out,
+                                    stderr=subprocess.STDOUT).returncode == 0
+        seconds = f"{time.monotonic() - start:.0f}s"
+        if passed:
+            print(f"ok   {command} ({seconds}{', failed once before: a flaky test?' if attempt == 2 else ''})")
+            return True
+        print(f"FAIL {command} ({seconds}, run {attempt} of 2)", flush=True)
+    print("\n".join(log.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-TAIL_LINES:]))
+    return False
 
 
-def run_step(step: Step, cwd: Path, env: dict[str, str], log: Any) -> Outcome:
-    """Run a step. If it fails, run it once more. Write each run to the log."""
-    start = time.monotonic()
-    output, passed, attempts = "", False, 0
-    while attempts < 2 and not passed:
-        attempts += 1
-        passed, output = _once(step, cwd, env)
-        log.write(f"== {step.name} (run {attempts}): {'pass' if passed else 'FAIL'}\n{output}\n")
-        log.flush()
-    return Outcome(step, passed, time.monotonic() - start, attempts, output)
+def run_in_ci(command: str, cwd: Path, env: dict[str, str]) -> bool:
+    """Run the command one time, and show its output. A second run in CI costs minutes."""
+    sys.stdout.flush()
+    return subprocess.run(command, cwd=cwd, env=env, shell=True).returncode == 0
 
 
-def tail(output: str, lines: int = TAIL_LINES) -> str:
-    return "\n".join(output.strip().splitlines()[-lines:])
+def fast_checks(cwd: Path, base: str, files: list[str], fmt: str) -> bool:
+    """Run the oracle guard and the required tests. They take seconds, so they come first."""
+    lines = oracle_guard.run(cwd, base)
+    for line in lines:
+        print(line.text)
+    if any(line.failed for line in lines):
+        return False
+    return not tests_check.active(cwd, files) or tests_check.run(cwd, base, fmt) == 0
 
 
-def report(outcome: Outcome) -> str:
-    """Return the text for one step: one line if it passed, the last lines of its output if it failed."""
-    seconds = f"{outcome.seconds:.1f}s"
-    if outcome.passed:
-        flaky = " (failed once, passed on the second run)" if outcome.attempts > 1 else ""
-        return f"ok   {outcome.step.name} [{seconds}]{flaky}"
-    return f"FAIL {outcome.step.name} [{seconds}, 2 runs]\n{tail(outcome.output)}"
-
-
-def _dirty(root: Path) -> int:
-    done = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True)
-    return len(done.stdout.splitlines()) if done.returncode == 0 else 0
-
-
-def plan(root: Path, config: dict[str, Any], base: str) -> tuple[list[Step], str]:
-    """Return the steps, and the line that says why. A change with only docs/ files gets the short list."""
-    files = changed_files(root, base)
-    extra = ([Step("K27 tests", stone_command("check-tests", "--base", base))]
-             if tests_check.active(root, config, files) else [])
-    if docs_only(files):
-        return docs_steps(base) + extra, f"{len(files)} file(s) changed, all under {DOCS_FOLDER}: no unit suite."
-    return command_steps(settings(config).command) + extra, f"{len(files)} file(s) changed: all checks."
-
-
-def run(root: Path, base: str | None, log_path: Path | None, in_place: bool) -> int:
-    """Run the steps. Return 0 if all pass, 1 if a step fails. Raise GateError if the run cannot start."""
-    config = gate.load_config(root)
-    base = base or gate.default_base(config)
-    conf = settings(config)
-    steps, why = plan(root, config, base)
-    env, note = environment(conf, os.environ)
-    log_path = log_path or Path(tempfile.gettempdir()) / f"stone-verify-{datetime.now():%Y%m%d-%H%M%S}.log"
-    print(f"stone verify: base {base}. {why}")
-    if note:
-        print(f"note: {note} The run uses the Node on PATH.")
-    use_clean = conf.clean and not in_place
-    if use_clean and (count := _dirty(root)):
-        print(f"note: {count} uncommitted change(s) are not in the clean worktree. Commit them first.")
-    with contextlib.ExitStack() as stack:
-        cwd = stack.enter_context(clean_tree(root)) if use_clean else root
-        log = stack.enter_context(open(log_path, "w", encoding="utf-8"))
-        return _run_all(steps, cwd, env, log, log_path)
-
-
-def _run_all(steps: list[Step], cwd: Path, env: dict[str, str], log: Any, log_path: Path) -> int:
-    for number, step in enumerate(steps, 1):
-        outcome = run_step(step, cwd, env, log)
-        print(report(outcome))
-        if not outcome.passed:
-            print(f"log: {log_path}")
-            print(f"stone verify: FAIL at step {number} of {len(steps)}.")
-            return 1
-    print(f"log: {log_path}")
-    print(f"stone verify: pass, {len(steps)} step(s).")
-    return 0
+def verify(root: Path, base: str | None = None, in_place: bool = False, ci: bool = False) -> int:
+    """Run the check. Return 0 if it passes, and 1 if a step fails."""
+    config = load(root)
+    check_version(config)
+    base = base or default_base(config)
+    env = environment(config, os.environ)
+    in_place = in_place or ci or not section(config, "verify").get("clean_worktree", True)
+    if not in_place and _git(root, "status", "--porcelain").strip():
+        print("note: the run uses HEAD. It does not see your changes that are not committed.")
+    with contextlib.nullcontext(root) if in_place else clean_tree(root) as cwd:
+        files = changed_files(cwd, base)
+        command, why = command_of(config, files)
+        print(f"stone verify: {why} since {base}.")
+        passed = fast_checks(cwd, base, files, "github" if ci else "text")
+        if passed and command:
+            log = Path(tempfile.gettempdir()) / f"stone-verify-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}.log"
+            passed = run_in_ci(command, cwd, env) if ci else run_command(command, cwd, env, log)
+            print("" if ci else f"log: {log}")
+    print(f"stone verify: {'pass' if passed else 'FAIL'}.")
+    return 0 if passed else 1
 
 
 def add_parser(commands: Any) -> None:
-    """Add the verify command to the subparsers of the CLI."""
-    cli = commands.add_parser("verify", help="Run the checks of the repo in a clean worktree, with a retry "
-                                             "and a log. Show only the failing step (D142).")
+    cli = commands.add_parser("verify", help="Run the one check of the repo: the oracle guard, the required tests, "
+                                             "and the command of the 'check' key.")
     cli.add_argument("--root", type=Path, default=Path("."), help="Repo root. Default: '.'.")
     cli.add_argument("--base", help="The base ref. Default: origin/<branches.integration or branches.main>.")
-    cli.add_argument("--log", type=Path, help="The log file. Default: a new file in the temp folder.")
     cli.add_argument("--in-place", action="store_true",
-                     help="Run in this checkout, not in a clean worktree. It also tests uncommitted files.")
+                     help="Run in this checkout, not in a clean worktree. It also tests changes that are not committed.")
+    cli.add_argument("--ci", action="store_true", help="Run in place, one time, and show all the output.")
 
 
-def main(args: argparse.Namespace) -> int:
+def main(args: Any) -> int:
     try:
-        return run(args.root, args.base, args.log, args.in_place)
-    except gate.GateError as error:
+        return verify(args.root, args.base, args.in_place, args.ci)
+    except (VerifyError, ConfigError) as error:
         print(f"stone verify: {error}")
         return 2

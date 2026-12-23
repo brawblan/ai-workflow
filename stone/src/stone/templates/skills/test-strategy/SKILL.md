@@ -1,0 +1,1 @@
+../../../../../../plugins/cornerstone/skills/test-strategy/SKILL.md

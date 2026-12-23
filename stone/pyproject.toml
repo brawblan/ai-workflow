@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cornerstone-stone"
-version = "1.14.0"
-description = "The Cornerstone CLI: validate the framework and run framework checks."
+version = "2.0.0"
+description = "The Cornerstone CLI: protect the oracles, run the one check, and write the Cornerstone files."
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = ["PyYAML>=6.0"]
@@ -15,3 +15,6 @@ stone = "stone.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+stone = ["templates/**/*", "templates/*"]

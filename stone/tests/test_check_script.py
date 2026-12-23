@@ -39,7 +39,6 @@ class CheckScriptTests(unittest.TestCase):
         for tool in ("python", "pip", "stone", "mkdocs"):
             _write(self.root, f"build/check-venv/bin/{tool}", f'#!/bin/sh\necho "ran {tool} $*"\n')
             (self.root / f"build/check-venv/bin/{tool}").chmod(0o755)
-        _write(self.root, "stone/tests/format/check_render_format.sh", "")
         _git(self.root, "add", "-A")
         _git(self.root, "commit", "-q", "-m", "feat: base")
         for name in ("dev", "main"):
@@ -51,7 +50,7 @@ class CheckScriptTests(unittest.TestCase):
     def suite_ran(self, *args: str) -> bool:
         done = self.check(*args)
         self.assertEqual(done.returncode, 0, done.stderr)
-        return "run_parallel.py" in done.stdout
+        return "discover -q -s stone/tests" in done.stdout
 
     def test_only_a_docs_change_skips_the_suite(self) -> None:
         _write(self.root, "docs/new.md", "new\n")
@@ -78,15 +77,16 @@ class CheckScriptTests(unittest.TestCase):
         self.assertTrue(self.suite_ran())
 
     def test_a_change_of_many_files_runs_the_suite(self) -> None:
-        for number in range(1500):  # more than one pipe buffer of names, with the code first
-            _write(self.root, f"a/{'long-name-' * 8}{number}.py", "x\n")
+        for number in range(400):  # more than one pipe buffer of names, with the code first
+            _write(self.root, f"a/{'long-name-' * 20}{number}.py", "x\n")
         _git(self.root, "add", "-A")
         _git(self.root, "commit", "-q", "-m", "feat: many")
         self.assertTrue(self.suite_ran())
 
     def test_the_oracle_guard_gets_the_base_and_runs_first(self) -> None:
         ran = [line for line in self.check("origin/main").stdout.splitlines() if line.startswith("ran stone")]
-        self.assertEqual(ran[0], "ran stone check-oracles --base origin/main")
+        self.assertEqual(ran[:2], ["ran stone check-oracles --base origin/main",
+                                   "ran stone check-tests --base origin/main"])
 
     def test_a_missing_base_fails(self) -> None:
         done = self.check("origin/nope")
@@ -98,11 +98,7 @@ class CheckScriptTests(unittest.TestCase):
         done = self.check()
         self.assertEqual(done.returncode, 1)
         self.assertIn("FAIL docs site", done.stderr)
-        self.assertNotIn("run_parallel.py", done.stdout)
-
-    def test_only_a_pr_into_main_skips_k9(self) -> None:
-        self.assertNotIn("--skip-k9", self.check("origin/dev").stdout)
-        self.assertIn("check-rules --base origin/main --skip-k9", self.check("origin/main").stdout)
+        self.assertNotIn("discover -q -s stone/tests", done.stdout)
 
 
 class StoneWorkflowTests(unittest.TestCase):

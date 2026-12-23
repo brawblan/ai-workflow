@@ -13,7 +13,7 @@ Build the suite from this project, not from a template. Read
 - Find the languages, the test runner, the test folders, and the CI steps.
 - Run the tests that exist. Write down what fails and what is slow.
 - Find how a person runs the program: the commands, the test data, and the services.
-- Read the tickets, the specs, and the docs for what the program must do.
+- Read the issues and the docs for what the program must do.
 
 ## 2. Ask the person
 
@@ -46,8 +46,7 @@ approved:
 A program reads this file, so keep this form:
 
 - List only the behaviors that must be proven, usually 5 to 15. A person reads each row.
-- An ID is `<capability>.R<n>`. The capability has lower case letters, digits, and `-`. If a spec
-  already has an ID for the behavior, use it. Do not use an ID again.
+- An ID is `<capability>.R<n>`. The capability has lower case letters, digits, and `-`. Do not use an ID again.
 - A row has one test type: `unit`, `end-to-end`, `property`, `differential`, or `eval`.
 - Under `Skipped test types`, give one row and a reason for each of `end-to-end`, `property`,
   `differential`, and `mutation` that the project does not use.
@@ -56,7 +55,7 @@ A program reads this file, so keep this form:
 
 Show the strategy to the person and ask for a yes. After the yes, set `approved:` to the date
 (`YYYY-MM-DD`). Never set it without the yes. A project needs this yes one time. After the date is
-set, `stone check-tests` fails a change that leaves a row with no test.
+set, `stone verify` fails a change that leaves a row with no test (K27).
 
 A later change needs no new yes. Add a line under `## Changes` with the date, the change, and the
 reason. Do not remove or loosen a row to make a test or a check pass. Ask the person.
@@ -78,6 +77,8 @@ reason. Do not remove or loosen a row to make a test or a check pass. Ask the pe
 - **A behavior that exists:** its test passes at once. Prove that it can fail. Break the code for a
   moment, see the test fail, and put the code back.
 - Do not weaken a test to make it pass.
+- Put the few tests that define what correct means in an oracle folder of the repo (the `oracles` key, or
+  `tests/oracles/`). `stone verify` then fails a change to one of them without a recorded yes of the person.
 
 ## 6. Write the verify skill
 
@@ -102,4 +103,4 @@ Use the tools that the repo has. If it has none, these are the usual choices.
 
 ## Commit
 
-Follow the commit rules of the repo. Test folders and harness folders are often protected paths.
+Follow the commit rules of the repo. Then use the `ship` skill.
