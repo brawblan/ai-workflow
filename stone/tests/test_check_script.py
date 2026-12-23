@@ -77,6 +77,10 @@ class CheckScriptTests(unittest.TestCase):
         _git(self.root, "commit", "-q", "-m", "refactor: move")
         self.assertTrue(self.suite_ran())
 
+    def test_the_oracle_guard_gets_the_base_and_runs_first(self) -> None:
+        ran = [line for line in self.check("origin/main").stdout.splitlines() if line.startswith("ran stone")]
+        self.assertEqual(ran[0], "ran stone check-oracles --base origin/main")
+
     def test_a_missing_base_fails(self) -> None:
         done = self.check("origin/nope")
         self.assertNotEqual(done.returncode, 0)

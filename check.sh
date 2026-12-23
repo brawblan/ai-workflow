@@ -28,13 +28,13 @@ step() {
 }
 
 # The fast steps come first, so that a small mistake fails in seconds.
+step "oracles" stone check-oracles --base "$base"
 step "stone check" stone check
 if [ "$base" = "origin/main" ]; then
   step "repo rules" stone check-rules --base "$base" --skip-k9 # a release PR holds only checked changes (D103)
 else
   step "repo rules" stone check-rules --base "$base"
 fi
-step "oracles" stone check-oracles
 step "docs site" mkdocs build --strict --quiet
 if [ "$docs_only" = yes ]; then
   echo "Only docs/ changed since $base: no unit suite."

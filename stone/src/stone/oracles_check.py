@@ -94,7 +94,7 @@ def load_oracle(path: Path) -> ModuleType:
     sys.modules[name] = module
     try:
         spec.loader.exec_module(module)
-    except Exception as error:  # an oracle file is user code: report each import error
+    except (Exception, SystemExit) as error:  # an oracle file is user code, and it must not end the check
         raise OracleError(f"the import failed: {error!r}. Fix the oracle file.") from error
     missing = [item for item in REQUIRED if not callable(getattr(module, item, None))]
     if missing:
@@ -131,7 +131,7 @@ def outcome(function: Callable[[Any], Any], case: Any) -> tuple[str, Any]:
     """The result of one call: ('value', result) or ('raises', exception type name)."""
     try:
         return "value", function(copy.deepcopy(case))
-    except Exception as error:  # the code under test can raise: compare the exception type
+    except (Exception, SystemExit) as error:  # the code under test can raise: compare the exception type
         return "raises", type(error).__name__
 
 
@@ -172,7 +172,7 @@ def check_oracle(path: Path, root: Path, count: int) -> list[Line]:
         mismatch = first_mismatch(module, cases)
     except OracleError as error:
         return [Line(f"oracle {label}: FAIL: {error}", True)]
-    except Exception as error:  # generate() is user code: report each error
+    except (Exception, SystemExit) as error:  # generate() is user code: report each error
         return [Line(f"oracle {label}: FAIL: generate() failed: {error!r}. Fix the oracle file.",
                      True)]
     if mismatch:
