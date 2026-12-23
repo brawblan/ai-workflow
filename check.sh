@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # All checks of this repo. CI runs this same script, so a pass here is a pass there.
 # Usage: bash check.sh [base ref]    Default base: origin/dev.
-# If every changed file is documentation, the script skips the unit suite.
+# If every changed file is under docs/, the script skips the unit suite.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 base="${1:-origin/dev}"
@@ -15,7 +15,9 @@ pip install --quiet --disable-pip-version-check -e ./stone -r website/requiremen
 
 committed="$(git diff --name-only --no-renames "$base...HEAD")" # a missing base stops the script here
 local_edits="$(git status --porcelain --no-renames | cut -c4-)"
-code="$(printf '%s\n' "$committed" "$local_edits" | grep -vE '^(docs/|README\.md$|$)' || true)"
+changed="$(printf '%s\n' "$committed" "$local_edits" | sed '/^$/d')"
+docs_only=no
+if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qv '^docs/'; then docs_only=yes; fi
 
 step() {
   local start=$SECONDS name="$1"
@@ -34,8 +36,8 @@ else
 fi
 step "oracles" stone check-oracles
 step "docs site" mkdocs build --strict --quiet
-if [ -z "$code" ]; then
-  echo "Only documentation changed since $base: no unit suite."
+if [ "$docs_only" = yes ]; then
+  echo "Only docs/ changed since $base: no unit suite."
   exit 0
 fi
 step "docs site tests" python -m unittest discover -q -s website/tests
