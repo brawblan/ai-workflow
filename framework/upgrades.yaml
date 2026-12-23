@@ -6,6 +6,8 @@ versions:
     released: null
     summary: |
       The testing pack (D163). A new pack skill, test-strategy, builds the test suite of one project from that project. It writes docs/testing-strategy.md, asks for one yes, writes the failing tests, and writes the verify skill of the project. The reviewer role now asks if each new test fails when the behavior is broken.
+
+      `stone approval` now reads a PR through the REST API when the git host CLI has no GraphQL, as in a cloud session. Before, it stopped with an error. The fix has no config change and no generated file.
     config:
       added: []
       renamed: []
