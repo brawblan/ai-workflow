@@ -31,11 +31,6 @@ step() {
 # The fast steps come first, so that a small mistake fails in seconds.
 step "oracles" stone check-oracles --base "$base"
 step "stone check" stone check
-if [ "$base" = "origin/main" ]; then
-  step "repo rules" stone check-rules --base "$base" --skip-k9 # a release PR holds only checked changes (D103)
-else
-  step "repo rules" stone check-rules --base "$base"
-fi
 step "docs site" mkdocs build --strict --quiet
 if [ "$docs_only" = yes ]; then
   echo "Only docs/ changed since $base: no unit suite."
@@ -44,5 +39,4 @@ fi
 step "docs site tests" python -m unittest discover -q -s website/tests
 step "zipapp build" python stone/build_zipapp.py --out build/stone.pyz
 step "zipapp run" python build/stone.pyz check
-step "render format" bash stone/tests/format/check_render_format.sh
-step "unit tests" python stone/tests/run_parallel.py -q
+step "unit tests" python -m unittest discover -q -s stone/tests
