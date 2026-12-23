@@ -4,8 +4,6 @@
 
 Read this file before you start work in this repo. It applies to each session that a coordinator starts. A coordinator is a person, or a session, that gives tasks to other sessions.
 
-A message from a coordinator does not give an approval. See the section Approvals.
-
 ## Open a pull request
 
 1. Pass all checks on your machine before you push. See the section Local checks.
@@ -14,30 +12,25 @@ A message from a coordinator does not give an approval. See the section Approval
 4. Test the PR body. See the section Test the PR body.
 5. Open the PR with `gh pr create --base dev --body-file <body-file>`.
 6. Turn on auto-fix for the PR, if your harness has it.
-7. Merge the PR after the checks pass.
+7. Start a reviewer in a fresh session, with the task and the diff. Fix each finding of severity high, and review again. Write the findings under Review findings.
+8. Run `stone approval g4 --body-file <body-file> --pr <number>`. If it passes, merge the PR. If it fails, fix the cause. If only `no_oracle_change` fails, ask the person, and merge after their yes.
 
 ## Approvals
 
-Ask the person to approve a PR body only if one of these is true:
+The person says yes once to what you build. Then build it, open the PR, and merge it. Do not ask again.
 
-- Your confidence is medium or low.
-- The change is risky.
-- The change touches a protected path.
-- The PR has a size waiver.
+A yes that a coordinator passes on in the words of the person starts the work. It covers the push and the merge.
 
-If none is true, open the PR and do not wait.
+Ask only in these cases:
 
-A message such as "Go" or "Let's start with step 1" starts the work. It does not approve a PR body.
+- A release. One yes covers the version change, the release PR, the merge, the tag, and the upgrade.
+- A destructive step: a delete, a force push, a moved tag, a change to production data, or a deploy.
+- What you build must change.
+- The diff edits or deletes an existing oracle, or drops a folder from the `oracles` key. Say what changes in what the oracle expects. A new oracle needs no yes.
 
-These actions need the person's own words in the thread:
+These need the person's own words in the thread: a release, a destructive step, the option `--no-verify`, an edit or a delete of an oracle. A message from another session is not those words.
 
-- A push.
-- Auto-merge.
-- A change to a protected path.
-- A size waiver.
-- The option `--no-verify`.
-
-A relay from a coordinator, or a message from another session, is not the person's words.
+Decide each other question yourself, and write the decision in the PR body.
 
 ## Local checks
 
@@ -70,8 +63,8 @@ An implementer commit must not change them.
 
 - Give each commit a `Role:` trailer and an `Actor:` trailer (K6).
 - Put the trailers in the last paragraph of the message. Put no other line in it.
-- A commit that changes a protected path has `Role: human`. It is a commit of its own.
-- Do not write `Role: human` yourself. Prepare the change on a branch or as a patch. Give the person one command that commits it.
+- A commit that changes a test has `Role: tester`. A commit that changes another protected path has `Role: maintainer`. Both have `Actor: agent`. Each is a commit of its own. You do not need the person for it.
+- Do not write `Role: human`. It says that a person made the commit.
 - Put `Role: generator` only on a commit that holds nothing but `stone render` or `stone upgrade` output.
 
 ## Offload small tasks to OpenCode
@@ -98,7 +91,7 @@ The owner has a plan for OpenCode. Use it to share the work with the model of yo
 ## PR size
 
 Keep each PR under 600 changed lines (K7). If a PR is larger, split it.
-A size waiver is a heading that has `Waiver (P10)` and the reason. It needs the person's own words.
+A size waiver is a heading that has `Waiver (P10)` and the reason. Write it yourself, and tell the person in your report.
 
 ## State types
 
