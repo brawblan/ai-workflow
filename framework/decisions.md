@@ -1,0 +1,15 @@
+# Decisions
+
+One row for each choice that a later reader can ask about. The log of 1.x has 164 decisions. It is an
+[archive](../docs/archive/decisions-1.x.md), and it is not current.
+
+| Date | Decision | Reason |
+| --- | --- | --- |
+| 2026-12-23 | Cornerstone 2.0.0 is a rebuild from the core, for one owner. It keeps oracles, one yes, one check, a review in a fresh session, and help to shape the work. | An audit found that most failed checks caught labels, headings, and sentence length. The Cornerstone workflows used about half of the GitHub-hosted CI minutes. |
+| 2026-12-23 | An oracle is a test in the test tool of the repo. `stone` guards the oracle and does not run it. | The 1.x runner read only Python files. Each app repo already has a test tool. |
+| 2026-12-23 | A yes for an oracle is the commit trailer `Oracle-change`. | The check needs no GitHub access, and an edit of the PR text starts no run. |
+| 2026-12-23 | The CI job runs `stone verify`, the same command as on your computer. | A pass on your computer is then a pass in CI, so CI finds few failures. |
+| 2026-12-23 | The hosts are Claude Code and OpenCode only. | The owner uses these two. |
+| 2026-12-23 | A role file names a model alias, or no model. | A model version in a file is old after each model release. |
+| 2026-12-23 | The writing rules are a skill. No check tests them. | The check failed many PRs for sentence length, and it caught no defect. |
+| 2026-12-23 | The evals, the skill packs, the code index, and `stone run` are removed. | They cost more to keep than they gave. The [last version with them](https://github.com/brawblan/ai-workflow/tree/v1.14.0) stays. |

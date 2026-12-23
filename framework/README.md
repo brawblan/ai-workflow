@@ -1,0 +1,124 @@
+# Cornerstone
+
+Cornerstone is the way that I work with coding agents. A person agrees once on what to build. Then the agent builds it,
+proves it, gets it reviewed in a fresh session, and merges it. The person comes back for a release.
+
+It has five parts. Each one is there because agents fail in that way without it.
+
+| Part | What it stops |
+| --- | --- |
+| [Oracles](#oracles) | An agent writes the code and the tests, and both agree on the same mistake |
+| [One yes](#one-yes) | A person approves the same work five times, or an agent builds the wrong thing |
+| [One check](#one-check) | CI finds a failure that a local run can find, and each failed run costs minutes |
+| [A review in a fresh session](#the-review) | The session that wrote the code calls it correct |
+| [Help to shape the work](#shape) | A vague request gives a vague result |
+
+## How the work moves
+
+```mermaid
+flowchart LR
+  R[Request] --> S[Shape:<br/>goal, criteria, oracle] -->|one yes| B[Build] --> C[stone verify] --> V[Review in a<br/>fresh session] --> P[PR and CI] --> M[Merge]
+  C -. fails .-> B
+  V -. a defect .-> B
+```
+
+Two skills hold the steps: `shape` and `ship`. If the change fits in one sentence and has one reading, start with `ship`.
+
+### One yes
+
+The person says yes to the goal, the acceptance criteria, and the oracle. The agent asks again only before these steps:
+
+- A release, or a destructive action.
+- A change of what gets built.
+- An edit or a delete of an existing oracle that the yes did not name.
+
+### Shape
+
+The agent reads the repo, asks 1 to 3 questions, and writes the shape of the work on one screen. The shape names the
+oracle. Work of more than one session gets a file in `docs/plans/`.
+
+### Oracles
+
+An oracle says what correct means, apart from the code. Examples are known answers, the old behavior, a rule for all
+inputs, or a user journey. It is a test in the test tool of your repo, in a folder that the `oracles` key names. See
+[Use oracles](../docs/guides/use-oracles.md).
+
+An agent can add an oracle. If a branch edits, moves, or deletes one that exists, `stone verify` fails. After the yes of
+the person, the agent records it in a commit:
+
+```text
+Oracle-change: <path> <the person's words>
+```
+
+### One check
+
+`stone verify` is the check of a repo. An agent runs it before a push, the pre-push hook runs it, and CI runs the same
+command. It stops at the first failure:
+
+1. The oracle guard.
+2. The required tests: each behavior in an approved `docs/testing-strategy.md` has a test (K27).
+3. The `check` command of your repo.
+
+On your computer it runs in a clean worktree of `HEAD`, with `TZ=UTC` and one Node version. Thus a file that you forgot to
+commit fails here, not in CI. It runs a failed check one more time, to find a flaky test.
+
+The CI workflow is made to use few minutes:
+
+- It has one job. It runs only for a PR that is ready, not for a draft.
+- A new push stops the older run. An edit of the PR text starts no run.
+- A failed check does not run again.
+- A change in `docs/` only runs `docs_check`, or nothing.
+- `ci.runs_on` can name your own runner.
+
+### The review
+
+The `reviewer` role reads the diff in a fresh session, with the goal and the criteria. It reports defects, and it changes
+no file. For risky work, the optional `tester` role writes tests from the criteria, also in a fresh session.
+
+## What `stone render` writes
+
+| File | What it is |
+| --- | --- |
+| `.claude/agents/`, `.opencode/agents/` | The `reviewer` role, and the `tester` role if you turn it on |
+| `.claude/skills/` | The skills `shape`, `ship`, and `test-strategy`. Claude Code and OpenCode read this folder. |
+| `.cornerstone/hooks/pre-push` | The hook that runs `stone verify`. Turn it on with `stone hook install`. |
+| `.github/workflows/cornerstone-checks.yml` | The CI workflow |
+| `.cornerstone/manifest.yaml` | A hash of each file, so that render does not replace a file that you changed |
+
+## The config
+
+The file is `.cornerstone/config.yaml`. Only `framework_version` and `check` are required. An unknown key is an error.
+
+```yaml
+framework_version: 2.0.0
+framework_commit: "<commit of the release tag>" # CI installs stone from this commit
+hosts: [claude-code]           # claude-code, opencode, or both
+roles: [reviewer]              # add tester for risky work
+branches: {integration: main, main: main}
+check: npm ci && npm test      # it must work in a fresh clone
+docs_check: npm run docs       # the command for a change in docs/ only. Default: no command
+paths:
+  tests: ["**/*.test.ts", e2e/] # where the required tests can be
+  links: [README.md, docs]     # the Markdown files whose links `stone check` tests
+oracles: [tests/oracles/]      # this is the default. `none` turns the guard off
+testing: default               # `none` turns K27 off
+verify:
+  node: "24"
+  tz: UTC
+  clean_worktree: true         # false: run in your checkout, for a repo with a slow install
+ci:                            # `none`: render writes no workflow
+  runs_on: [self-hosted, linux] # default: ubuntu-latest
+  env: {E2E_WORKERS: 3}
+  secrets: [TEST_API_KEY]      # the names of the secrets that the check needs
+  steps:                       # the setup of the runner, before the check. Pin each action to a commit
+    - {name: Node, uses: "actions/setup-node@<commit>", with: {node-version: 24}}
+```
+
+`paths.tests` takes a folder, a file, or a glob. In a glob, `**/` also matches no folder.
+
+## More
+
+- [The `stone` CLI](../stone/README.md)
+- [Move a repo from 1.x](../docs/guides/move-to-2.md)
+- [Decisions](decisions.md) and [releases](versioning.md)
+- [The evidence](../docs/research/dossier.md)

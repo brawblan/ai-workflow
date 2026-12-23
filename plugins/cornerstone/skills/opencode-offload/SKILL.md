@@ -33,9 +33,8 @@ If you are not sure that the task is bounded, do not offload it.
    `opencode auth list`. If OpenCode is missing or not signed in, stop. Ask the owner to sign in.
    Do not read or handle the credentials. A normal run does this check first.
 2. Pick the model. The default is `opencode-go/claude-haiku-5-5`. It had the best pass rate for the
-   cost in the repo's role evals for the implementer, tester, planner, and investigator. For a
-   review, use `opencode-go/gpt-6-luna`. Run `opencode models` to see the current list. If the repo
-   has `docs/research/` model data, use it first.
+   cost in the evals of Cornerstone 1.x for the implementer, tester, planner, and investigator. For a
+   review, use `opencode-go/gpt-6-luna`. Run `opencode models` to see the current list.
 3. The owner's plan has a shared usage cap. OpenCode shows a cost of 0 on this plan, so the cost is
    an estimate. Do not run many tasks in a loop.
 
