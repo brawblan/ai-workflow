@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from stone import accessibility, approvals, ci_role, ci_setup, code_index, command_guard, context_guard, coordinator_rules, form, framework_check, hooks, oracle_tool, overrides, packs, results, specialists, specs, triggers
+from stone import approvals, ci_role, ci_setup, code_index, command_guard, context_guard, coordinator_rules, form, framework_check, hooks, oracle_tool, overrides, packs, results, specialists, specs, triggers
 from stone.markdown import split_frontmatter
 from stone.template_path import template_file
 
@@ -71,8 +71,6 @@ K14_SINCE = (0, 5, 0)  # the first framework tag with `stone check-evidence`
 K23_SINCE = (1, 5, 0)  # the first framework tag with `stone check-dependencies` (D90)
 K24_SINCE = (1, 5, 0)  # the first framework tag with `stone check-workflows` (D93)
 K25_SINCE = (1, 8, 0)  # the first framework tag with `stone check-states` (D121)
-PACKS_SINCE = (1, 8, 0)  # the first framework tag that renders the packs by default (D129)
-ACCESSIBILITY_SINCE = (1, 8, 0)  # the first framework tag that adds the accessibility plugin by default (D131)
 ORACLES_SINCE = (1, 8, 0)  # the first framework tag with the oracle step in the G3 workflow (D130)
 K26_SINCE = (1, 12, 0)  # the first framework tag with `stone check-independent` (D149)
 K9_K13_SINCE = (1, 12, 0)  # the first framework tag with the K9 and K13 command steps (D151)
@@ -96,8 +94,6 @@ class Component:
     files: dict[str, str]  # target path -> rendered content
     merge: bool = False  # True: a JSON fragment to merge into a shared file
     owned: list[str] = field(default_factory=list)  # keys of the code index entries (D111)
-    skills: dict[str, dict[str, str]] = field(default_factory=dict)  # a pack: skill name -> files (D129)
-    skills_dir: str = ""
 
     @property
     def hash(self) -> str:
@@ -111,8 +107,6 @@ class Result:
     drift: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
     kept: list[str] = field(default_factory=list)  # a skill that a person changed and render no longer owns
-    notes: list[str] = field(default_factory=list)  # one line for each pack (D129)
-    executable: set[str] = field(default_factory=set)  # pack files that keep their run bit
 
     @property
     def exit_code(self) -> int:
@@ -578,14 +572,13 @@ def build_components(framework: Path, config: dict[str, Any], root: Path | None 
                                              defaults["role_models"], components))
     except triggers.TriggerError as error:
         raise RenderError(str(error)) from None
-    return components + file_components(registry_doc, config, profiles, framework, root)
+    return components + file_components(registry_doc, config, profiles)
 
 
-def file_components(registry_doc: dict[str, Any], config: dict[str, Any], profiles: list[dict[str, Any]],
-                    framework: Path, root: Path | None) -> list[Component]:
-    """Return the components that are not in the adapter list: the coordinator rules and the packs."""
-    return (coordinator_components(config, profiles, registry_doc) + hook_components(config)
-            + pack_components(registry_doc, config, framework, root))
+def file_components(registry_doc: dict[str, Any], config: dict[str, Any],
+                    profiles: list[dict[str, Any]]) -> list[Component]:
+    """Return the components that are not in the adapter list: the coordinator rules and the pre-push hook."""
+    return coordinator_components(config, profiles, registry_doc) + hook_components(config)
 
 
 def hook_components(config: dict[str, Any]) -> list[Component]:
@@ -610,38 +603,6 @@ def coordinator_components(config: dict[str, Any], profiles: list[dict[str, Any]
                                       commit_settings(config)["trailers"] != "none")
     return [Component("doc.coordinator-rules", "doc", coordinator_rules.PURPOSE, ["P6", "P10"], "",
                       {coordinator_rules.DOC: text})]
-
-
-def pack_components(registry_doc: dict[str, Any], config: dict[str, Any], framework: Path,
-                    root: Path | None) -> list[Component]:
-    """Return one component for each pack that has a skill that is on (D129).
-
-    Packs are on by default from `framework_version` 1.8.0. `packs: none` turns all of them off.
-    """
-    skills_dir = registry_doc.get("skills_dir")
-    if (not skills_dir or packs.off(config) or not packs.folder(framework).is_dir()
-            or not framework_at_least(config["framework_version"], PACKS_SINCE)):
-        return []
-    owned = packs.old_files(load_manifest(root)) if root is not None else set()
-    return [Component(f"{packs.PREFIX}{source}", "pack", f"{len(found)} skill{'' if len(found) == 1 else 's'} of the {source} pack.",
-                      ["P4"], "", {path: body for paths in found.values() for path, body in paths.items()},
-                      skills=found, skills_dir=skills_dir)
-            for source, found in packs.sources(root, framework, config, skills_dir, owned).items()]
-
-
-def _render_pack(root: Path, component: Component, old: dict[str, Any] | None, config: dict[str, Any],
-                 today: dt.date, tested: dict[str, list[str]], result: Result,
-                 to_write: dict[str, str]) -> dict[str, Any]:
-    """Plan the skills of one pack. Add its files to write, remove, and report. Return its manifest entry."""
-    plan = packs.plan(root, component.skills, component.skills_dir, old)
-    to_write.update(plan.write)
-    result.executable.update(path for path, body in plan.write.items() if body.startswith("#!"))
-    result.removed.extend(plan.remove)
-    result.drift.extend(plan.drift)
-    result.kept.extend(plan.kept)
-    result.notes.append(f"{component.id}: {plan.wrote} skills written, {plan.skipped} skipped, "
-                        f"{len(plan.drift)} changed by a person")
-    return _manifest_entry(component, old, config, today, tested, plan.hashes)
 
 
 def check_permission_actions(entry: dict[str, Any], content: str, actions: list[str]) -> None:
@@ -676,12 +637,10 @@ def render_entry(harness: Path, entry: dict[str, Any], values: dict[str, str],
 
 def add_guard_parts(harness: Path, entry: dict[str, Any], content: str,
                     config: dict[str, Any]) -> tuple[str, list[str]]:
-    """Merge the optional settings parts of the guards and the plugin (D114, D131, D145)."""
+    """Merge the optional settings parts of the guards (D114, D145)."""
     owned: list[str] = []
     wanted = (("context_guard_part", bool(context_guard.limit(config))),
-              ("command_guard_part", command_guard.mode(config) != "none"),
-              ("accessibility_part", not accessibility.off(config)
-               and framework_at_least(config["framework_version"], ACCESSIBILITY_SINCE)))
+              ("command_guard_part", command_guard.mode(config) != "none"))
     for key, on in wanted:
         if entry.get(key) and on:
             content, added = add_part(harness, entry[key], content, config)
@@ -1016,8 +975,7 @@ def _merge_json(root: Path, path: str, fragment_text: str,
 
 
 def _manifest_entry(component: Component, old: dict[str, Any] | None, config: dict[str, Any],
-                    today: dt.date, tested: dict[str, list[str]],
-                    skill_hashes: dict[str, str] | None = None) -> dict[str, Any]:
+                    today: dt.date, tested: dict[str, list[str]]) -> dict[str, Any]:
     return {
         "id": component.id,
         "kind": component.kind,
@@ -1031,8 +989,7 @@ def _manifest_entry(component: Component, old: dict[str, Any] | None, config: di
         "review_by": str(old["review_by"]) if old else add_months(today, REVIEW_MONTHS).isoformat(),
         "files": sorted(component.files),
         "hash": component.hash,
-    } | ({"owned": component.owned} if component.owned else {}) \
-      | ({"skills": dict(sorted(skill_hashes.items()))} if skill_hashes else {})
+    } | ({"owned": component.owned} if component.owned else {})
 
 
 def render(root: Path, framework: Path | None = None, dry_run: bool = False,
@@ -1066,9 +1023,6 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
     for component in components:
         old = old_entries.get(component.id)
         paths = sorted(component.files)
-        if component.skills:
-            entries.append(_render_pack(root, component, old, config, today, tested, result, to_write))
-            continue
         if component.merge:
             present, merged = _merge_json(root, paths[0], component.files[paths[0]], old)
             write = {paths[0]: merged}
@@ -1087,7 +1041,7 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
             continue
         entries.append(_manifest_entry(component, old, config, today, tested))
     rendered_ids = {component.id for component in components}
-    for entry_id, entry in packs.retire_old(root, old_entries, rendered_ids, result.removed, result.kept).items():
+    for entry_id, entry in packs.retire_old(root, old_entries, result.removed, result.kept).items():
         if entry.get("source") != "repo" and entry_id not in rendered_ids:
             print(f"stale {entry_id}: no longer rendered. Delete its files by hand.",
                   file=sys.stderr)
@@ -1114,7 +1068,7 @@ def render(root: Path, framework: Path | None = None, dry_run: bool = False,
         for pattern in missing:
             print(f"  {pattern}", file=sys.stderr)
     if not dry_run:
-        _write(root, to_write, frozenset(result.executable))
+        _write(root, to_write)
         _delete_files(root, result.removed)
     return result
 
@@ -1125,8 +1079,6 @@ def _print_result(result: Result, dry_run: bool) -> None:
                          ("drift", result.drift), ("would remove" if dry_run else "removed", result.removed)):
         for path in paths:
             print(f"{label} {path}", file=sys.stderr)
-    for note in result.notes:
-        print(note, file=sys.stderr)
     for name in result.kept:
         print(f"note: the pack skill {name} has changes of a person, so render keeps its files and "
               "no longer owns them.", file=sys.stderr)
@@ -1175,14 +1127,14 @@ def _delete_files(root: Path, paths: list[str]) -> None:
             parent.rmdir()
 
 
-def _write(root: Path, files: dict[str, str], executable: frozenset[str] = frozenset()) -> None:
+def _write(root: Path, files: dict[str, str]) -> None:
     written: list[str] = []
     for path, content in files.items():
         target = root / path
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
-            if path in executable or path == hooks.PATH:
+            if path == hooks.PATH:
                 target.chmod(0o755)  # a pack script with a shebang line keeps its run bit. The git hook needs it.
         except OSError as error:
             raise RenderError(f"Cannot write {path}: {error}. Files written: {written}. "

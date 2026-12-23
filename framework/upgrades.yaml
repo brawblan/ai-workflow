@@ -1,6 +1,26 @@
 # The record of each release. `stone upgrade` reads it, and `stone check` validates it.
 # Newest first. Rules and the form: framework/versioning.md.
 versions:
+  - version: 2.0.0
+    kind: major
+    released: null
+    summary: |
+      The rebuild for one owner. Cornerstone keeps five things: oracles, one yes, one check script, a review in a fresh session, and help to shape a feature.
+
+      The skill packs are gone. The next render removes each copied skill that nobody changed. A skill with changes of a person stays in the repo, and render no longer owns it. The skill test-strategy is now in the cornerstone plugin. The accessibility plugin is no longer added to the harness settings. If a repo needs it, add it to the settings by hand.
+
+      `stone check-oracles --base REF` fails a branch that changes an existing oracle with no Oracle-change trailer.
+    config:
+      added: []
+      renamed: []
+      removed:
+        - {key: packs, note: "There are no packs. Remove the key."}
+        - {key: accessibility_plugin, note: "Add the plugin to the harness settings by hand if the repo needs it. Remove the key."}
+    files:
+      - {path: .claude/skills/, change: removed, note: "Render removes the skills that an older render copied, if nobody changed them."}
+      - {path: .claude/settings.json, change: changed, note: "The entries of the accessibility plugin are removed."}
+    steps:
+      - "Set framework_version to 2.0.0, and run stone render. Commit the generated files alone."
   - version: 1.14.0
     kind: minor
     released: 2026-12-23
