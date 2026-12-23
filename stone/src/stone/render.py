@@ -622,7 +622,7 @@ def pack_components(registry_doc: dict[str, Any], config: dict[str, Any], framew
             or not framework_at_least(config["framework_version"], PACKS_SINCE)):
         return []
     owned = packs.old_files(load_manifest(root)) if root is not None else set()
-    return [Component(f"{packs.PREFIX}{source}", "pack", f"{len(found)} skills of the {source} pack.",
+    return [Component(f"{packs.PREFIX}{source}", "pack", f"{len(found)} skill{'' if len(found) == 1 else 's'} of the {source} pack.",
                       ["P4"], "", {path: body for paths in found.values() for path, body in paths.items()},
                       skills=found, skills_dir=skills_dir)
             for source, found in packs.sources(root, framework, config, skills_dir, owned).items()]

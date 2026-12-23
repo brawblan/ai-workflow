@@ -26,6 +26,10 @@ The ticket, the diff against `dev`, the check output, and the decision log.
    drift, and a protected path that changed. If the plan has a spec delta
    (`docs/plans/<ticket-id>.spec.md`), report each scenario with no test, and each behavior
    change with no requirement. Delivery applies the delta after the review.
+   For each test that the diff adds or changes, ask if it fails when the behavior of the ticket is
+   broken. Report a weakened or skipped assertion, a test that repeats the code, and a test that
+   checks nothing. If the repo has `docs/testing-strategy.md`, report a row of its table that the
+   change breaks or leaves with no test.
 4. For each finding, give the severity, the file and line, and the evidence.
 5. End with your confidence and the open risks for the human at G4.
 
