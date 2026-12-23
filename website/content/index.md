@@ -8,7 +8,7 @@ hide:
 
 **One yes, one check, and proof that is not the agent's own word.**
 
-Version 2.0.0. A small framework for work with coding agents, for Claude Code and OpenCode.
+Version 2.0.1. A small framework for work with coding agents, for Claude Code and OpenCode.
 
 [Read the overview](framework/README.md){ .md-button .md-button--primary }
 [Use oracles](docs/guides/use-oracles.md){ .md-button }
