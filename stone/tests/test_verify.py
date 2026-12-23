@@ -101,6 +101,7 @@ class VerifyTest(Repo):
         self.commit()
         self.git("update-ref", "refs/remotes/origin/dev", "HEAD")
         self.write("docs/a.md", "a\n")
+        self.commit()
         self.write("src/new.txt", "x\n")
         self.assertEqual(self.stone("verify", "--in-place")[0], 0)
         self.assertTrue(runs.exists())
