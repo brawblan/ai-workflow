@@ -1,0 +1,1 @@
+../../../../../../plugins/cornerstone/skills/shape/SKILL.md
