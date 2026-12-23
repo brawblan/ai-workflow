@@ -14,7 +14,7 @@ from typing import Any
 import yaml
 
 from stone import (__version__, approval_check, deliver, dependency_check, eval_matrix, eval_picks, evals,
-                   evidence_check, framework_check, gate, hooks, host_check, independent_check, oracles_check,
+                   evidence_check, framework_check, gate, hooks, host_check, independent_check, oracles_check, tests_check,
                    pr_create, ready_check, release, render, repo_rules, run_cmd, specialists, specs, state_check, upgrade,
                    usage, verify, workflow_check, writing_check)
 from stone.findings import report
@@ -164,12 +164,21 @@ def _add_scoped_check(commands: Any, name: str, help_text: str, base_help: str, 
 
 
 def _add_pr_checks(commands: Any) -> None:
-    """Add the checks that read a PR: K24, K25, and K26."""
+    """Add the checks that read a PR: K24, K25, K26, and K27."""
     _add_scoped_check(commands, "check-workflows", "K24: report an unpinned tool in a CI workflow.",
                       "Read the workflows that the PR changes.", "Read each tracked workflow.")
     _add_scoped_check(commands, "check-states", "K25: report a state type that has no transition table.",
                       "Read the source files that the PR changes.", "Read each tracked source file.")
     _add_independent(commands)
+    _add_tests(commands)
+
+
+def _add_tests(commands: Any) -> None:
+    tests = commands.add_parser("check-tests",
+                                help="K27: report a required behavior of the testing strategy with no test (D163).")
+    tests.add_argument("--root", type=Path, default=Path("."), help="Repo root. Default: '.'.")
+    tests.add_argument("--base", help="The base ref. With it, a changed spec delta needs tests too.")
+    tests.add_argument("--format", choices=["text", "github"], default="text")
 
 
 def _add_independent(commands: Any) -> None:
@@ -651,6 +660,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "run": run_cmd.run,
     "run-status": run_cmd.status,
     "hook": hooks.main,
+    "check-tests": lambda args: tests_check.run(args.root, args.base, args.format),
     "check-independent": lambda args: independent_check.run(args.body, args.base, args.mode, args.format),
     "check-states": lambda args: _check_states(args.body, None if args.all else args.base,
                                                args.mode, args.format),

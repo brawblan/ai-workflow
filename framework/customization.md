@@ -437,6 +437,22 @@ verify:
   use `--force`. A push that only deletes a branch skips the hook. `git push --no-verify` skips it too. The rules file says
   that only the person may allow `--no-verify`.
 
+### Required tests (`testing`)
+
+The pack skill `test-strategy` writes `docs/testing-strategy.md` ([testing.md](testing.md), [D163](README.md#decisions)).
+After the person approves it, check K27 (`stone check-tests`) fails a change that leaves a required behavior with no
+test. In `framework_version` 1.14.0 and later, the G3 workflow has a step for K27. `stone verify` runs it when the
+repo has the file.
+
+```yaml
+testing: none   # turns K27 off. Default: default.
+```
+
+- With no strategy, or with no `approved` date in it, K27 gives a notice and passes.
+- K27 reads only the tracked files under `paths.tests`. It proves that a file names the ID, not that the test is good.
+  The reviewer judges the test.
+- To skip a type of test, give it a row under `Skipped test types` in the strategy, with the reason.
+
 ### Roles and approvals (`roles`, `approvals`)
 
 In `framework_version` 1.11.0 and later, the repo config can document each role and set who passes each step

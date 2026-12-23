@@ -7,15 +7,19 @@ versions:
     summary: |
       The testing pack (D163). A new pack skill, test-strategy, builds the test suite of one project from that project. It writes docs/testing-strategy.md, asks for one yes, writes the failing tests, and writes the verify skill of the project. The reviewer role now asks if each new test fails when the behavior is broken.
 
+      The new check K27 (`stone check-tests`) fails a change that leaves a required behavior with no test. It blocks only after a person approves docs/testing-strategy.md, so the upgrade alone breaks no change. testing: none turns it off.
+
       `stone approval` now reads a PR through the REST API when the git host CLI has no GraphQL, as in a cloud session. Before, it stopped with an error. The fix has no config change and no generated file.
     config:
-      added: []
+      added:
+        - {key: testing, default: default, note: "default, or none: no K27 (D163)."}
       renamed: []
       removed: []
     files:
       - {path: .claude/skills/test-strategy/SKILL.md, change: added, note: "Only with packs on and the Claude Code adapter (D163)."}
       - {path: .claude/skills/test-strategy/references/principles.md, change: added, note: "Only with packs on and the Claude Code adapter (D163)."}
       - {path: .claude/agents/reviewer.md, change: changed, note: "The reviewer checks that the tests would catch the bug (D163). The second adapter changes its own reviewer file."}
+      - {path: .github/workflows/cornerstone-checks.yml, change: changed, note: "A new step K27 required tests."}
     steps:
       - "Set framework_version to 1.14.0, and run stone render. Commit the generated files alone, with the trailers Role generator and Actor agent."
   - version: 1.13.0

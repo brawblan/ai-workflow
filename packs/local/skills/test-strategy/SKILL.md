@@ -55,20 +55,22 @@ A program reads this file, so keep this form:
 ## 4. Get one yes
 
 Show the strategy to the person and ask for a yes. After the yes, set `approved:` to the date
-(`YYYY-MM-DD`). Never set it without the yes. A project needs this yes one time.
+(`YYYY-MM-DD`). Never set it without the yes. A project needs this yes one time. After the date is
+set, `stone check-tests` fails a change that leaves a row with no test.
 
 A later change needs no new yes. Add a line under `## Changes` with the date, the change, and the
 reason. Do not remove or loosen a row to make a test or a check pass. Ask the person.
 
 ## 5. Write the tests first
 
-- Write one test or more for each row.
+- Write one test or more for each row, under the test folders of the repo (`paths.tests`).
 - Put the ID in the test name, in lower case, with `_` for `.` and `-`. For `user-export.R1`, write
   `test_user_export_r1_keeps_each_row` in Python, or `it("user_export_r1: keeps each row")` in
   TypeScript. Write a Markdown or YAML check as a test of the test runner, so that it has a name.
 - If the repo has a tester role, start it in a fresh session. Give it the strategy file as its
   ticket. There is no diff yet.
 - Run the tests, and show the result of each one.
+- For a new feature, add a row for each new behavior that must be proven.
 - **A behavior that does not exist yet:** its test must fail. To merge the test before the code,
   mark it as an expected failure that turns red when it passes. Examples are
   `unittest.expectedFailure`, `pytest.mark.xfail(strict=True)`, and `test.fails` in Vitest. Remove
