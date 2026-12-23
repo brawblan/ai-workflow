@@ -3,7 +3,7 @@
 versions:
   - version: 1.14.0
     kind: minor
-    released: null
+    released: 2026-12-23
     summary: |
       The testing pack (D163). A new pack skill, test-strategy, builds the test suite of one project from that project. It writes docs/testing-strategy.md, asks for one yes, writes the failing tests, and writes the verify skill of the project. The reviewer role now asks if each new test fails when the behavior is broken.
 
