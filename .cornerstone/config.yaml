@@ -37,11 +37,9 @@ writing:
   max_words_description: 25
 checks:
   links:
-    paths: [AGENTS.md, CLAUDE.md, README.md, .claude, .github, docs, evals, framework, global, plugins, stone, website, packs/README.md] # Repo docs only. packs/ is vendored (#124)
+    paths: [AGENTS.md, CLAUDE.md, README.md, .claude, .github, docs, evals, framework, global, plugins, stone, website]
 waivers: []
 oracles: [stone/tests/oracles/]   # stone check-oracles (D126). The pilot is K21 (docs/plans/oracles.md).
-packs: none                      # this repo holds the packs, so it does not render them into itself (D129)
-accessibility_plugin: none        # this repo does not render the accessibility plugin into itself (D131)
 code_index:                       # one line per role: the session hook syncs the index, and AGENTS.md holds the same line (T2)
   command: codegraph
   rule: |
