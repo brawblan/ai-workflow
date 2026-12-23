@@ -7,14 +7,12 @@ opinion to build the suite of each project ([D163](README.md#decisions)).
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Principles | [principles.md](../packs/local/skills/test-strategy/references/principles.md) | Says why, and names the anti-patterns |
-| Skill `test-strategy` | [SKILL.md](../packs/local/skills/test-strategy/SKILL.md) | Writes the strategy, the first tests, and the `verify` skill of the project |
+| Principles | [principles.md](../plugins/cornerstone/skills/test-strategy/references/principles.md) | Says why, and names the anti-patterns |
+| Skill `test-strategy` | [SKILL.md](../plugins/cornerstone/skills/test-strategy/SKILL.md) | Writes the strategy, the first tests, and the `verify` skill of the project |
 | Reviewer role | `stone render` | Asks in a fresh session if the tests would catch the bug |
 | Check K27 | `stone check-tests` | Fails a change that leaves a required behavior with no test ([checks.md](checks.md)) |
 
-`stone render` copies the skill with the other [packs](../packs/README.md), in an adapter that has a
-skills folder. The key `packs` turns it off. An adapter with no skills folder gets the reviewer lines
-only.
+The skill is in the `cornerstone` plugin. `stone render` does not copy it into a repo.
 
 ## Flow
 

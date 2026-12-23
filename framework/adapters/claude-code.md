@@ -16,7 +16,7 @@ each component that `stone render` writes.
 | Instruction file (repo) | `AGENTS.md`, and `CLAUDE.md` with one line: `@AGENTS.md` | full | Same file for all harnesses that read `AGENTS.md`. |
 | Instruction file (user) | `~/.claude/CLAUDE.md` | full | This repo links it from `global/`. |
 | Instruction size (K15) | `.cornerstone/checks/instruction_size.py` counts the lines of `AGENTS.md` | full | `CLAUDE.md` has one line, so it does not count. |
-| Skill | `.claude/skills/<name>/SKILL.md`, or a skill in the `cornerstone` plugin | full | Use `disable-model-invocation: true` for skills with side effects. From 1.8.0 render also writes the skills of the packs here (D129). |
+| Skill | `.claude/skills/<name>/SKILL.md`, or a skill in the `cornerstone` plugin | full | Use `disable-model-invocation: true` for skills with side effects. |
 | Role | `.claude/agents/<role>.md` with `name`, `description`, `tools`, `model` | partial | Tools can be limited. Paths cannot be limited by the role file. See "Protected paths". |
 | Fresh session for each role | A separate `claude -p` run for each role | full | A sub-agent also has a fresh context, but the lead agent starts it. Use separate runs where P2 applies. |
 | Headless run | `claude -p "<prompt>" --output-format json` | full | |
@@ -356,26 +356,6 @@ JavaScript or TypeScript. No profile requires it (D127).
 | Unknown | The release cadence and the model quality of the tool are not known. |
 | Source | [Oracles overview](https://tanstack.com/oracles/latest/docs/overview). npm registry entry for `@tanstack/oracles`. |
 
-## Accessibility plugin
-
-The adapter adds the accessibility plugin to `.claude/settings.json` by default from 1.8.0 (D131). The part
-is `hooks/accessibility-plugin.json`. Render merges two keys and leaves the other keys as they are.
-
-| Key | Value |
-| --- | --- |
-| `extraKnownMarketplaces` | The marketplace `community-access`, from the GitHub repo `Community-Access/accessibility-agents`, at the tag `v7.1.0`. |
-| `enabledPlugins` | `accessibility-agents@community-access` set to `true`. |
-
-- The pin is the tag v7.1.0 (MIT, published 2026-10-28). A new pin needs a review.
-- Claude Code reads the marketplace source from the repo file only after the person trusts the folder. A
-  cloud session does not add a marketplace that a repo declares.
-- The plugin hooks run `node`. They gate `Edit`, `Write`, `NotebookEdit`, `MultiEdit`, `apply_patch`, and `Bash`
-  until the accessibility lead has reviewed a user-facing file. The MCP server also runs on `node`.
-- The GLOW tools of the MCP server send a named file to a third party, only when a person calls them.
-- To turn it off for the repo, set `accessibility_plugin: none`. To turn it off for one person, set the plugin to
-  `false` in `.claude/settings.local.json`.
-- The guide [add-accessibility-agents.md](../../docs/guides/add-accessibility-agents.md) has the steps.
-
 ## Modes
 
 | Driver | How it runs in Claude Code |
@@ -438,16 +418,6 @@ Update the pin with a new tag SHA when you raise the action version.
 
 Each role file also lists `StructuredOutput`, so a trigger run can return its report (D71).
 
-## Skill packs (default on)
-
-From `framework_version` 1.8.0, `stone render` writes the skills of the packs to `.claude/skills/<name>/`
-(D129). The adapter gives the folder with `skills_dir` in `components.yaml`. `.claude/` is a protected
-path, so the commit of the generated files has the trailer `Role: generator`. A repo turns the packs
-off, or replaces a skill, with the `packs` key ([customization.md](../customization.md#skill-packs-packs)).
-
-The oracle tool stays opt-in (D127). The `tanstack-oracles` pack holds only skills. It does not install
-the tool.
-
 ## Existing plugin skills
 
 | Skill | Framework place | Change needed |
@@ -456,5 +426,6 @@ the tool.
 | `sdd-plan`, `sdd-build` | Plan, Build | Removed in plugin 0.5.0 (D18). The planner, implementer, and tester role files do this work. |
 | `ticket-delivery` | Verify, Deliver | Done in plugin 0.4.0: it collects the tester, reviewer, and check output as evidence. It does not self-verify. Since plugin 0.7.0 it also branches, commits, and opens the PR with the evidence sections (K14) and the role trailers. It replaces `dev-pr`. |
 | `release-coordination` | Coordinator session ([workflow-model.md](../workflow-model.md#coordinator-session)) | New in plugin 0.9.0 (D113). Plugin only: `stone render` does not copy it into a target repo. |
+| `test-strategy` | Testing ([testing.md](../testing.md)) | In the plugin from 0.11.0. Before, it was a pack skill (D163). Plugin only. |
 | `opencode-offload` | Build stage, with a cheaper model | New in plugin 0.10.0. Plugin only. A script runs one bounded task on OpenCode in a throwaway worktree and returns a patch. This session reviews, commits, and opens the PR. |
 | `ste-writing` | Writing standard ([writing.md](../writing.md)) | Load it in each role that writes human-facing text. Add the blind A/B eval. K17 covers the measurable rules. |

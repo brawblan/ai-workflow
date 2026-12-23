@@ -17,7 +17,8 @@ committed="$(git diff --name-only --no-renames "$base...HEAD")" # a missing base
 local_edits="$(git status --porcelain --no-renames | cut -c4-)"
 changed="$(printf '%s\n' "$committed" "$local_edits" | sed '/^$/d')"
 docs_only=no
-if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qv '^docs/'; then docs_only=yes; fi
+# No pipe here: `grep -q` stops early, and then a long list breaks the pipe and looks like "only docs".
+if [ -n "$changed" ] && ! grep -qv '^docs/' <<<"$changed"; then docs_only=yes; fi
 
 step() {
   local start=$SECONDS name="$1"

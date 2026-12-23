@@ -33,7 +33,6 @@ paths:
   checks: [.github/workflows/, .cornerstone/checks/]
   plans: docs/plans/
 owners: {{default: octocat}}
-packs: none
 """
 ROW = ("export.R1", "A user can export", "unit")
 

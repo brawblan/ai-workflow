@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from stone import (__version__, accessibility, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, packs, personas_check, results, run_adapter, run_plan, specialists, specs,
+from stone import (__version__, approvals, ci_setup, code_index, command_guard, context_guard, coordinator_rules, eval_picks, eval_rates, leftovers_check, overrides, personas_check, results, run_adapter, run_plan, specialists, specs,
                    tests_check, upgrade, verify)
 from stone.findings import Finding
 from stone.markdown import link_file, relative_links, split_frontmatter, table_rows
@@ -558,8 +558,8 @@ def check_config(root: Path, framework: Path) -> list[Finding]:
                     + commit_problems(root, config)
                     + ticket_problems(config) + ci_env_problems(config) + specialists.problems(config)
                     + ci_setup.problems(config) + code_index.problems(config)
-                    + context_guard.problems(config) + command_guard.problems(config) + packs.problems(config)
-                    + accessibility.problems(config) + coordinator_rules.problems(config)
+                    + context_guard.problems(config) + command_guard.problems(config)
+                    + coordinator_rules.problems(config)
                     + approvals.problems(config) + approvals.codeowners_problems(root, config)
                     + verify.problems(config) + tests_check.problems(config)):
         add(problem)

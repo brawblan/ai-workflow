@@ -77,6 +77,13 @@ class CheckScriptTests(unittest.TestCase):
         _git(self.root, "commit", "-q", "-m", "refactor: move")
         self.assertTrue(self.suite_ran())
 
+    def test_a_change_of_many_files_runs_the_suite(self) -> None:
+        for number in range(1500):  # more than one pipe buffer of names, with the code first
+            _write(self.root, f"a/{'long-name-' * 8}{number}.py", "x\n")
+        _git(self.root, "add", "-A")
+        _git(self.root, "commit", "-q", "-m", "feat: many")
+        self.assertTrue(self.suite_ran())
+
     def test_the_oracle_guard_gets_the_base_and_runs_first(self) -> None:
         ran = [line for line in self.check("origin/main").stdout.splitlines() if line.startswith("ran stone")]
         self.assertEqual(ran[0], "ran stone check-oracles --base origin/main")
