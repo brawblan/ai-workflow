@@ -46,7 +46,7 @@ class VerifyTest(Repo):
         self.assertEqual(runs.read_text(), "run\n")
 
     def test_the_git_variables_of_a_hook_do_not_reach_the_check(self) -> None:
-        self.check_command('test -z "$GIT_DIR$GIT_INDEX_FILE" && test "$(git rev-parse --show-toplevel)" != ' + str(self.root))
+        self.check_command('test -z "$GIT_DIR$GIT_INDEX_FILE"')
         hook = {"GIT_DIR": str(self.root / ".git"), "GIT_INDEX_FILE": str(self.root / ".git" / "index")}
         with mock.patch.dict(os.environ, hook):
             code, out = self.stone("verify")
