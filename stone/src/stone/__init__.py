@@ -1,3 +1,3 @@
 """Cornerstone CLI (`stone`)."""
 
-__version__ = "1.12.2"
+__version__ = "1.13.0"
