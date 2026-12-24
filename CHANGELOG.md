@@ -2,9 +2,10 @@
 
 The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-workflow/releases).
 
-## 3.0.0 (unreleased)
+## 2.2.0 (2026-12-24)
 
-The check is stricter, so this is a major release. No config must change.
+The check is stricter, which makes a major release by [versioning.md](framework/versioning.md). The owner chose a minor
+release, because only the owner uses Cornerstone now. No config must change.
 
 **After the update**
 

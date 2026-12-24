@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cornerstone-stone"
-version = "2.1.0"
+version = "2.2.0"
 description = "The Cornerstone CLI: protect the oracles, run the one check, and write the Cornerstone files."
 requires-python = ">=3.11"
 license = { text = "MIT" }

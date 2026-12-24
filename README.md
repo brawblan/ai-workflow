@@ -1,6 +1,6 @@
 # ai-workflow
 
-Version 2.1.0. The way that I work with coding agents: one yes, one check, and proof that is not the agent's own word.
+Version 2.2.0. The way that I work with coding agents: one yes, one check, and proof that is not the agent's own word.
 
 This repo has two things:
 
