@@ -2,7 +2,7 @@
 
 The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-workflow/releases).
 
-## 2.1.0 (not released)
+## 2.1.0 (2026-12-23)
 
 **Changed**
 
