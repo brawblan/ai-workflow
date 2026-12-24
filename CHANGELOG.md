@@ -16,6 +16,8 @@ The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-wor
 - The key `slow_checks`: commands with the paths that need them, such as browser tests. `stone verify` runs one when a
   file in its paths changed, and names each one that it skips. A release runs them all, and so does `--all`.
 - The `deliver` skill has a step for a change that a person can see: run the app and look, before the review.
+- The `reviewer` role and the `shape` skill ask what happens if an outside call or a saved state is slow, fails, runs
+  twice, or arrives late.
 - `stone verify` prints a note if the main checkout has an older Cornerstone, or if the pre-push hook is off.
 
 ## 2.0.1 (2026-12-23)

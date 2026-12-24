@@ -20,6 +20,9 @@ Find the patterns and helpers to use again. Do not ask what the repo already say
 Ask only what changes the work. Give 2 to 4 options for each question, and mark one as recommended. Good questions
 are about the result that the person wants, what must never break, and what to leave out.
 
+For each outside call and each saved state in the work, find what must happen if it is slow, fails, runs twice, or
+arrives late. A failure must show as a failure, and not as empty or zero. Make each answer that matters a criterion.
+
 ## 3. Write the shape
 
 Keep it to one screen. For work of more than one session, write it to `docs/plans/<slug>.md`. Else keep it in the
