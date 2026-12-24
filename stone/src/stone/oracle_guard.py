@@ -70,19 +70,23 @@ def _now(root: Path) -> dict[str, Any]:
     return config if isinstance(config, dict) else {}
 
 
-def _kept(entry: Any, entries: list[Any]) -> bool:
+def _kept(entry: dict[str, Any], entries: list[dict[str, Any]]) -> bool:
     """True if a slow check of the base is still there: the same command, for each of its paths or more."""
-    return any(isinstance(other, dict) and other.get("run") == entry.get("run")
-               and isinstance(other.get("paths"), list) and all(path in other["paths"] for path in entry.get("paths", []))
+    return any(other.get("run") == entry.get("run") and all(path in other["paths"] for path in entry["paths"])
                for other in entries)
+
+
+def _slow_entries(config: dict[str, Any]) -> list[dict[str, Any]]:
+    """The slow checks that have a command and paths. A bad config at the base must not stop the guard."""
+    value = config.get("slow_checks")
+    return [entry for entry in value if isinstance(entry, dict) and isinstance(entry.get("paths"), list)
+            ] if isinstance(value, list) else []
 
 
 def _weaker_config(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     """What the config of the branch does that can weaken the check. A new command cannot."""
     found = [f"changes or drops '{key}'" for key in ("check", "docs_check") if key in old and new.get(key) != old[key]]
-    entries = new.get("slow_checks")
-    entries = entries if isinstance(entries, list) else []
-    if not all(_kept(entry, entries) for entry in old.get("slow_checks") or []):
+    if not all(_kept(entry, _slow_entries(new)) for entry in _slow_entries(old)):
         found.append("changes or drops a slow check")
     if old.get("testing") != OFF and new.get("testing") == OFF:
         found.append(f"sets 'testing: {OFF}'")
@@ -92,7 +96,8 @@ def _weaker_config(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
 def _removed_rows(root: Path, fork: str) -> list[str]:
     """The IDs that the approved strategy of the base has, and the approved one of the checkout does not.
 
-    K27 fails a branch that removes the strategy or its approval, and no trailer passes that. So this does not look."""
+    While `testing` is on, K27 fails a branch that removes the strategy or its approval, and no trailer passes that.
+    So this does not look. `testing: none` needs its own yes."""
     old = _text_at(root, fork, STRATEGY)
     if old is None or not approved(old) or _config_at(root, fork).get("testing") == OFF:
         return []

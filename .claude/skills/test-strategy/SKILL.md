@@ -67,8 +67,8 @@ change that removes a row, unless a commit has `Oracle-change: docs/testing-stra
 - Put the ID in the test name, in lower case, with `_` for `.` and `-`. For `user-export.R1`, write
   `test_user_export_r1_keeps_each_row` in Python, or `it("user_export_r1: keeps each row")` in
   TypeScript. Write a Markdown or YAML check as a test of the test runner, so that it has a name.
-- Start the `tester` role in a fresh session. Give it the strategy file as its ticket. There is no
-  diff yet.
+- If a row covers money, data loss, security, or a migration, start the `tester` role in a fresh
+  session. Give it the strategy file as its ticket. There is no diff yet.
 - Run the tests, and show the result of each one.
 - For a new feature, add a row for each new behavior that must be proven.
 - **A behavior that does not exist yet:** its test must fail. To merge the test before the code,

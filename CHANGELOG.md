@@ -4,11 +4,12 @@ The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-wor
 
 ## 3.0.0 (unreleased)
 
-The check is stricter, so this is a major release. No key of the config changes.
+The check is stricter, so this is a major release. No config must change.
 
 **After the update**
 
-- Run `stone render`. It adds the `tester` role and the new text of the skills and roles.
+- Run `stone render`. It adds the `tester` role and the new text of the skills and roles. If you have your own
+  `tester.md` in an agent folder, render leaves it and ends with code 2.
 - A PR into `main` can fail one time, if `dev` already changed a check command or removed a strategy row. After the yes
   of the person, add `Oracle-change: <path> <their words>` to a commit.
 

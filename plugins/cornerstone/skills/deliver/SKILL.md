@@ -16,8 +16,10 @@ If there is no agreed goal, use the `shape` skill first.
 ## 1. Build
 
 1. Make a branch from the integration branch (`branches` in `.cornerstone/config.yaml`).
-2. Write each approved example into the oracle, with the same input and result. Commit it before the code, and see
-   `stone verify` fail on it. If it passes, the check does not run it, or it proves nothing yet.
+2. Write each approved example into a new oracle file, with the same input and result. Commit it before the code, and
+   see `stone verify` fail, with the example in the output. If it passes, the check does not run it, or it proves
+   nothing yet. If the yes changes an existing oracle, record its trailer first (step 2 of Check), or the guard stops
+   the run before the test.
 3. Write the test for each other acceptance criterion first, and see it fail.
 4. Make the smallest change that meets the criteria. Do not weaken a test to make it pass. If an expected result looks
    wrong, ask the person.

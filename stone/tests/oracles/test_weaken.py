@@ -75,6 +75,22 @@ class WeakenTest(unittest.TestCase):
         project = self.project(text=strategy("export.R1", "export.R2", approved=""))
         self.expect(project, STRATEGY, {"one row less": strategy("export.R1", approved="")}, fails=False)
 
+    def test_guard_r3_a_branch_can_approve_a_draft_with_fewer_rows(self) -> None:
+        project = self.project(text=strategy("export.R1", "export.R2", approved=""))
+        self.expect(project, STRATEGY, {"approved, one row less": strategy("export.R1")}, fails=False)
+
+    def test_guard_r3_rows_are_free_while_the_tests_are_off(self) -> None:
+        project = self.project(config=FULL + "testing: none\n")
+        self.expect(project, STRATEGY, {"one row less": strategy("export.R1")}, fails=False)
+        self.expect(project, CONFIG, {"still off": FULL + "testing: none\nhosts: [claude-code]\n"}, fails=False)
+
+    def test_guard_r3_a_base_with_a_bad_slow_check_can_be_repaired(self) -> None:
+        for value in ("abc", "[abc]", "5", "[{run: a, paths: }]"):
+            with self.subTest(value=value):
+                project = self.project(config=BASE + f"slow_checks: {value}\n")
+                code, out = self.guard_after(project, CONFIG, FULL.replace("docs_check: echo docs\n", ""))
+                self.assertEqual(code, 0, out)
+
     def test_guard_r3_an_edit_that_is_not_committed_fails(self) -> None:
         project = self.project()
         project.write(CONFIG, FULL.replace(CHECK, "check: 'true'\n"))
