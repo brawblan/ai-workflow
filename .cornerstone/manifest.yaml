@@ -6,4 +6,4 @@ files:
   .claude/skills/test-strategy/SKILL.md: 1df07ac8c3c16eefe649839d600ec3660b278d6b1850426da0687b5beb37bca4
   .claude/skills/test-strategy/references/principles.md: e303501b097b0d794000156d72ba6392191d2441806fa3b68d1f38fab0c3ab85
   .cornerstone/hooks/pre-push: 95cc7ff08010d1898cc261c6df72c73dc309e7149e09cf54e515a12b36fd7802
-framework_version: 2.0.0
+framework_version: 2.1.0
