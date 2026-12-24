@@ -2,6 +2,13 @@
 
 The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-workflow/releases).
 
+## 2.1.1 (unreleased)
+
+**Fixed**
+
+- `offload.sh --apply` refuses a patch that moves a protected file away, or that names one with another case or with a
+  letter outside ASCII. Before, it applied such a patch.
+
 ## 2.1.0 (2026-12-23)
 
 **Changed**

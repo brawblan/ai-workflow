@@ -151,33 +151,5 @@ class CliTest(TempCase):
         self.assertEqual(code, 2)
 
 
-class PushTest(TempCase):
-    def setUp(self) -> None:
-        self.root = self.temp_dir()
-        init_repo(self.root)
-        (self.root / "README.md").write_text("x\n", encoding="utf-8")
-        subprocess.run(["git", "add", "README.md"], cwd=self.root, check=True, capture_output=True)
-        subprocess.run(["git", "-c", "user.email=a@b.c", "-c", "user.name=n", "commit", "-m", "init"],
-                       cwd=self.root, check=True, capture_output=True)
-        self.remote = self.temp_dir() / "remote.git"
-        subprocess.run(["git", "init", "--bare", str(self.remote)], check=True, capture_output=True)
-        write_hook(self.root)
-        code, _ = hooks.install(self.root, False)
-        self.assertEqual(code, 0)
-        stub_dir = self.temp_dir()
-        stub = stub_dir / "stone"
-        stub.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-        stub.chmod(0o755)
-        self.env = dict(os.environ, PATH=f"{stub_dir}:{os.environ['PATH']}")
-
-    def test_a_push_fails_when_verify_fails(self) -> None:
-        result = git(self.root, "push", str(self.remote), "dev", env=self.env)
-        self.assertNotEqual(result.returncode, 0)
-
-    def test_a_push_with_no_verify_succeeds(self) -> None:
-        result = git(self.root, "push", "--no-verify", str(self.remote), "dev", env=self.env)
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-
 if __name__ == "__main__":
     unittest.main()

@@ -245,6 +245,15 @@ class CheckTest(Repo):
         self.write(SKILL, "old\n")
         self.assertEqual(self.stone("check")[0], 1)
 
+    def test_a_dead_link_in_a_file_that_paths_links_names_fails(self) -> None:
+        self.write(CONFIG, BASE + "paths: {links: [README.md]}\n")
+        self.stone("render")
+        self.assertEqual(self.stone("check")[0], 0)
+        self.write("README.md", "[a](src/none.txt)\n")
+        code, out = self.stone("check")
+        self.assertEqual(code, 1)
+        self.assertIn("README.md:1", out)
+
 
 class SkillCopyTest(unittest.TestCase):
     def test_the_package_has_the_skills_of_the_plugin(self) -> None:
