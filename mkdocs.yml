@@ -83,3 +83,4 @@ nav:
       - Decisions: framework/decisions.md
       - Versions and releases: framework/versioning.md
       - Evidence: docs/research/dossier.md
+      - Testing strategy: docs/testing-strategy.md

@@ -34,7 +34,7 @@ step() {
 step "oracles" stone check-oracles --base "$base"
 step "required tests" stone check-tests --base "$base"
 step "stone check" stone check
-step "docs site" mkdocs build --strict --quiet
+step "docs site" mkdocs build --strict
 if [ "$docs_only" = yes ]; then
   echo "Only docs/ changed since $base: no unit suite."
   exit 0

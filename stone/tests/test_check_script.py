@@ -88,6 +88,12 @@ class CheckScriptTests(unittest.TestCase):
         self.assertEqual(ran[:2], ["ran stone check-oracles --base origin/main",
                                    "ran stone check-tests --base origin/main"])
 
+    def test_the_docs_site_builds_as_the_deploy_builds_it(self) -> None:
+        deploy = yaml.safe_load((REPO_ROOT / ".github/workflows/pages.yml").read_text())["jobs"]["build"]["steps"]
+        command = next(step["run"] for step in deploy if step.get("run", "").startswith("mkdocs"))
+        # With --quiet, mkdocs counts no warning, so --strict passes a site that the deploy refuses.
+        self.assertIn(f"ran {command}", self.check().stdout.splitlines())
+
     def test_a_missing_base_fails(self) -> None:
         done = self.check("origin/nope")
         self.assertNotEqual(done.returncode, 0)
