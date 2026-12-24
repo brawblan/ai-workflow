@@ -55,6 +55,16 @@ git push origin work || echo "refused, as expected"
 git reset -q --hard HEAD~1
 ```
 
+A push of a branch that is not checked out must be refused:
+
+```bash
+git switch -qc other
+git commit -q --allow-empty -m "feat: not checked out later"
+git switch -q work
+git push origin other || echo "refused, as expected"
+git branch -qD other
+```
+
 A change to an oracle must fail:
 
 ```bash

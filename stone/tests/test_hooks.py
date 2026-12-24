@@ -15,7 +15,6 @@ from pathlib import Path
 from stone import cli, hooks
 
 CONFIG = ".cornerstone/config.yaml"
-SHA = "1" * 40
 ZERO = "0" * 40
 STUB = '#!/bin/sh\necho "$@" >> "LOG"\nexit "${STUB_EXIT:-0}"\n'
 
@@ -57,30 +56,36 @@ class ScriptTest(TempCase):
         stub = self.stub_dir / "stone"
         stub.write_text(STUB.replace("LOG", str(self.log)), encoding="utf-8")
         stub.chmod(0o755)
+        # The real git: on a Mac, /usr/bin/git is a shim that can fail.
+        (self.stub_dir / "git").symlink_to(shutil.which("git") or "git")
+        init_repo(self.folder)
+        git(self.folder, "-c", "user.email=a@b.c", "-c", "user.name=n", "commit", "--allow-empty", "-m", "init")
+        self.sha = git(self.folder, "rev-parse", "HEAD").stdout.strip()
 
     def run_hook(self, stdin: str, stub_exit: str = "0", path: str | None = None) -> subprocess.CompletedProcess[str]:
         """Run the hook with sh. Use the stub folder on PATH unless a PATH is given."""
         env = {"PATH": path or f"{self.stub_dir}:/usr/bin:/bin", "STUB_EXIT": stub_exit}
-        return subprocess.run(["sh", str(self.hook)], input=stdin, capture_output=True, text=True, env=env)
+        return subprocess.run(["sh", str(self.hook)], input=stdin, capture_output=True, text=True, env=env,
+                              cwd=self.folder)
 
     def test_a_push_runs_stone_verify(self) -> None:
-        result = self.run_hook(f"refs/heads/a {SHA} refs/heads/a {ZERO}\n")
+        result = self.run_hook(f"refs/heads/a {self.sha} refs/heads/a {ZERO}\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.log.read_text(encoding="utf-8").strip(), "verify")
 
     def test_a_delete_push_runs_nothing(self) -> None:
-        result = self.run_hook(f"refs/heads/a {ZERO} refs/heads/a {SHA}\n")
+        result = self.run_hook(f"refs/heads/a {ZERO} refs/heads/a {self.sha}\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.log.exists())
 
     def test_a_failing_verify_stops_the_push(self) -> None:
-        result = self.run_hook(f"refs/heads/a {SHA} refs/heads/a {ZERO}\n", stub_exit="1")
+        result = self.run_hook(f"refs/heads/a {self.sha} refs/heads/a {ZERO}\n", stub_exit="1")
         self.assertEqual(result.returncode, 1)
 
     def test_no_stone_on_path_stops_the_push(self) -> None:
         if shutil.which("stone", path="/usr/bin:/bin"):
             self.skipTest("a stone command is in /usr/bin or /bin")
-        result = self.run_hook(f"refs/heads/a {SHA} refs/heads/a {ZERO}\n", path="/usr/bin:/bin")
+        result = self.run_hook(f"refs/heads/a {self.sha} refs/heads/a {ZERO}\n", path="/usr/bin:/bin")
         self.assertEqual(result.returncode, 1)
         self.assertIn("stone is not on PATH", result.stderr)
 
