@@ -66,6 +66,9 @@ command. It stops at the first failure:
 On your computer it runs in a clean worktree of `HEAD`, with `TZ=UTC` and one Node version. Thus a file that you forgot to
 commit fails here, not in CI. It runs a failed check one more time, to find a flaky test.
 
+The pre-push hook checks the commit that is checked out. It refuses a push of another commit, unless a tracking
+branch of that remote has it already, so a tag of a released commit still goes through.
+
 A pass in the clean worktree counts for that commit for four hours. So the push after it runs only steps 1 and 2. The
 record is a file in your `.git` folder, and CI does not use it. `stone verify --again` runs the check again.
 

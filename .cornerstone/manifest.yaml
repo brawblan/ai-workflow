@@ -5,5 +5,5 @@ files:
   .claude/skills/shape/SKILL.md: e94d2a6fd13d5965428fd1ca149366a91890608024ee41d5b94efe66e63d818e
   .claude/skills/test-strategy/SKILL.md: 1df07ac8c3c16eefe649839d600ec3660b278d6b1850426da0687b5beb37bca4
   .claude/skills/test-strategy/references/principles.md: e303501b097b0d794000156d72ba6392191d2441806fa3b68d1f38fab0c3ab85
-  .cornerstone/hooks/pre-push: 95cc7ff08010d1898cc261c6df72c73dc309e7149e09cf54e515a12b36fd7802
+  .cornerstone/hooks/pre-push: 5e2b7c30c04f058344945d230ae2b77ea0c275abba0fc4391daa85cf16d56360
 framework_version: 2.1.0
