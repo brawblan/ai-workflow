@@ -22,27 +22,42 @@ def _git(root: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def path_of(root: Path, base: str, commands: list[str], settings: dict[str, object]) -> Path:
-    """Return the file of a pass. Its name changes with each thing that can change the result."""
-    facts = [__version__, _git(root, "rev-parse", "HEAD"), _git(root, "rev-parse", f"{base}^{{commit}}"),
-             commands, settings]
-    name = hashlib.sha256(json.dumps(facts, sort_keys=True).encode("utf-8")).hexdigest()
-    return root / _git(root, "rev-parse", "--git-common-dir") / FOLDER / name
+def path_of(root: Path, base: str, settings: dict[str, object]) -> Path:
+    """Return the file of a pass: the commit, and a hash of each other thing that can change the result."""
+    commit = _git(root, "rev-parse", "HEAD")
+    facts = [__version__, _git(root, "rev-parse", f"{base}^{{commit}}"), settings]
+    digest = hashlib.sha256(json.dumps(facts, sort_keys=True).encode("utf-8")).hexdigest()
+    return root / _git(root, "rev-parse", "--git-common-dir") / FOLDER / f"{commit}-{digest}"
 
 
 def _is_new(path: Path) -> bool:
     return 0 <= time.time() - path.stat().st_mtime < MAX_AGE
 
 
-def passed_at(path: Path) -> str:
-    """Return the time of the pass, or an empty text if there is no pass that still counts."""
-    return time.strftime("%H:%M", time.localtime(path.stat().st_mtime)) if path.is_file() and _is_new(path) else ""
+def passed_at(path: Path, commands: list[str]) -> str:
+    """Return the time of a pass that had all these commands, or an empty text if no such pass counts."""
+    try:
+        if not _is_new(path) or not set(commands) <= set(json.loads(path.read_text(encoding="utf-8"))):
+            return ""
+        return time.strftime("%H:%M", time.localtime(path.stat().st_mtime))
+    except (OSError, ValueError):  # no file, or a file that another run writes now
+        return ""
 
 
-def save(path: Path) -> None:
-    """Save a pass, and remove each record that no longer counts."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.touch()
-    for other in path.parent.iterdir():
-        if not _is_new(other):
-            other.unlink(missing_ok=True)
+def forget(path: Path) -> None:
+    """Remove each pass of the commit. Call it before a run, so that a run that fails or stops leaves no old pass."""
+    commit = path.name.partition("-")[0]
+    for other in path.parent.glob(f"{commit}-*"):
+        other.unlink(missing_ok=True)
+
+
+def save(path: Path, commands: list[str]) -> None:
+    """Save a pass, and remove each one that is too old. A problem here does not change the result of the check."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(commands), encoding="utf-8")
+        for other in path.parent.iterdir():
+            if not _is_new(other):
+                other.unlink(missing_ok=True)
+    except OSError as error:
+        print(f"note: the pass is not saved, so a push can run the check again: {error}")

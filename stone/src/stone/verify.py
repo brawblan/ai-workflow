@@ -81,10 +81,14 @@ def setup_notes(root: Path, config: dict[str, Any]) -> list[str]:
 def changed_files(root: Path, base: str, paths: list[str] | None = None) -> list[str]:
     """Return the files that differ from the commit where the branch started: committed, edited, and new.
 
-    With `paths`, return only the files that match one: a folder, a file, or a glob.
+    With `paths`, return only the files that match one: a folder, a file, or a glob. A match too many costs a slow
+    check, and a miss skips one. So a glob also takes the files in a folder that it matches. Git also matches a
+    name such as `[id]` as it is.
     """
     fork = _git(root, "merge-base", base, "HEAD").strip()
-    only = ["--", *map(tests_check.pathspec, paths)] if paths else []
+    only = ["--"] if paths else []
+    for path in paths or []:
+        only += [tests_check.pathspec(path), f":(glob){path.rstrip('/')}/**"]
     tracked = _git(root, "diff", "--name-only", "--no-renames", "-z", fork, *only)
     new = _git(root, "ls-files", "--others", "--exclude-standard", "-z", *only)
     return sorted({name for name in (tracked + new).split("\0") if name})
@@ -220,13 +224,15 @@ def verify(root: Path, base: str | None = None, in_place: bool = False, ci: bool
         passed = fast_checks(cwd, base, files, "github" if ci else "text")
         commands = [command] * bool(command) + slow_commands(cwd, base, config, every) if passed else []
         if commands:
-            saved = None if in_place else record.path_of(cwd, base, commands, section(config, "verify"))
-            if saved and not again and (when := record.passed_at(saved)):
+            saved = None if in_place else record.path_of(cwd, base, section(config, "verify"))
+            if saved and not again and (when := record.passed_at(saved, commands)):
                 print(f"ok   {', '.join(commands)} (passed for this commit at {when}. To repeat: stone verify --again)")
             else:
+                if saved:
+                    record.forget(saved)
                 passed = run_commands(commands, cwd, env, ci)
                 if passed and saved:
-                    record.save(saved)
+                    record.save(saved, commands)
     print(f"stone verify: {'pass' if passed else 'FAIL'}.")
     return 0 if passed else 1
 

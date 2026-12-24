@@ -49,7 +49,7 @@ Risks: <what can go wrong, and how you find out>
 | A user journey | The value is in the steps that a person does on the screen |
 
 Put a new oracle in an oracle folder of the repo (the `oracles` key, or `tests/oracles/`). Write it in the test tool of
-the repo, and make sure that the `check` command runs it. If the behavior must never break, add a row for it to
+the repo, and make sure that the `check` command or an entry of `slow_checks` runs it. If the behavior must never break, add a row for it to
 `docs/testing-strategy.md`.
 
 ## 4. Get the one yes

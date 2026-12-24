@@ -78,7 +78,11 @@ def _slow_checks(value: Any) -> str:
     good = isinstance(value, list) and value and all(
         isinstance(item, dict) and set(item) == {"run", "paths"} and not _text(item["run"]) and not _texts(item["paths"])
         for item in value)
-    return "" if good else "must be a list of maps, each with 'run' (a command) and 'paths' (a list of texts)"
+    if not good:
+        return "must be a list of maps, each with 'run' (a command) and 'paths' (a list of texts)"
+    bad = [path for item in value for path in item["paths"]
+           if path.startswith(("/", "!", ":")) or ".." in path.split("/") or "{" in path]
+    return f"has the path '{bad[0]}'. Use a path inside the repo, with no '{{a,b}}' and no '!'" if bad else ""
 
 
 def _steps(value: Any) -> str:
@@ -171,8 +175,8 @@ def section(config: dict[str, Any], key: str) -> dict[str, Any]:
 def is_release(config: dict[str, Any], base: str) -> bool:
     """True if a change goes into the main branch of a repo that also has an integration branch."""
     branches = section(config, "branches")
-    main = branches.get("main")
-    return bool(main) and branches.get("integration", main) != main and base == f"origin/{main}"
+    main = branches.get("main", "main")
+    return branches.get("integration", main) != main and base == f"origin/{main}"
 
 
 def default_base(config: dict[str, Any]) -> str:

@@ -11,9 +11,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import yaml
+
 from helpers import BASE, CONFIG, Repo
 from stone import record, verify
-from stone.config import load
+from stone.config import is_release, load
 
 STRATEGY = """---
 approved: 2026-12-01
@@ -254,6 +256,35 @@ class RecordTest(VerifyRepo):
         self.assertEqual(self.stone("verify")[0], 1)
         self.assertEqual(self.stone("verify")[0], 1)
 
+    def test_a_failed_run_cancels_an_older_pass(self) -> None:
+        switch = self.runs.parent / "broken"
+        for again in ("--again", "--all"):
+            with self.subTest(again=again):
+                switch.unlink(missing_ok=True)
+                self.check_command(f"test ! -e {switch}", "slow_checks: [{run: 'true', paths: [web/]}]\n")
+                self.verify()
+                switch.touch()
+                self.assertEqual(self.stone("verify", again)[0], 1)
+                self.assertEqual(self.stone("verify")[0], 1)
+
+    def test_changed_settings_run_the_check(self) -> None:
+        self.verify()
+        self.write(CONFIG, self.read(CONFIG) + "verify: {tz: Asia/Tokyo}\n")
+        self.verify()
+        self.assertEqual(self.total(), 2)
+
+    def test_a_pass_that_cannot_be_saved_or_read_is_still_a_pass(self) -> None:
+        folder = self.root / ".git" / record.FOLDER
+        folder.parent.mkdir(parents=True)
+        folder.write_text("a file, so git cannot make the folder")
+        self.assertIn("not saved", self.verify())
+        folder.unlink()
+        self.verify()
+        (saved,) = self.records()
+        saved.write_text("[")
+        self.verify()
+        self.assertEqual(self.total(), 3)
+
     def test_again_ci_and_in_place_do_not_read_the_record(self) -> None:
         self.verify()
         for number, flag in enumerate(("--again", "--ci", "--in-place"), 2):
@@ -342,6 +373,26 @@ class SlowChecksTest(VerifyRepo):
         self.stone("verify")
         self.stone("verify", "--all")
         self.assertEqual(self.runs.read_text(), "run\nrun\nweb\n")
+        self.stone("verify")
+        self.assertEqual(self.runs.read_text(), "run\nrun\nweb\n", "a pass of --all counts for the push")
+
+    def test_a_glob_takes_the_files_in_a_folder_and_a_name_with_brackets_counts(self) -> None:
+        for pattern, path in (("pkg/*/e2e/", "pkg/x/e2e/t.ts"), ("pkg/*/e2e", "pkg/x/e2e/deep/t.ts"),
+                              ("app/[id]/", "app/[id]/page.ts"), ("app/[slug]/page.ts", "app/[slug]/page.ts")):
+            with self.subTest(pattern=pattern):
+                self.runs.unlink(missing_ok=True)
+                self.slow = f"slow_checks:\n  - {{run: 'echo web >> {self.runs}', paths: ['{pattern}']}}\n"
+                self.change(path)
+                self.stone("verify")
+                self.assertEqual(self.runs.read_text(), "run\nweb\n")
+
+    def test_the_release_branch_has_a_default_name_and_one_branch_is_no_release(self) -> None:
+        for branches, expected in (("{integration: dev}", True), ("{integration: dev, main: main}", True),
+                                   ("{main: main}", False), ("{integration: main}", False)):
+            with self.subTest(branches=branches):
+                config = yaml.safe_load(f"branches: {branches}")
+                self.assertEqual(is_release(config, "origin/main"), expected)
+                self.assertFalse(is_release(config, "origin/dev"))
 
 
 class SetupNotesTest(VerifyRepo):
@@ -387,7 +438,9 @@ class SetupNotesTest(VerifyRepo):
     def test_verify_prints_the_notes_and_ci_does_not(self) -> None:
         self.stone("render")
         self.commit()
-        self.assertIn("pre-push hook is off", self.stone("verify")[1])
+        code, out = self.stone("verify")
+        self.assertEqual(code, 0, out)
+        self.assertIn("pre-push hook is off", out)
         self.assertNotIn("pre-push hook is off", self.stone("verify", "--ci")[1])
 
 

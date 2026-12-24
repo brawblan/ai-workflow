@@ -54,6 +54,9 @@ class ProblemsTest(unittest.TestCase):
                  ("slow_checks", [{"run": "a"}]), ("slow_checks", [{"run": "a", "paths": []}]),
                  ("slow_checks", [{"run": "", "paths": ["a"]}]),
                  ("slow_checks", [{"run": "a", "paths": ["a"], "name": "b"}]),
+                 ("slow_checks", [{"run": "a", "paths": ["/web"]}]), ("slow_checks", [{"run": "a", "paths": ["../x"]}]),
+                 ("slow_checks", [{"run": "a", "paths": ["b", "*.{ts,tsx}"]}]),
+                 ("slow_checks", [{"run": "a", "paths": ["!docs/"]}]),
                  ("profiles", ["single-ticket"]), ("ci.setup", {}), ("paths.source", ["src/"])]
         for key, value in cases:
             with self.subTest(key=key, value=value):

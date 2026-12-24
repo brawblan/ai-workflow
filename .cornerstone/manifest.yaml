@@ -2,7 +2,7 @@ files:
   .claude/agents/reviewer.md: ad965f51cdd53eb2a12308d0f9d0d2aa8f16edb4fd06dde7644690acd7c5fa4b
   .claude/agents/tester.md: 279d530698d5ee10499985d44394cb7d7b31c1bcf502d1c3ffac11b9e5a80578
   .claude/skills/deliver/SKILL.md: a33c299afb3b794a70fb266d3156a1253cef33c0de12482fe87e8c46fa1e33b4
-  .claude/skills/shape/SKILL.md: 43d1626c98c192133cc62f210d974bbbc08854cd5ae9361ab8d9bc733c470020
+  .claude/skills/shape/SKILL.md: e94d2a6fd13d5965428fd1ca149366a91890608024ee41d5b94efe66e63d818e
   .claude/skills/test-strategy/SKILL.md: 1df07ac8c3c16eefe649839d600ec3660b278d6b1850426da0687b5beb37bca4
   .claude/skills/test-strategy/references/principles.md: e303501b097b0d794000156d72ba6392191d2441806fa3b68d1f38fab0c3ab85
   .cornerstone/hooks/pre-push: 95cc7ff08010d1898cc261c6df72c73dc309e7149e09cf54e515a12b36fd7802
