@@ -58,7 +58,8 @@ Show the strategy to the person and ask for a yes. After the yes, set `approved:
 set, `stone verify` fails a change that leaves a row with no test (K27).
 
 A later change needs no new yes. Add a line under `## Changes` with the date, the change, and the
-reason. Do not remove or loosen a row to make a test or a check pass. Ask the person.
+reason. Do not remove or loosen a row to make a test or a check pass. Ask the person. `stone verify` fails a
+change that removes a row, unless a commit has `Oracle-change: docs/testing-strategy.md <their words>`.
 
 ## 5. Write the tests first
 
@@ -66,8 +67,8 @@ reason. Do not remove or loosen a row to make a test or a check pass. Ask the pe
 - Put the ID in the test name, in lower case, with `_` for `.` and `-`. For `user-export.R1`, write
   `test_user_export_r1_keeps_each_row` in Python, or `it("user_export_r1: keeps each row")` in
   TypeScript. Write a Markdown or YAML check as a test of the test runner, so that it has a name.
-- If the repo has a tester role, start it in a fresh session. Give it the strategy file as its
-  ticket. There is no diff yet.
+- Start the `tester` role in a fresh session. Give it the strategy file as its ticket. There is no
+  diff yet.
 - Run the tests, and show the result of each one.
 - For a new feature, add a row for each new behavior that must be proven.
 - **A behavior that does not exist yet:** its test must fail. To merge the test before the code,

@@ -2,6 +2,8 @@
 
 An oracle says what correct means. A change that weakens it can make wrong code pass each other check.
 So the guard fails a branch that edits, deletes, renames, or stops running an oracle that the base has.
+It also fails a branch that can weaken the check in another way: it changes or drops a check command of the
+config, turns the required tests off, or removes a row of an approved testing strategy.
 The yes is a trailer in a commit of the branch, one for each path:
 
     Oracle-change: tests/oracles/price.py The owner said "drop the old tax rule" on 2026-12-23.
@@ -21,6 +23,7 @@ from typing import Any
 import yaml
 
 from stone.config import CONFIG, DEFAULT_ORACLES, OFF, ConfigError, read
+from stone.tests_check import STRATEGY, approved, strategy_ids
 
 KEY = "oracles"
 TRAILER = "Oracle-change"
@@ -45,19 +48,69 @@ def _git(root: Path, *args: str) -> str:
     return done.stdout
 
 
-def _value_at(root: Path, commit: str) -> Any:
-    """The value of the 'oracles' key at a commit, or None if the commit has no config or no key."""
-    if not _git(root, "ls-tree", "--name-only", commit, "--", CONFIG.as_posix()).strip():
+def _text_at(root: Path, commit: str, path: str) -> str | None:
+    """The text of a file at a commit, or None if the commit does not have it."""
+    if not _git(root, "ls-tree", "--name-only", commit, "--", path).strip():
         return None
+    return _git(root, "show", f"{commit}:{path}")
+
+
+def _config_at(root: Path, commit: str) -> dict[str, Any]:
+    """The config at a commit. It is empty if the commit has none."""
     try:
-        config = yaml.safe_load(_git(root, "show", f"{commit}:{CONFIG.as_posix()}"))
+        config = yaml.safe_load(_text_at(root, commit, CONFIG.as_posix()) or "")
     except yaml.YAMLError as error:
         raise GuardError(f"{CONFIG} at {commit[:12]} is not valid YAML: {error}") from error
-    return _value(config)
+    return config if isinstance(config, dict) else {}
 
 
-def _value(config: Any) -> Any:
-    return config.get(KEY) if isinstance(config, dict) else None
+def _now(root: Path) -> dict[str, Any]:
+    """The config of the checkout."""
+    config = read(root)
+    return config if isinstance(config, dict) else {}
+
+
+def _kept(entry: Any, entries: list[Any]) -> bool:
+    """True if a slow check of the base is still there: the same command, for each of its paths or more."""
+    return any(isinstance(other, dict) and other.get("run") == entry.get("run")
+               and isinstance(other.get("paths"), list) and all(path in other["paths"] for path in entry.get("paths", []))
+               for other in entries)
+
+
+def _weaker_config(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
+    """What the config of the branch does that can weaken the check. A new command cannot."""
+    found = [f"changes or drops '{key}'" for key in ("check", "docs_check") if key in old and new.get(key) != old[key]]
+    entries = new.get("slow_checks")
+    entries = entries if isinstance(entries, list) else []
+    if not all(_kept(entry, entries) for entry in old.get("slow_checks") or []):
+        found.append("changes or drops a slow check")
+    if old.get("testing") != OFF and new.get("testing") == OFF:
+        found.append(f"sets 'testing: {OFF}'")
+    return found
+
+
+def _removed_rows(root: Path, fork: str) -> list[str]:
+    """The IDs that the approved strategy of the base has, and the approved one of the checkout does not.
+
+    K27 fails a branch that removes the strategy or its approval, and no trailer passes that. So this does not look."""
+    old = _text_at(root, fork, STRATEGY)
+    if old is None or not approved(old) or _config_at(root, fork).get("testing") == OFF:
+        return []
+    path = root / STRATEGY
+    new = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+    if not approved(new):
+        return []
+    return sorted(set(strategy_ids(old)[0]) - set(strategy_ids(new)[0]))
+
+
+def weakened(root: Path, fork: str) -> dict[str, str]:
+    """Return {path: what the branch does to it} for the config and the testing strategy."""
+    found = {}
+    if changes := _weaker_config(_config_at(root, fork), _now(root)):
+        found[CONFIG.as_posix()] = ", and ".join(changes)
+    if rows := _removed_rows(root, fork):
+        found[STRATEGY] = f"no longer has {', '.join(rows)}"
+    return found
 
 
 def folders_of(value: Any) -> list[str]:
@@ -76,8 +129,8 @@ def touched(root: Path, fork: str) -> dict[str, str]:
 
     The new state is the checkout. So an edit that is not committed fails too.
     """
-    old_folders = folders_of(_value_at(root, fork))
-    new_folders = folders_of(_value(read(root)))
+    old_folders = folders_of(_config_at(root, fork).get(KEY))
+    new_folders = folders_of(_now(root).get(KEY))
     old_files = _git(root, "ls-tree", "-r", "-z", "--name-only", fork, "--", *old_folders) if old_folders else ""
     if not old_files:
         return {}
@@ -99,12 +152,12 @@ def run(root: Path, base: str) -> list[Line]:
     """The lines of the guard. A comparison that cannot run is a failure."""
     try:
         fork = _git(root, "merge-base", base, "HEAD").strip()
-        changes = touched(root, fork)
+        changes = weakened(root, fork) | touched(root, fork)
         messages = _git(root, "log", "--format=%B", f"{base}..HEAD")
     except (GuardError, ConfigError) as error:
         return [Line(f"oracle guard: FAIL: {error}", True)]
     lines = [Line(f"oracle guard: {path} {what}, with a recorded yes.", False) if has_yes(messages, path) else
-             Line(f"oracle guard: FAIL: {path} {what}. Ask the person first. Say what the oracle no longer expects. "
+             Line(f"oracle guard: FAIL: {path} {what}. Ask the person first. Say what is no longer proven. "
                   f"After their yes, add the trailer '{TRAILER}: {path} <their words>' to a commit.", True)
              for path, what in sorted(changes.items())]
-    return lines or [Line(f"oracle guard: no existing oracle changed since {base}.", False)]
+    return lines or [Line(f"oracle guard: no existing oracle changed since {base}, and the check is not weaker.", False)]

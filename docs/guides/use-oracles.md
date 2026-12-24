@@ -17,7 +17,7 @@ Write one for each behavior that must never break. Ten good oracles are better t
 
 ## Add one
 
-1. Agree with the person on the oracle. The `shape` skill does this.
+1. Agree with the person on the oracle and its expected results. The `shape` skill shows 3 to 5 examples.
 2. Write it in the test tool of your repo, in a folder of the `oracles` key. The default is `tests/oracles/`.
 3. Make sure that the `check` command runs that folder, or an entry of `slow_checks` that has the folder and the code in
    its paths. `stone` guards the oracle, but it does not run it.
@@ -38,3 +38,6 @@ If a branch edits, moves, or deletes an existing oracle, `stone verify` fails wi
   ```
 
 An agent must never write this line without the yes. The guard cannot prove who wrote it, so the reviewer looks for it.
+
+The same line, with the path of the file, records a yes for the other changes that the guard stops: a changed or dropped
+check command in `.cornerstone/config.yaml`, `testing: none`, or a removed row of `docs/testing-strategy.md`.

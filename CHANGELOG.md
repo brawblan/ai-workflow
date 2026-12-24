@@ -2,7 +2,24 @@
 
 The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-workflow/releases).
 
-## 2.1.1 (unreleased)
+## 3.0.0 (unreleased)
+
+The check is stricter, so this is a major release. No key of the config changes.
+
+**After the update**
+
+- Run `stone render`. It adds the `tester` role and the new text of the skills and roles.
+- A PR into `main` can fail one time, if `dev` already changed a check command or removed a strategy row. After the yes
+  of the person, add `Oracle-change: <path> <their words>` to a commit.
+
+**Changed**
+
+- The oracle guard also fails a branch that changes or drops `check`, `docs_check`, or a slow check, sets
+  `testing: none`, or removes a row of an approved testing strategy. The same `Oracle-change` trailer records the yes.
+- The shape shows 3 to 5 examples of the oracle with their expected results, and says if the tester runs.
+- The `reviewer` role gets the approved text only. It reports an example that no test has, a test that changed after the
+  code, code that only passes the tests, and new dependencies, workflows, and agent instruction files.
+- `stone render` writes the `tester` role in each repo. The `roles` key has no effect now.
 
 **Fixed**
 

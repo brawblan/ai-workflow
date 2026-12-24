@@ -1,9 +1,9 @@
 files:
-  .claude/agents/reviewer.md: ad965f51cdd53eb2a12308d0f9d0d2aa8f16edb4fd06dde7644690acd7c5fa4b
-  .claude/agents/tester.md: 279d530698d5ee10499985d44394cb7d7b31c1bcf502d1c3ffac11b9e5a80578
-  .claude/skills/deliver/SKILL.md: a33c299afb3b794a70fb266d3156a1253cef33c0de12482fe87e8c46fa1e33b4
-  .claude/skills/shape/SKILL.md: e94d2a6fd13d5965428fd1ca149366a91890608024ee41d5b94efe66e63d818e
-  .claude/skills/test-strategy/SKILL.md: 1df07ac8c3c16eefe649839d600ec3660b278d6b1850426da0687b5beb37bca4
-  .claude/skills/test-strategy/references/principles.md: e303501b097b0d794000156d72ba6392191d2441806fa3b68d1f38fab0c3ab85
+  .claude/agents/reviewer.md: 5ab11c37a0d881204d944328755604a6b62a64b5e4d019c7816dfa5e088afd57
+  .claude/agents/tester.md: 1813a7ed54d6e39d2bc20e0bdea9890d8b16fc939ad1b471eebefcf8be55f299
+  .claude/skills/deliver/SKILL.md: 099c6143a262a8d8be5d7521da80a151f9e606c98ed010670206f58580f96883
+  .claude/skills/shape/SKILL.md: eedd13b56047f28a25c999ebb1cd7e6055d6f978a2fb6b2cf2ef7af8e94407fd
+  .claude/skills/test-strategy/SKILL.md: 8c81fac6937e851b81dc18ad670ff9dc656f1425532f52fb9f92d970fe91ca9e
+  .claude/skills/test-strategy/references/principles.md: 63e8d165fb95efa5542852a84508af66557f076449ad0e766b78d7ee3414c6e7
   .cornerstone/hooks/pre-push: 5e2b7c30c04f058344945d230ae2b77ea0c275abba0fc4391daa85cf16d56360
 framework_version: 2.1.0

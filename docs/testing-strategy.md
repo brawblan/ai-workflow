@@ -9,6 +9,7 @@ approved: 2026-12-24
 | --- | --- | --- |
 | guard.R1 | A change to an existing oracle fails, unless a commit records a yes for that path. A new oracle passes. | property |
 | guard.R2 | If the oracle guard cannot compare the branch with its base, it fails. | unit |
+| guard.R3 | A change that can weaken the check fails without a recorded yes: a check command, `testing: none`, or a removed row of this table. | unit |
 | verify.R1 | A push of the current branch with a failing check is refused. A file that is not committed cannot make it pass. | end-to-end |
 | verify.R2 | A failed run removes the saved pass. A new commit or a new base does not use it. | unit |
 | verify.R3 | A slow check runs when its files change. Each slow check runs for a release. | unit |
@@ -29,3 +30,4 @@ approved: 2026-12-24
 ## Changes
 
 - 2026-12-24: Add verify.R4. The pre-push hook checked only `HEAD`, so a push of another branch had no check.
+- 2026-12-24: Add guard.R3. A branch could weaken its own check with no yes.
