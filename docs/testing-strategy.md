@@ -12,7 +12,7 @@ approved: 2026-12-24
 | verify.R1 | A push of the current branch with a failing check is refused. A file that is not committed cannot make it pass. | end-to-end |
 | verify.R2 | A failed run removes the saved pass. A new commit or a new base does not use it. | unit |
 | verify.R3 | A slow check runs when its files change. Each slow check runs for a release. | unit |
-| verify.R4 | A push of a commit that is not checked out is refused, unless the remote has that commit. | end-to-end |
+| verify.R4 | A push of a commit that is not checked out is refused, unless a tracking branch of that remote has it. | end-to-end |
 | required.R1 | With an approved strategy, a behavior with no test fails. Removal of the approval fails too. | end-to-end |
 | render.R1 | `stone render` does not replace or delete a file that a person changed, without `--force`. | end-to-end |
 | offload.R1 | `offload.sh` does not apply a patch that changes a protected path. | property |
