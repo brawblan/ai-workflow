@@ -14,7 +14,7 @@ personal settings. Read [framework/README.md](framework/README.md) before you ch
 
 ## Checks
 
-1. Run `bash check.sh` before each push. CI runs the same script. If only `docs/` changed, it skips the unit suite.
+1. Run `bash check.sh` before each push. CI runs the same script. If only `docs/` changed, it skips the unit suite, except for the testing strategy.
 2. If a step fails, fix the cause, and run the script again. Do not use CI to find a failure.
 3. If you changed a skill, also run `claude plugin validate .` and `stone render`.
 4. Open the PR as a draft while you still push to it. Mark it ready when the work is complete: that starts CI.

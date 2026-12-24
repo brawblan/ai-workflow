@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from .support import BASE, CONFIG, Project
+from . import BASE, CONFIG, Project
 
 WIDE = "hosts: [claude-code, opencode]\nroles: [reviewer, tester]\n"
 MINE = "\n# my own line\n"
@@ -42,6 +42,12 @@ class RenderTest(unittest.TestCase):
         code, out = self.project.stone("render")
         self.assertEqual(code, 2, out)
         self.assertEqual({path: self.project.read(path) for path in self.written}, mine)
+
+    def test_render_r1_a_file_that_was_there_before_is_not_replaced(self) -> None:
+        project = Project(self, config=BASE + WIDE, files={path: MINE for path in self.written})
+        code, out = project.stone("render")
+        self.assertEqual(code, 2, out)
+        self.assertEqual({path: project.read(path) for path in self.written}, {path: MINE for path in self.written})
 
     def test_render_r1_force_replaces_the_changes(self) -> None:
         self.change_each_file()

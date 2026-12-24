@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from .support import REPO, Project, run, temp_folder
+from . import REPO, Project, run, temp_folder
 
 SCRIPT = str(REPO / "plugins/cornerstone/skills/opencode-offload/scripts/offload.sh")
 PROTECTED = (".claude/settings.json", ".claude/skills/é/SKILL.md", ".cornerstone/config.yaml",
@@ -60,6 +60,17 @@ class OffloadTest(unittest.TestCase):
                 patch = temp_folder(self) / "change.patch"
                 project.git("diff", "--cached", f"--output={patch}")
                 project.git("reset", "-q", "--hard")
+                code, out = run(["bash", SCRIPT, "--apply", str(patch)], project.root)
+                self.assertEqual(code, 1, out)
+                self.assertIn("protected path", out)
+
+    def test_offload_r1_a_letter_that_a_mac_reads_as_ascii_is_protected(self) -> None:
+        project = Project(self, files={"plain.txt": TEXT})
+        for path in ("AGENT\u017f.md", "opencode.j\u017fon", ".corner\u017ftone/config.yaml", ".corner\ufb05one/a"):
+            with self.subTest(path=ascii(path)):
+                patch = temp_folder(self) / "change.patch"
+                patch.write_text(f"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n"
+                                 "@@ -0,0 +1 @@\n+rules\n", encoding="utf-8")
                 code, out = run(["bash", SCRIPT, "--apply", str(patch)], project.root)
                 self.assertEqual(code, 1, out)
                 self.assertIn("protected path", out)

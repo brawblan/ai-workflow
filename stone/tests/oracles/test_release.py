@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import sys
 import unittest
 from pathlib import Path
 
-from .support import BASE, REPO, STONE, Project, environment, run, temp_folder
+from . import BASE, REPO, STONE, Project, environment, run, temp_folder
 
 STRATEGY = """---
 approved: 2026-12-01
@@ -28,6 +29,17 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.alone = environment()
         del self.alone["PYTHONPATH"]
+
+    def installed_stone(self) -> list[str]:
+        """Install the package as a user does: a copy in a new venv, and not the source folder."""
+        folder = temp_folder(self)
+        shutil.copytree(REPO / "stone", folder / "source",
+                        ignore=shutil.ignore_patterns("build", "*.egg-info", "__pycache__", "tests"))
+        for command in ([sys.executable, "-m", "venv", str(folder / "venv")],
+                        [str(folder / "venv/bin/pip"), "install", "--quiet", str(folder / "source")]):
+            code, out = run(command, folder, self.alone)
+            self.assertEqual(code, 0, out)
+        return [str(folder / "venv/bin/stone")]
 
     def project(self) -> Project:
         return Project(self, config=BASE + "paths: {tests: [tests/]}\n",
@@ -59,7 +71,7 @@ class ReleaseTest(unittest.TestCase):
         return found
 
     def test_release_r1_the_zipapp_and_the_installed_stone_give_the_same_results(self) -> None:
-        installed = self.results(STONE, environment())
+        installed = self.results(self.installed_stone(), self.alone)
         # -I and -S: no installed package and no PYTHONPATH, so the file must hold all that it needs.
         released = self.results([sys.executable, "-I", "-S", str(self.pyz)], self.alone)
         self.assertEqual(released, installed)

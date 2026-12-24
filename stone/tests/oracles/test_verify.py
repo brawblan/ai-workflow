@@ -6,7 +6,7 @@ import os
 import shlex
 import unittest
 
-from .support import BASE, STONE, Project, environment, run, temp_folder
+from . import BASE, STONE, Project, environment, run, temp_folder
 
 
 class PushTest(unittest.TestCase):
@@ -88,7 +88,8 @@ class SavedPassTest(unittest.TestCase):
 class SlowCheckTest(unittest.TestCase):
     def setUp(self) -> None:
         self.log = temp_folder(self) / "runs"
-        slow = f"slow_checks: [{{run: 'echo slow >> {self.log}; sh slow.sh', paths: [web/]}}]\n"
+        slow = (f"slow_checks: [{{run: 'echo web >> {self.log}; sh slow.sh', paths: [web/]}}, "
+                f"{{run: 'echo db >> {self.log}', paths: [db/]}}]\n")
         self.project = Project(self, config=BASE + slow, files={"slow.sh": "exit 0\n"})
 
     def change(self, path: str) -> None:
@@ -103,7 +104,7 @@ class SlowCheckTest(unittest.TestCase):
         return len(self.log.read_text().splitlines()) if self.log.exists() else 0
 
     def test_verify_r3_a_slow_check_runs_when_its_files_change(self) -> None:
-        for path, expected in (("web/a.ts", 1), ("web/deep/b.css", 1), ("src/a.py", 0), ("docs/a.md", 0)):
+        for path, expected in (("web/a.ts", 1), ("web/deep/b.css", 1), ("db/a.sql", 1), ("src/a.py", 0), ("docs/a.md", 0)):
             with self.subTest(path=path):
                 self.change(path)
                 self.assertEqual(self.runs(), expected)
@@ -113,7 +114,7 @@ class SlowCheckTest(unittest.TestCase):
             for args in (("--base", "origin/main"), ("--all",), ("--ci", "--base", "origin/main")):
                 with self.subTest(path=path, args=args):
                     self.change(path)
-                    self.assertEqual(self.runs(*args), 1)
+                    self.assertEqual(self.runs(*args), 2)
 
     def test_verify_r3_a_slow_check_that_fails_fails_the_run(self) -> None:
         self.change("web/a.ts")

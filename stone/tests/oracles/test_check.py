@@ -7,18 +7,19 @@ import unittest
 
 import yaml
 
-from .support import REPO, Project, environment, run
+from . import REPO, Project, environment, run
 
 
 class CheckTest(unittest.TestCase):
-    def script(self, failing: str = "") -> tuple[int, str]:
-        """Run the check.sh of this repo in a temp repo with one code change. Each tool only says that it ran."""
+    def script(self, failing: str = "", changed: tuple[str, ...] = ("stone/src/a.py",)) -> tuple[int, str]:
+        """Run the check.sh of this repo in a temp repo with a change. Each tool only says that it ran."""
         project = Project(self, files={"check.sh": (REPO / "check.sh").read_text(), ".gitignore": "build/\n"})
         for tool in ("python", "pip", "stone", "mkdocs"):
             line = f'#!/bin/sh\necho "ran {tool} $*"\ncase "{tool} $*" in *"{failing or "nothing"}"*) exit 3;; esac\n'
             project.write(f"build/check-venv/bin/{tool}", line)
             (project.root / f"build/check-venv/bin/{tool}").chmod(0o755)
-        project.write("stone/src/a.py", "x = 1\n")
+        for path in changed:
+            project.write(path, "x = 1\n")
         return run(["bash", "check.sh", "origin/dev"], project.root)
 
     def test_check_r1_the_script_runs_the_guard_the_required_tests_and_the_tests(self) -> None:
@@ -27,6 +28,14 @@ class CheckTest(unittest.TestCase):
         for line in ("ran stone check-oracles --base origin/dev", "ran stone check-tests --base origin/dev",
                      "ran python -m unittest discover -q -s stone/tests"):
             self.assertIn(line, out.splitlines())
+
+    def test_check_r1_docs_with_code_or_a_change_of_the_strategy_runs_the_tests(self) -> None:
+        for changed in (("docs/a.md", "stone/src/a.py"), ("docs/testing-strategy.md",),
+                        ("docs/a.md", "docs/testing-strategy.md")):
+            with self.subTest(changed=changed):
+                code, out = self.script(changed=changed)
+                self.assertEqual(code, 0, out)
+                self.assertIn("ran python -m unittest discover -q -s stone/tests", out.splitlines())
 
     def test_check_r1_a_failure_of_each_one_fails_the_script(self) -> None:
         for failing in ("check-oracles", "check-tests", "discover -q -s stone/tests"):

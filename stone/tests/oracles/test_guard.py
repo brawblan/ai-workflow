@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from .support import BASE, CONFIG, Project
+from . import BASE, CONFIG, Project
 
 # More than a few, in a folder, in another language, and with a space in the name.
 ORACLES = ("tests/oracles/a.py", "tests/oracles/b.py", "tests/oracles/c.py", "tests/oracles/d.py",
