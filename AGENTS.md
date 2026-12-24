@@ -25,8 +25,8 @@ personal settings. Read [framework/README.md](framework/README.md) before you ch
   as `[SECRET_NAME]`.
 - One yes, then ship. Agree with the owner on what to build (the `shape` skill). Then build it, open the PR, and merge it
   after the checks and a review in a fresh session pass (the `deliver` skill).
-- Ask again only before a release or a destructive action, when what you build must change, or before you edit or delete an
-  existing oracle. After that yes, add the trailer `Oracle-change: <path> <the owner's words>` to the commit. Never write it
+- Ask again only before a release or a destructive action, when what you build or an approved result must change, or
+  before you edit or delete an existing oracle, check command, or testing strategy row. After that yes, add the trailer `Oracle-change: <path> <the owner's words>` to the commit. Never write it
   without the yes.
 - Before a destructive action (delete, force push, overwrite, tag move), show a WARNING and get approval.
 - Before you start, if you are not sure of the direction, ask 1 to 3 questions. Give 2 to 4 options for each, and mark one

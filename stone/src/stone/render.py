@@ -17,7 +17,7 @@ from typing import Any
 import yaml
 
 from stone import hooks, retire
-from stone.config import OFF, default_base, load, section
+from stone.config import OFF, ROLES, default_base, load, section
 
 MANIFEST = Path(".cornerstone") / "manifest.yaml"
 WORKFLOW = ".github/workflows/cornerstone-checks.yml"
@@ -55,7 +55,7 @@ def _agents(config: dict[str, Any]) -> dict[str, str]:
     values = {"base": default_base(config), "tests": tests}
     return {f"{AGENT_FOLDERS[host]}/{role}.md":
             _template(f"{host}/{role}.md") + Template(_template(f"roles/{role}.md")).substitute(values)
-            for host in config.get("hosts") or ["claude-code"] for role in config.get("roles") or ["reviewer"]}
+            for host in config.get("hosts") or ["claude-code"] for role in ROLES}
 
 
 def _skills() -> dict[str, str]:

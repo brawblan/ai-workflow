@@ -4,8 +4,10 @@
 
 1. **Test first.** Write the test for a new behavior before the code, and see it fail. A test that
    never failed can pass for the wrong reason.
-2. **A different author.** A session that did not write the code writes the tests. Tests from the
-   same author show only that the code agrees with that reading of the task.
+2. **The person fixes the answers.** The person approves the expected results before the code. The session that
+   builds can then write the tests. For money, data loss, security, or a migration, the `tester` role also writes
+   tests, in a session that did not write the code. Tests from the author alone show only that the code agrees with
+   that reading of the task.
 3. **Few tests from outside.** Prefer a small set of end-to-end, property, and differential tests.
    They are harder to fool than unit tests. A person can read all of them.
 4. **Technique by what you can state.** One example: unit test. A rule for all inputs: property
