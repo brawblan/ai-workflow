@@ -11,7 +11,7 @@
 ## Workflow
 
 - Agree with the person on what to build (the `shape` skill). After their one yes, build it, check it, get a review in a
-  fresh session, open the PR, and merge it (the `ship` skill).
+  fresh session, open the PR, and merge it (the `deliver` skill).
 - Ask again only before a release or a destructive action, when what you build must change, or before you edit or delete an
   existing oracle.
 - Run `stone verify` before each push. CI runs the same check.

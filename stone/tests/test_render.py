@@ -17,7 +17,7 @@ REPO = Path(__file__).resolve().parents[2]
 MANIFEST = ".cornerstone/manifest.yaml"
 WORKFLOW = ".github/workflows/cornerstone-checks.yml"
 REVIEWER = ".claude/agents/reviewer.md"
-SKILL = ".claude/skills/ship/SKILL.md"
+SKILL = ".claude/skills/deliver/SKILL.md"
 OLD_HOOK = 'python3 "$CLAUDE_PROJECT_DIR/.cornerstone/hooks/protect-paths.py"'
 
 
@@ -249,7 +249,7 @@ class CheckTest(Repo):
 class SkillCopyTest(unittest.TestCase):
     def test_the_package_has_the_skills_of_the_plugin(self) -> None:
         copies = REPO / "stone/src/stone/templates/skills"
-        for skill in ("shape", "ship", "test-strategy"):
+        for skill in ("deliver", "shape", "test-strategy"):
             for path in (REPO / "plugins/cornerstone/skills" / skill).rglob("*"):
                 if path.is_file():
                     copy = copies / path.relative_to(REPO / "plugins/cornerstone/skills")

@@ -4,7 +4,7 @@ The Cornerstone CLI. It needs Python 3.11 or later, `git`, and PyYAML.
 
 | Command | Does |
 | --- | --- |
-| `stone verify` | The one check of a repo: the oracle guard, the required tests, then the `check` command. It runs in a clean worktree of `HEAD`. `--in-place` also tests changes that are not committed. `--ci` is for the workflow. |
+| `stone verify` | The one check of a repo: the oracle guard, the required tests, the `check` command, then the slow checks that the change needs. It runs in a clean worktree of `HEAD`. A pass counts for that commit for four hours, and `--again` runs the check again. `--all` runs each slow check. `--in-place` also tests changes that are not committed. `--ci` is for the workflow. |
 | `stone check-oracles --base <ref>` | Fails if the branch edits, moves, or deletes an existing oracle with no recorded yes |
 | `stone check-tests [--base <ref>]` | K27: fails if a required behavior of the approved testing strategy has no test |
 | `stone render` | Writes the Cornerstone files, and removes the old ones. `--check` writes nothing. `--force` also replaces or deletes the files that a person changed. |

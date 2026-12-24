@@ -17,12 +17,13 @@ It has five parts. Each one is there because agents fail in that way without it.
 
 ```mermaid
 flowchart LR
-  R[Request] --> S[Shape:<br/>goal, criteria, oracle] -->|one yes| B[Build] --> C[stone verify] --> V[Review in a<br/>fresh session] --> P[PR and CI] --> M[Merge]
+  R[Request] --> S[Shape:<br/>goal, criteria, oracle] -->|one yes| B[Build] --> C[stone verify] --> L[Look at the<br/>running app] --> V[Review in a<br/>fresh session] --> P[PR and CI] --> M[Merge]
   C -. fails .-> B
+  L -. a fault .-> B
   V -. a defect .-> B
 ```
 
-Two skills hold the steps: `shape` and `ship`. If the change fits in one sentence and has one reading, start with `ship`.
+Two skills hold the steps: `shape` and `deliver`. If the change fits in one sentence and has one reading, start with `deliver`.
 
 ### One yes
 
@@ -58,16 +59,23 @@ command. It stops at the first failure:
 1. The oracle guard.
 2. The required tests: each behavior in an approved `docs/testing-strategy.md` has a test (K27).
 3. The `check` command of your repo.
+4. The slow checks that the change needs: each entry of `slow_checks` has a command and paths. It runs if a file in its
+   paths changed. A line names each one that did not run. A PR into the `main` branch of a release runs them all, and so
+   does `stone verify --all`.
 
 On your computer it runs in a clean worktree of `HEAD`, with `TZ=UTC` and one Node version. Thus a file that you forgot to
 commit fails here, not in CI. It runs a failed check one more time, to find a flaky test.
+
+A pass in the clean worktree counts for that commit for four hours. So the push after it runs only steps 1 and 2. The
+record is a file in your `.git` folder, and CI does not use it. `stone verify --again` runs the check again.
 
 The CI workflow is made to use few minutes:
 
 - It has one job. It runs only for a PR that is ready, not for a draft.
 - A new push stops the older run. An edit of the PR text starts no run.
 - A failed check does not run again.
-- A change in `docs/` only runs `docs_check`, or nothing.
+- A change in `docs/` only runs `docs_check`, or nothing, and a slow check only if it names a path in `docs/`.
+  A release PR runs each check.
 - `ci.runs_on` can name your own runner.
 
 ### The review
@@ -80,7 +88,7 @@ no file. For risky work, the optional `tester` role writes tests from the criter
 | File | What it is |
 | --- | --- |
 | `.claude/agents/`, `.opencode/agents/` | The `reviewer` role, and the `tester` role if you turn it on |
-| `.claude/skills/` | The skills `shape`, `ship`, and `test-strategy`. Claude Code and OpenCode read this folder. |
+| `.claude/skills/` | The skills `shape`, `deliver`, and `test-strategy`. Claude Code and OpenCode read this folder. |
 | `.cornerstone/hooks/pre-push` | The hook that runs `stone verify`. Turn it on with `stone hook install`. |
 | `.github/workflows/cornerstone-checks.yml` | The CI workflow |
 | `.cornerstone/manifest.yaml` | A hash of each file, so that render does not replace a file that you changed |
@@ -97,6 +105,8 @@ roles: [reviewer]              # add tester for risky work
 branches: {integration: main, main: main}
 check: npm ci && npm test      # it must work in a fresh clone
 docs_check: npm run docs       # the command for a change in docs/ only. Default: no command
+slow_checks:                   # for example, browser or database tests. They run after `check`, in the same folder
+  - {run: npm run e2e, paths: [web/, e2e/, package-lock.json]}
 paths:
   tests: ["**/*.test.ts", e2e/] # where the required tests can be
   links: [README.md, docs]     # the Markdown files whose links `stone check` tests
@@ -114,7 +124,9 @@ ci:                            # `none`: render writes no workflow
     - {name: Node, uses: "actions/setup-node@<commit>", with: {node-version: 24}}
 ```
 
-`paths.tests` takes a folder, a file, or a glob. In a glob, `**/` also matches no folder.
+`paths.tests` and the paths of a slow check take a folder, a file, or a glob. In a glob, `*` stays in
+one folder, and `**/` also matches no folder. In a slow check, `[id]` is a name, and `{ts,tsx}` is an error: write
+`**/*.ts` and `**/*.tsx`. Each slow check must work after `check` alone, and not need another slow check.
 
 ## More
 

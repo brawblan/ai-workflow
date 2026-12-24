@@ -19,7 +19,8 @@ Write one for each behavior that must never break. Ten good oracles are better t
 
 1. Agree with the person on the oracle. The `shape` skill does this.
 2. Write it in the test tool of your repo, in a folder of the `oracles` key. The default is `tests/oracles/`.
-3. Make sure that the `check` command runs that folder. `stone` guards the oracle, but it does not run it.
+3. Make sure that the `check` command runs that folder, or an entry of `slow_checks` that has the folder and the code in
+   its paths. `stone` guards the oracle, but it does not run it.
 4. Break the code on purpose, and see the oracle fail. Then undo it.
 5. Add a row to `docs/testing-strategy.md`, so that nobody can lose the test. The `test-strategy` skill writes that file.
 

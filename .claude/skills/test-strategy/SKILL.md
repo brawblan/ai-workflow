@@ -103,4 +103,4 @@ Use the tools that the repo has. If it has none, these are the usual choices.
 
 ## Commit
 
-Follow the commit rules of the repo. Then use the `ship` skill.
+Follow the commit rules of the repo. Then use the `deliver` skill.
