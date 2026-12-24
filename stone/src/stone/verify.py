@@ -82,13 +82,13 @@ def changed_files(root: Path, base: str, paths: list[str] | None = None) -> list
     """Return the files that differ from the commit where the branch started: committed, edited, and new.
 
     With `paths`, return only the files that match one: a folder, a file, or a glob. A match too many costs a slow
-    check, and a miss skips one. So a glob also takes the files in a folder that it matches. Git also matches a
-    name such as `[id]` as it is.
+    check, and a miss skips one. So a glob also takes the files in a folder that it matches, and `[id]` is a name.
     """
     fork = _git(root, "merge-base", base, "HEAD").strip()
     only = ["--"] if paths else []
     for path in paths or []:
-        only += [tests_check.pathspec(path), f":(glob){path.rstrip('/')}/**"]
+        pattern = path.rstrip("/").replace("[", "\\[")
+        only += [f":(glob){pattern}", f":(glob){pattern}/**"]
     tracked = _git(root, "diff", "--name-only", "--no-renames", "-z", fork, *only)
     new = _git(root, "ls-files", "--others", "--exclude-standard", "-z", *only)
     return sorted({name for name in (tracked + new).split("\0") if name})
@@ -231,8 +231,10 @@ def verify(root: Path, base: str | None = None, in_place: bool = False, ci: bool
                 if saved:
                     record.forget(saved)
                 passed = run_commands(commands, cwd, env, ci)
-                if passed and saved:
+                if saved and passed:
                     record.save(saved, commands)
+                elif saved:  # another run on the commit can end first and save a pass
+                    record.forget(saved)
     print(f"stone verify: {'pass' if passed else 'FAIL'}.")
     return 0 if passed else 1
 
@@ -252,6 +254,6 @@ def add_parser(commands: Any) -> None:
 def main(args: Any) -> int:
     try:
         return verify(args.root, args.base, args.in_place, args.ci, args.all, args.again)
-    except (VerifyError, ConfigError) as error:
+    except (VerifyError, ConfigError, OSError) as error:
         print(f"stone verify: {error}")
         return 2

@@ -45,7 +45,7 @@ def passed_at(path: Path, commands: list[str]) -> str:
 
 
 def forget(path: Path) -> None:
-    """Remove each pass of the commit. Call it before a run, so that a run that fails or stops leaves no old pass."""
+    """Remove each pass of the commit. Call it before a run and after a failure, so that a failure leaves no pass."""
     commit = path.name.partition("-")[0]
     for other in path.parent.glob(f"{commit}-*"):
         other.unlink(missing_ok=True)

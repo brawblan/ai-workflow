@@ -75,6 +75,7 @@ The CI workflow is made to use few minutes:
 - A new push stops the older run. An edit of the PR text starts no run.
 - A failed check does not run again.
 - A change in `docs/` only runs `docs_check`, or nothing, and a slow check only if it names a path in `docs/`.
+  A release PR runs each check.
 - `ci.runs_on` can name your own runner.
 
 ### The review
@@ -123,8 +124,9 @@ ci:                            # `none`: render writes no workflow
     - {name: Node, uses: "actions/setup-node@<commit>", with: {node-version: 24}}
 ```
 
-`paths.tests` and the paths of a slow check take a folder, a file, or a glob. In a glob, `**/` also matches no
-folder. Write `*.ts` and `*.tsx` as two paths, because a glob has no `{ts,tsx}`.
+`paths.tests` and the paths of a slow check take a folder, a file, or a glob. In a glob, `*` stays in
+one folder, and `**/` also matches no folder. In a slow check, `[id]` is a name, and `{ts,tsx}` is an error: write
+`**/*.ts` and `**/*.tsx`. Each slow check must work after `check` alone, and not need another slow check.
 
 ## More
 

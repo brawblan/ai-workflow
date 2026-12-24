@@ -267,6 +267,19 @@ class RecordTest(VerifyRepo):
                 self.assertEqual(self.stone("verify", again)[0], 1)
                 self.assertEqual(self.stone("verify")[0], 1)
 
+    def test_a_failure_cancels_the_pass_of_a_run_at_the_same_time(self) -> None:
+        self.check_command("exit 1")
+        with mock.patch.object(verify, "run_commands", side_effect=lambda commands, cwd, *_: record.save(
+                record.path_of(cwd, "origin/dev", {}), commands)):  # the other run saves its pass, and this one fails
+            self.assertEqual(self.stone("verify")[0], 1)
+        self.assertEqual(self.records(), [])
+
+    def test_a_pass_that_cannot_be_removed_stops_the_run(self) -> None:
+        with mock.patch.object(record, "forget", side_effect=PermissionError("no access")):
+            code, out = self.stone("verify")
+        self.assertEqual(code, 2)
+        self.assertIn("no access", out)
+
     def test_changed_settings_run_the_check(self) -> None:
         self.verify()
         self.write(CONFIG, self.read(CONFIG) + "verify: {tz: Asia/Tokyo}\n")
@@ -378,7 +391,8 @@ class SlowChecksTest(VerifyRepo):
 
     def test_a_glob_takes_the_files_in_a_folder_and_a_name_with_brackets_counts(self) -> None:
         for pattern, path in (("pkg/*/e2e/", "pkg/x/e2e/t.ts"), ("pkg/*/e2e", "pkg/x/e2e/deep/t.ts"),
-                              ("app/[id]/", "app/[id]/page.ts"), ("app/[slug]/page.ts", "app/[slug]/page.ts")):
+                              ("app/[id]/", "app/[id]/page.ts"), ("app/[slug]/page.ts", "app/[slug]/page.ts"),
+                              ("app/[a]/**", "app/[a]/b/c.ts"), ("app/**/[...b]/*.ts", "app/x/[...b]/c.ts"), (".", "top.ts")):
             with self.subTest(pattern=pattern):
                 self.runs.unlink(missing_ok=True)
                 self.slow = f"slow_checks:\n  - {{run: 'echo web >> {self.runs}', paths: ['{pattern}']}}\n"
