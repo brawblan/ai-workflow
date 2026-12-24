@@ -32,30 +32,12 @@ def _hint(name: str) -> str:
 
 
 class VersionTextTest(unittest.TestCase):
-    def test_one_version_line_per_file(self) -> None:
-        for name in FILES:
-            with self.subTest(file=name):
-                found = _versions(name)
-                self.assertEqual(len(found), 1, f"{_hint(name)} Found {found}.")
-
-    def test_matches_package_version(self) -> None:
-        for name in FILES:
-            with self.subTest(file=name):
-                found = _versions(name)
-                self.assertEqual(
-                    found, [stone.__version__],
-                    f"{_hint(name)} stone.__version__ is {stone.__version__}.",
-                )
-
-    def test_matches_pyproject_version(self) -> None:
+    def test_the_version_lines_match(self) -> None:
         data = tomllib.loads((REPO / "stone" / "pyproject.toml").read_text(encoding="utf-8"))
-        version = data["project"]["version"]
+        self.assertEqual(data["project"]["version"], stone.__version__)
         for name in FILES:
             with self.subTest(file=name):
-                self.assertEqual(
-                    _versions(name), [version],
-                    f"{_hint(name)} pyproject.toml version is {version}.",
-                )
+                self.assertEqual(_versions(name), [stone.__version__], _hint(name))
 
 
 if __name__ == "__main__":
