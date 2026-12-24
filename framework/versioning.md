@@ -9,6 +9,9 @@ A release is a tag `vX.Y.Z` on `main`. A repo names the version in `framework_ve
 | Minor | A new key, a new command, or a new file. A repo that changes no config keeps its behavior. |
 | Major | A key goes, a default changes, or a check gets stricter. The changelog gives each manual step. |
 
+While only the owner uses Cornerstone, the owner can ship a stricter check or a changed default in a minor release. The
+changelog then says so. The first one is 2.2.0. This ends when another person uses Cornerstone.
+
 Add each change that a repo can see to the top entry of the [changelog](../CHANGELOG.md), in the PR that makes the change.
 
 ## Release checklist
