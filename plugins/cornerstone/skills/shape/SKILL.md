@@ -5,10 +5,10 @@ description: "Turn a request into a goal, acceptance criteria, and an oracle, th
 
 # Shape
 
-Agree with the person on what to build. After their one yes, the `ship` skill builds and merges it with no more
+Agree with the person on what to build. After their one yes, the `deliver` skill builds and merges it with no more
 questions. Write no code in this step.
 
-If the diff fits in one sentence and has one reading, do not shape it. Go to `ship`.
+If the diff fits in one sentence and has one reading, do not shape it. Go to `deliver`.
 
 ## 1. Read first
 
@@ -19,6 +19,9 @@ Find the patterns and helpers to use again. Do not ask what the repo already say
 
 Ask only what changes the work. Give 2 to 4 options for each question, and mark one as recommended. Good questions
 are about the result that the person wants, what must never break, and what to leave out.
+
+For each outside call and each saved state in the work, find what must happen if it is slow, fails, runs twice, or
+arrives late. A failure must show as a failure, and not as empty or zero. Make each answer that matters a criterion.
 
 ## 3. Write the shape
 
@@ -46,7 +49,7 @@ Risks: <what can go wrong, and how you find out>
 | A user journey | The value is in the steps that a person does on the screen |
 
 Put a new oracle in an oracle folder of the repo (the `oracles` key, or `tests/oracles/`). Write it in the test tool of
-the repo, and make sure that the `check` command runs it. If the behavior must never break, add a row for it to
+the repo, and make sure that the `check` command or an entry of `slow_checks` runs it. If the behavior must never break, add a row for it to
 `docs/testing-strategy.md`.
 
 ## 4. Get the one yes
@@ -54,4 +57,4 @@ the repo, and make sure that the `check` command runs it. If the behavior must n
 Show the shape, and ask for one yes. If the work changes or deletes an existing oracle, say so, and say what is no
 longer proven. The yes must cover it by name.
 
-After the yes, use the `ship` skill. Ask again only if what you build must change.
+After the yes, use the `deliver` skill. Ask again only if what you build must change.
