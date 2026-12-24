@@ -41,9 +41,17 @@ preflight() {
 apply_patch() {
   patch="$1" check="$2"
   [ -s "$patch" ] || die "the patch is missing or empty: $patch"
-  while IFS=$'\t' read -r _ _ file; do
-    [[ ! "$file" =~ $protected ]] || die "the patch changes a protected path: $file"
-  done < <(git -C "$root" apply --numstat "$patch")
+  # A patch shows the new name of a moved file, and its reverse shows the old name. -z gives each name with no
+  # quotes. A Mac writes `.Claude/` into `.claude/`, so the case does not count. It also reads some other letters as
+  # ASCII letters (the long s is an s). So the first part of each path must be plain ASCII.
+  local LC_ALL=C
+  shopt -s nocasematch
+  for direction in --no-reverse -R; do
+    while IFS=$'\t' read -r -d '' _ _ file; do
+      [[ ! "$file" =~ $protected && "${file%%/*}" != *[!\ -~]* ]] || die "the patch changes a protected path: $file"
+    done < <(git -C "$root" apply "$direction" --numstat -z "$patch")
+  done
+  shopt -u nocasematch
   git -C "$root" apply --check "$patch" || die "git apply --check failed. Do not apply the patch."
   git -C "$root" apply "$patch"
   echo "offload: applied $patch"

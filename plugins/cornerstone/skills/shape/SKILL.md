@@ -32,7 +32,8 @@ conversation, and copy it into the PR body.
 Goal: <the problem, and what is different for the user after the change>
 Acceptance criteria:
 1. <a result that a test can check>
-Oracle: <what proves that it is correct, and where it is>
+Oracle: <where it is, and 3 to 5 inputs with their expected results, or the rule>
+Tester: <yes or no, and why>
 Approach: <the files to change, and the choice that matters>
 Not included: <what this change does not do>
 Risks: <what can go wrong, and how you find out>
@@ -48,13 +49,21 @@ Risks: <what can go wrong, and how you find out>
 | A simple second version | A slow, clear version gives the right answer for small inputs |
 | A user journey | The value is in the steps that a person does on the screen |
 
+**Show real values.** The person approves the answers, not the name of a test. Give 3 to 5 inputs with their expected
+results, with at least one edge case. For a rule, give the rule in one sentence and one example. Take each result from
+the request, the person, or a trusted source, and not from the code that you plan. If you do not know a result, ask.
+
+**The tester** writes tests from the criteria in a session that did not write the code. Say yes for money, data loss,
+security, or a migration. Else say no. The person can change the answer.
+
 Put a new oracle in an oracle folder of the repo (the `oracles` key, or `tests/oracles/`). Write it in the test tool of
 the repo, and make sure that the `check` command or an entry of `slow_checks` runs it. If the behavior must never break, add a row for it to
 `docs/testing-strategy.md`.
 
 ## 4. Get the one yes
 
-Show the shape, and ask for one yes. If the work changes or deletes an existing oracle, say so, and say what is no
-longer proven. The yes must cover it by name.
+Show the shape, and ask for one yes. The yes covers the expected results. If the work changes or deletes an existing
+oracle, a check command, or a row of the testing strategy, say so, and say what is no longer proven. The yes must cover
+it by name.
 
-After the yes, use the `deliver` skill. Ask again only if what you build must change.
+After the yes, use the `deliver` skill. Ask again only if what you build must change, or an approved result must change.

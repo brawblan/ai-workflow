@@ -27,16 +27,18 @@ Two skills hold the steps: `shape` and `deliver`. If the change fits in one sent
 
 ### One yes
 
-The person says yes to the goal, the acceptance criteria, and the oracle. The agent asks again only before these steps:
+The person says yes to the goal, the acceptance criteria, and the oracle with its expected results. The agent asks again
+only before these steps:
 
 - A release, or a destructive action.
-- A change of what gets built.
-- An edit or a delete of an existing oracle that the yes did not name.
+- A change of what gets built, or of an approved expected result.
+- An edit or a delete of an existing oracle, check command, or testing strategy row that the yes did not name.
 
 ### Shape
 
-The agent reads the repo, asks 1 to 3 questions, and writes the shape of the work on one screen. The shape names the
-oracle. Work of more than one session gets a file in `docs/plans/`.
+The agent reads the repo, asks 1 to 3 questions, and writes the shape of the work on one screen. The shape shows the
+oracle with 3 to 5 examples, so the person approves the answers and not only a name. It also says if the `tester` role
+runs. Work of more than one session gets a file in `docs/plans/`.
 
 ### Oracles
 
@@ -44,8 +46,15 @@ An oracle says what correct means, apart from the code. Examples are known answe
 inputs, or a user journey. It is a test in the test tool of your repo, in a folder that the `oracles` key names. See
 [Use oracles](../docs/guides/use-oracles.md).
 
-An agent can add an oracle. If a branch edits, moves, or deletes one that exists, `stone verify` fails. After the yes of
-the person, the agent records it in a commit:
+An agent can add an oracle. If a branch edits, moves, or deletes one that exists, `stone verify` fails. The same guard
+fails a branch that can weaken the check in another way:
+
+- It changes or drops `check`, `docs_check`, or a slow check. A new slow check passes, and so does a new `docs_check`.
+- It sets `testing: none`.
+- It removes a row of an approved `docs/testing-strategy.md`.
+
+The guard reads the config and the strategy, not the scripts that a command runs. After the yes of the person, the agent
+records it in a commit, with the path of the file:
 
 ```text
 Oracle-change: <path> <the person's words>
@@ -56,7 +65,7 @@ Oracle-change: <path> <the person's words>
 `stone verify` is the check of a repo. An agent runs it before a push, the pre-push hook runs it, and CI runs the same
 command. It stops at the first failure:
 
-1. The oracle guard.
+1. The oracle guard, which also covers the check commands and the strategy rows.
 2. The required tests: each behavior in an approved `docs/testing-strategy.md` has a test (K27).
 3. The `check` command of your repo.
 4. The slow checks that the change needs: each entry of `slow_checks` has a command and paths. It runs if a file in its
@@ -65,6 +74,9 @@ command. It stops at the first failure:
 
 On your computer it runs in a clean worktree of `HEAD`, with `TZ=UTC` and one Node version. Thus a file that you forgot to
 commit fails here, not in CI. It runs a failed check one more time, to find a flaky test.
+
+The pre-push hook checks the commit that is checked out. It refuses a push of another commit, unless a tracking
+branch of that remote has it already, so a tag of a released commit still goes through.
 
 A pass in the clean worktree counts for that commit for four hours. So the push after it runs only steps 1 and 2. The
 record is a file in your `.git` folder, and CI does not use it. `stone verify --again` runs the check again.
@@ -80,14 +92,18 @@ The CI workflow is made to use few minutes:
 
 ### The review
 
-The `reviewer` role reads the diff in a fresh session, with the goal and the criteria. It reports defects, and it changes
-no file. For risky work, the optional `tester` role writes tests from the criteria, also in a fresh session.
+The `reviewer` role reads the diff in a fresh session, with the goal, the criteria, and the examples as the person
+approved them. It reports defects, and it changes no file. Among other things it looks for code that only passes the
+tests, a test that changed after the code, and a new dependency, workflow, or agent instruction file.
+
+For money, data loss, security, or a migration, the `tester` role writes tests from the criteria, also in a fresh
+session.
 
 ## What `stone render` writes
 
 | File | What it is |
 | --- | --- |
-| `.claude/agents/`, `.opencode/agents/` | The `reviewer` role, and the `tester` role if you turn it on |
+| `.claude/agents/`, `.opencode/agents/` | The `reviewer` and `tester` roles |
 | `.claude/skills/` | The skills `shape`, `deliver`, and `test-strategy`. Claude Code and OpenCode read this folder. |
 | `.cornerstone/hooks/pre-push` | The hook that runs `stone verify`. Turn it on with `stone hook install`. |
 | `.github/workflows/cornerstone-checks.yml` | The CI workflow |
@@ -101,7 +117,7 @@ The file is `.cornerstone/config.yaml`. Only `framework_version` and `check` are
 framework_version: 2.0.0
 framework_commit: "<commit of the release tag>" # CI installs stone from this commit
 hosts: [claude-code]           # claude-code, opencode, or both
-roles: [reviewer]              # add tester for risky work
+roles: [reviewer, tester]      # no effect: each repo gets both roles
 branches: {integration: main, main: main}
 check: npm ci && npm test      # it must work in a fresh clone
 docs_check: npm run docs       # the command for a change in docs/ only. Default: no command

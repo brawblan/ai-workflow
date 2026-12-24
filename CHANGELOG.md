@@ -2,6 +2,35 @@
 
 The notes of 1.x are in the [GitHub releases](https://github.com/brawblan/ai-workflow/releases).
 
+## 2.2.0 (2026-12-24)
+
+The check is stricter, which makes a major release by [versioning.md](framework/versioning.md). The owner chose a minor
+release, because only the owner uses Cornerstone now. No config must change.
+
+**After the update**
+
+- Run `stone render`. It adds the `tester` role and the new text of the skills and roles. If you have your own
+  `tester.md` in an agent folder, render leaves it and ends with code 2.
+- A PR into `main` can fail one time, if `dev` already changed a check command or removed a strategy row. After the yes
+  of the person, add `Oracle-change: <path> <their words>` to a commit.
+
+**Changed**
+
+- The oracle guard also fails a branch that changes or drops `check`, `docs_check`, or a slow check, sets
+  `testing: none`, or removes a row of an approved testing strategy. The same `Oracle-change` trailer records the yes.
+- The shape shows 3 to 5 examples of the oracle with their expected results, and says if the tester runs.
+- The `reviewer` role gets the approved text only. It reports an example that no test has, a test that changed after the
+  code, code that only passes the tests, and new dependencies, workflows, and agent instruction files.
+- `stone render` writes the `tester` role in each repo. The `roles` key has no effect now.
+
+**Fixed**
+
+- `offload.sh --apply` refuses a patch that moves a protected file away, or that names one with another case or with a
+  letter outside ASCII. Before, it applied such a patch.
+- The pre-push hook refuses a push of a commit that is not checked out, unless that remote has it. Before, it checked
+  `HEAD`, so `git push origin other-branch` sent commits with no check. To push the branch, check it out first. Run
+  `stone render` to get the new hook.
+
 ## 2.1.0 (2026-12-23)
 
 **Changed**

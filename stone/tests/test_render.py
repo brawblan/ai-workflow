@@ -36,7 +36,7 @@ class FilesTest(Repo):
         before = files_of(self.root)
         self.render()
         self.assertEqual(files_of(self.root) - before, {
-            REVIEWER, ".claude/skills/shape/SKILL.md", SKILL, ".claude/skills/test-strategy/SKILL.md",
+            REVIEWER, ".claude/agents/tester.md", ".claude/skills/shape/SKILL.md", SKILL, ".claude/skills/test-strategy/SKILL.md",
             ".claude/skills/test-strategy/references/principles.md", ".cornerstone/hooks/pre-push", MANIFEST, WORKFLOW})
         self.assertTrue(os.access(self.root / ".cornerstone/hooks/pre-push", os.X_OK))
 
@@ -53,6 +53,10 @@ class FilesTest(Repo):
         writes = [rule["action"] for rule in yaml.safe_load(self.read(".opencode/agents/reviewer.md").split("---\n")[1])
                   ["permissions"] if rule["effect"] == "allow"]
         self.assertNotIn("edit", writes)
+
+    def test_the_tester_role_is_there_when_the_config_names_the_reviewer_only(self) -> None:
+        self.render("roles: [reviewer]\n")
+        self.assertTrue((self.root / ".claude/agents/tester.md").is_file())
 
     def test_no_role_names_a_model_version(self) -> None:
         self.render("hosts: [claude-code, opencode]\nroles: [reviewer, tester]\n")
@@ -244,6 +248,15 @@ class CheckTest(Repo):
         (self.root / "docs/a.md").unlink()
         self.write(SKILL, "old\n")
         self.assertEqual(self.stone("check")[0], 1)
+
+    def test_a_dead_link_in_a_file_that_paths_links_names_fails(self) -> None:
+        self.write(CONFIG, BASE + "paths: {links: [README.md]}\n")
+        self.stone("render")
+        self.assertEqual(self.stone("check")[0], 0)
+        self.write("README.md", "[a](src/none.txt)\n")
+        code, out = self.stone("check")
+        self.assertEqual(code, 1)
+        self.assertIn("README.md:1", out)
 
 
 class SkillCopyTest(unittest.TestCase):

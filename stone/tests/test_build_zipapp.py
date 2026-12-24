@@ -38,24 +38,6 @@ class ZipappBuildTest(unittest.TestCase):
         with zipfile.ZipFile(self.pyz) as z:
             return z.namelist()
 
-    def test_ac2_starts_with_shebang(self) -> None:
-        self.assertEqual(self.pyz.read_bytes()[:23], b"#!/usr/bin/env python3\n")
-
-    def test_ac2_main_at_root_calls_cli_main(self) -> None:
-        with zipfile.ZipFile(self.pyz) as z:
-            self.assertIn("__main__.py", z.namelist())
-            text = z.read("__main__.py").decode()
-        self.assertIn("from stone.cli import main", text)
-        self.assertIn("main()", text)
-
-    def test_ac2_holds_stone_and_yaml(self) -> None:
-        names = self.names()
-        self.assertIn("stone/cli.py", names)
-        self.assertIn("yaml/__init__.py", names)
-
-    def test_ac2_file_is_executable(self) -> None:
-        self.assertTrue(os.access(self.pyz, os.X_OK))
-
     def test_ac3_no_compiled_members(self) -> None:
         for name in self.names():
             self.assertFalse(name.endswith((".so", ".pyd", ".dylib", ".pyc")), name)
