@@ -173,7 +173,18 @@ class VerifyTest(VerifyRepo):
         self.assertIn("pip install", out)
 
     def test_a_missing_base_cannot_run(self) -> None:
-        self.assertEqual(self.stone("verify", "--base", "origin/nope")[0], 2)
+        code, out = self.stone("verify", "--base", "origin/nope")
+        self.assertEqual(code, 2, out)
+        self.assertIn("origin/nope not found locally", out)
+        self.assertIn("git fetch origin nope", out)
+
+    def test_a_missing_default_base_says_how_to_fetch_or_override_it(self) -> None:
+        self.git("update-ref", "-d", "refs/remotes/origin/dev")
+        code, out = self.stone("verify")
+        self.assertEqual(code, 2, out)
+        self.assertIn("origin/dev not found locally", out)
+        self.assertIn("git fetch origin dev", out)
+        self.assertIn("--base origin/main", out)
 
     def test_the_time_zone_is_utc_or_the_one_of_the_repo(self) -> None:
         self.check_command('test "$TZ" = UTC')

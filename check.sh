@@ -5,6 +5,15 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 base="${1:-origin/dev}"
+if ! git rev-parse --verify --quiet "${base}^{commit}" >/dev/null 2>&1; then
+  if [[ "$base" == origin/* ]]; then
+    branch="${base#origin/}"
+    echo "$base not found locally — run 'git fetch origin $branch' or pass an existing base, e.g. 'bash check.sh origin/main'." >&2
+  else
+    echo "$base not found locally — fetch it or pass an existing base to check.sh." >&2
+  fi
+  exit 2
+fi
 export TZ=UTC
 
 # Tools in a venv of this checkout, so an older `stone` on your PATH does no check here.
