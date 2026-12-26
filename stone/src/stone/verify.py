@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from stone import __version__, hooks, oracle_guard, record, tests_check
-from stone.config import ConfigError, default_base, is_release, load, read, section
+from stone.config import ConfigError, default_base, is_release, load, read, require_local_base, section
 
 DEFAULT_NODE = "24"
 DEFAULT_TZ = "UTC"
@@ -208,7 +208,7 @@ def verify(root: Path, base: str | None = None, in_place: bool = False, ci: bool
         os.environ.pop(name, None)
     config = load(root)
     check_version(config)
-    base = base or default_base(config)
+    base = default_base(config, root) if base is None else require_local_base(root, base)
     env = environment(config, os.environ)
     in_place = in_place or ci or not section(config, "verify").get("clean_worktree", True)
     if not ci:

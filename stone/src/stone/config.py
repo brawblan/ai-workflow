@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -179,7 +180,26 @@ def is_release(config: dict[str, Any], base: str) -> bool:
     return branches.get("integration", main) != main and base == f"origin/{main}"
 
 
-def default_base(config: dict[str, Any]) -> str:
-    """Return the branch that a change is compared with."""
+def require_local_base(root: Path, base: str) -> str:
+    """Return a commit ref or explain how to fetch the missing base."""
+    done = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
+        cwd=root,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    if done.returncode:
+        if base.startswith("origin/"):
+            branch = base.removeprefix("origin/")
+            raise ConfigError(f"{base} not found locally. Run `git fetch origin {branch}` or pass `--base` with an "
+                              "existing ref (for example `--base origin/main`).")
+        raise ConfigError(f"{base} not found locally. Fetch it or pass `--base` with an existing ref.")
+    return base
+
+
+def default_base(config: dict[str, Any], root: Path | None = None) -> str:
+    """Return the comparison branch, checking it when a repository root is provided."""
     branches = section(config, "branches")
-    return f"origin/{branches.get('integration') or branches.get('main') or 'main'}"
+    base = f"origin/{branches.get('integration') or branches.get('main') or 'main'}"
+    return require_local_base(root, base) if root is not None else base
